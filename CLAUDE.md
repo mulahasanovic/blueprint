@@ -1,0 +1,152 @@
+# Blueprint Macro — WoW: Forever macro helper
+
+Blueprint Macro is a World of Warcraft add-on for **WoW: Forever** that lets beginners
+build, read and understand macros through a visual node graph, similar to Unreal Blueprints,
+with a synced text/code view for people who want the details.
+
+## Product goals (in priority order)
+
+1. **Paste & explain.** Paste any macro (e.g. from Icy Veins or Wowhead) and immediately see it as a
+   graph, with a plain-English explanation for each branch. This is the main feature.
+2. **Beginner-friendly building.** Drag spells in from the spellbook or a searchable side panel,
+   connect them to condition nodes ("When Shift is held", "If mouseover is a friend") and get a
+   working macro without learning the syntax.
+3. **Depth when they want it.** A *Simple* mode (When… → Cast…) and an *Advanced* mode with every
+   conditional, `@target`, `/castsequence`, `/stopcasting`, `#showtooltip`, etc.
+4. **Code view.** Text editor with IDE-style syntax colouring. A toggle switches between Graph, Code
+   and a Split view, synced both ways: selecting a node highlights its text, and the reverse.
+
+Positioning: GSE and similar sequencers are for experienced players. Ours focuses on helping
+people **understand** macros. We don't automate rotations.
+
+## Platform facts (WoW: Forever)
+
+- Forever runs on the **Mainline (retail) client and UI code**, sharing most of the 12.1.5
+  (Midnight-era) API. Classic-era APIs and assumptions don't apply.
+- TOC: `## Interface: 16001` (seen in other Forever add-ons. Verify in game with
+  `/dump select(4, GetBuildInfo())`). Project ID constant: `WOW_PROJECT_CAMELOT`.
+- **Midnight add-on restrictions apply**: secret values, no `COMBAT_LOG_EVENT_UNFILTERED`, and
+  add-ons may not decide what to cast in combat. This add-on only **writes macro text**, so
+  that's fine. Never add logic that picks spells at runtime.
+- Forever shares `_retail_/Interface/AddOns` with retail. The TOC must target Forever specifically.
+
+## Hard constraints the design must respect
+
+- **255 per macro.** The in-game editor counts 255 UTF-8 *characters* (`letters="255"`), not
+  bytes. Whether `EditMacro` stores 255 characters or 255 bytes is unverified (see the in-game
+  test ticket). Until it's tested, count characters with a UTF-8-aware count (not `#text`) and
+  also warn when the byte length goes over 255. Show a live counter and block saving over the
+  limit, with a clear message.
+- **No macro chaining.** Since 11.0 a macro can't `/click` a button that runs another macro.
+  Don't plan an overflow trick built on `/click`.
+- **Longer macros (later milestone, optional):** a secure action button with `type=macro`
+  and a `macrotext` attribute, bound **directly to a key** (`SetOverrideBindingClick`) and
+  configured out of combat. Confirm this still works on Forever before building it.
+- **No editing in combat.** `CreateMacro` / `EditMacro` / secure attribute changes are blocked
+  during combat lockdown. Queue changes and apply them on `PLAYER_REGEN_ENABLED`, and tell the user.
+- **Macro slots are limited** (account and character). Read
+  `Constants.MacroConsts.MAX_ACCOUNT_MACROS` and `.MAX_CHARACTER_MACROS` (that's where the
+  Forever UI source defines them). Don't hard-code them.
+- `/castsequence reset=...` has reportedly been broken on retail since TWW. Treat it as
+  "supported, with a warning" until it's tested in game.
+- Spell names are localized, and macros reference spells by name. Store the **literal spell
+  name** exactly as written, so pasted macros round-trip unchanged. Resolve names to IDs (for
+  icons, tooltips and "unknown spell" warnings) through lookup functions passed into `Macro/`.
+  In game, back them with `C_Spell.GetSpellInfo`.
+
+## Architecture
+
+The repo root is the add-on folder. `.pkgmeta` sets `package-as: BlueprintMacro` and
+ignores dev-only files (`tests/`, `.github/`, `.luacheckrc`, etc.), so the packaged zip
+contains a clean `BlueprintMacro/` folder.
+
+```
+(repo root → packaged as BlueprintMacro/)
+  BlueprintMacro.toc
+  .pkgmeta
+  Core/        Namespace, events, SavedVariables (BlueprintMacroDB), combat-lockdown queue
+  Model/       Graph data model: nodes, ports, edges, serialization (versioned schema)
+  Macro/
+    Lexer.lua      macro text → tokens (commands, [conditions], @unit, spells, ; , etc.).
+                   Lossless: every byte, whitespace included, belongs to a token, so the
+                   tokens join back to the exact input. Command-aware: commas split steps
+                   only in /castsequence, and /run, /script and unknown commands keep the
+                   rest of the line as one raw token.
+    Parser.lua     tokens → AST (lines → commands → clauses → conditions + action)
+    Compiler.lua   graph/AST → macro text (shortest valid form, char count)
+    Explainer.lua  AST → plain-English sentences. Takes the locale table L as an argument
+                   (Macro/ never reads ns.L itself), so tests can pass enUS directly.
+    Validator.lua  unknown spells, unreachable branches, over-length, unsupported commands
+    Conditionals.lua  table of every conditional: name, aliases, args, description, category
+  UI/
+    MainFrame.lua  window, mode toggle (Graph / Code / Split), Simple/Advanced switch
+    Canvas/        pan, zoom, grid, node widgets, sockets, wires (CreateLine), selection, undo
+    CodeView/      multi-line EditBox with colouring, line ↔ node mapping
+    SpellPanel/    searchable spell list from the spellbook, drag source
+    MacroList/     the player's existing macros, import/export, save to slot
+  Locales/     enUS first; all user-facing strings go through L[]
+  tests/       busted specs for Lexer / Parser / Compiler / Explainer (run outside WoW)
+  .github/workflows/  lint (luacheck) + tests + packaging (BigWigsMods/packager), at repo root
+```
+
+**Key rule:** `Macro/` is pure Lua 5.1 with no WoW API calls, so it can be unit-tested with
+`busted` outside the game. Pass in all WoW lookups (spell name ↔ ID, "is this spell known")
+and the locale table as arguments.
+
+### Graph ↔ macro mapping
+
+A macro is a declarative priority list, not a program. The graph mirrors that:
+
+- **Command node** (`/cast`, `/use`, `/castsequence`, `/stopcasting`, `/target`, `/focus`, ...)
+- **Branch** = an ordered list of clauses. Each clause is zero or more condition groups followed
+  by an action. Order is shown visually from top to bottom and can be reordered by dragging.
+- **Condition nodes**: modifiers, target/`@unit`, help/harm, dead/exists, combat, stance/form,
+  mounted, etc. Conditions inside one `[...]` group = AND. Several groups on one clause
+  (`[mod:shift][combat] Spell`) = OR, and the first group that matches supplies the target.
+  Separate clauses (split by `;`) = OR, in priority order. A clause with no group always matches.
+- **Action node**: a spell or item, with an optional `@unit` override.
+- **Meta nodes**: `#showtooltip`, `#show`.
+- No loops, variables or arbitrary Lua. If the macro can't express it, the graph doesn't offer it.
+
+Round-trip requirement: `compile(parse(text))` must produce text with the same meaning as the
+input, and ideally the same text. Keep a corpus of real macros in `tests/fixtures/` (class guides,
+odd spacing, aliases like `mod:shift` / `modifier:shift`, `nomod`, `@` vs `target=`) and test
+round-trips against all of them.
+
+### Syntax colouring (Code view)
+
+Use our own lexer, not a Lua highlighter. Insert colour escapes into a display copy of the text
+and strip them on read. ForAllIndentsAndPurposes (FAIAP) is prior art for in-game highlighting.
+Suggested colours: commands, conditions, `@units`, spell names (red if unknown or not known by
+the player), separators `; ,`, comments/meta lines.
+
+## Conventions
+
+- Lua 5.1 (WoW). Local-first: `local addonName, ns = ...`. No globals except the SavedVariables
+  and slash commands (`/bpm`, `/blueprintmacro`).
+- `luacheck` clean, with a `.luacheckrc` listing WoW globals.
+- Small files, one responsibility each. UI never reaches into the Parser/Compiler internals.
+- SavedVariables schema is versioned with migrations from day one.
+- Every user-visible string goes through the locale table.
+- Don't add libraries until they're needed. If you do, use LibStub-based Ace3 pieces only
+  (e.g. AceDB), embedded under `Libs/`.
+
+## Prior art to study (don't copy code without checking licences)
+
+GSE, GRIP, Macro Toolkit, ForAllIndentsAndPurposes, Clique. Warcraft Wiki pages for macro
+conditionals, `/castsequence`, `SecureActionButtonTemplate`, and the Patch 1.60.1 API notes for
+Forever.
+
+## Agent skills
+
+### Issue tracker
+
+Issues live in GitHub Issues on mulahasanovic/blueprint (gh CLI). See `docs/agents/issue-tracker.md`.
+
+### Triage labels
+
+Default vocabulary: needs-triage, needs-info, ready-for-agent, ready-for-human, wontfix. See `docs/agents/triage-labels.md`.
+
+### Domain docs
+
+Single-context: one `CONTEXT.md` + `docs/adr/` at the repo root (created lazily). See `docs/agents/domain.md`.
