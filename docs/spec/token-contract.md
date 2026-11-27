@@ -1,0 +1,130 @@
+# Token contract (Macro/Lexer.lua)
+
+Decided in [#6](https://github.com/mulahasanovic/blueprint/issues/6), 2026-11-28. Part of the M1
+spec ([#1](https://github.com/mulahasanovic/blueprint/issues/1)). Terms follow `CONTEXT.md`.
+Background: `docs/research/macro-syntax-edges.md` (#3) and `docs/research/macro-corpus.md` (#4).
+
+## API
+
+```lua
+local tokens = Lexer.lex(text)          -- flat array, never nil, never throws
+local line, col = Lexer.lineCol(text, s) -- 1-based line and byte column of offset s
+Lexer.K.ACTION == "action"               -- kind constants, one per kind below
+```
+
+A token is a table:
+
+| Field | Meaning |
+|---|---|
+| `kind` | One of the kinds below, a string. Compare against `Lexer.K.*`. |
+| `text` | The exact bytes of the input it covers. Never empty. |
+| `s`, `e` | 1-based **inclusive byte** offsets: `input:sub(s, e) == text`. |
+| `cmd` | Only on `command` and `meta`: the canonical name from `Commands.lua` (`/tar` → `"target"`), or `nil` if unknown. |
+
+Nothing else is normalised in the Lexer: case, curly quotes and aliases are handled later.
+
+## Rules
+
+- **Lossless.** Every byte belongs to exactly one token. Whitespace and newlines are tokens.
+- **Total and silent.** `lex` never fails and never reports. Text it can't place becomes `bad`.
+  All diagnostics come from the Parser and the Validator.
+- **Flat.** One array for the whole Macro. Lines are separated by `newline` tokens.
+- **Byte offsets only.** Character counts (the 255 counter) are done separately by
+  `Macro/Utf8.lua`. Converting to EditBox positions is the UI's job.
+- **Stock Lua 5.1 only.** No WoW globals (`strsplit`, `strtrim`, `strlenutf8`), so busted runs
+  the same code as the game.
+
+## Kinds (24)
+
+| Group | Kind | Text |
+|---|---|---|
+| Line | `command` | `/` plus every following non-whitespace byte (`/cast`, `/cast[nocombat]`). |
+| | `meta` | `#` plus following letters (`#showtooltip`, `#Show`, `#`). |
+| | `chat` | A whole line that starts with neither `/` nor `#` (after optional leading `ws`). |
+| | `raw` | The rest of a line in raw mode. |
+| | `newline` | `\r\n`, `\n` or a lone `\r`, one token each. |
+| | `ws` | A run of spaces and tabs. Adjacent whitespace is always one token. |
+| | `bad` | A byte that fits nowhere (for example a stray `]`). |
+| | `link` | A chat hyperlink, `\|c…\|H…\|h[…]\|h\|r` or bare `\|H…\|h[…]\|h`, as one token. |
+| Groups | `lbracket`, `rbracket` | `[` and `]`. |
+| | `comma` | `,` inside a group (AND). |
+| Conditions | `cond` | A condition name, `no` included (`nomod`). The Parser splits off `no`. |
+| | `colon` | `:` after a condition name. |
+| | `arg` | One argument value, inner spaces kept (`Fists of Fury`). |
+| | `argSep` | `/` between argument alternatives (`stance:1/2`). |
+| | `at` | `@`. |
+| | `targetEq` | `target=`, matched case-insensitively. |
+| | `unit` | The unit after `at`/`targetEq`, up to `,`, `]` or whitespace (`Name-Realm` stays whole). |
+| Clauses | `semicolon` | `;`. |
+| | `bang` | One or more leading `!` on an Action. |
+| | `action` | The Action text, inner spaces, `:`, `'`, `’` and `(Rank 2)` included. |
+| List mode | `stepSep` | `,` between sequence steps. |
+| | `resetKey` | Literal lowercase `reset=` at the start of a clause value. |
+| | `resetValue` | The value after `reset=`, up to whitespace, as one token. The Validator splits it. |
+
+## Command modes
+
+The word after `/` is looked up case-insensitively in `Macro/Commands.lua`
+(`name`, `aliases`, `mode`, `meta`). The mode decides how the rest of the line is lexed.
+
+| Mode | Commands | Rest of line |
+|---|---|---|
+| `options` | the commands that take conditionals (research #2: 56 secure + 13 ordinary); `#showtooltip`, `#show` | Condition groups, `;` Clauses, Actions |
+| `list` | `/castsequence`, `/castrandom` | As `options`, plus `stepSep` and `reset=` |
+| `raw` | `/run`, `/script`, chat commands (`/say`…), **any unknown command**, unknown `#foo` | One `raw` token (after `ws`) |
+
+A line with neither `/` nor `#` first is one `chat` token: the game sends it as chat.
+
+## Inside options mode
+
+- **`[` always opens a group**, wherever it appears, even after Action text. The Parser flags
+  "condition after the spell".
+- **An unclosed group runs to the end of the line.** It doesn't stop at `;`. The Parser reports
+  "missing `]`" at the `[`.
+- **A stray `]`** outside a group is `bad`.
+- **Conditions:** `cond` [`ws`] [`colon` [`ws`] `arg` (`argSep` `arg`)*]. An `arg` ends at `/`, `,`,
+  `]` or the end of the line. Whitespace at either end of an `arg` is split off as `ws`.
+- **Target override:** `at` or `targetEq`, optional `ws`, then `unit`. `target =focus` is not a
+  `targetEq` and falls through as `cond "target"`. The Validator catches it.
+- **Action:** everything after the last group up to `;`, end of line, or `,` in list mode. Leading
+  `!`s become one `bang`. Whitespace at either end is `ws`. Forms like `0 1`, `13` and `item:123`
+  stay a plain `action`. The Parser classifies them.
+- **`|` is ordinary text** (`||`, `|cff…|r` inside an `action` or `raw`), except for chat links,
+  which become `link` so their `[Name]` isn't read as a group. The Code view escapes `|` in its
+  display copy; that's a CodeView rule.
+
+## Inside list mode
+
+- `reset=` is matched **case-sensitively, at the start of the clause value**, mirroring the client
+  (`^reset=([^%s]+)`). `Reset=10` doesn't match: it becomes part of the first step's `action`, and
+  the Validator says the game ignores it.
+- `,` between steps is `stepSep`. `,` inside a group stays `comma`.
+
+## Edge cases
+
+| Input | Tokens | Why |
+|---|---|---|
+| `/cast[nocombat] X` | `command "/cast[nocombat]"` (`cmd=nil`), `ws`, `raw` | Mirrors the client, which sees an unknown command. Validator: "add a space after /cast". |
+| `  /cast X` | `ws`, `command`, … as usual | Forgiving until #5 says whether C trims lines. Validator: error, offers to trim. |
+| `#Showtooltip` | `meta` with `cmd="showtooltip"` | Matched case-insensitively. Validator warns about case. |
+| `# note`, `#foo bar` | `meta` (`cmd=nil`), `ws`, `raw` | The only safe comment form. |
+| `nomod:shift` | `cond "nomod"`, `colon`, `arg "shift"` | `no` is split by the Parser. |
+| `[@ focus]` | `lbracket`, `at`, `ws`, `unit`, `rbracket` | |
+| `/cast !!Stealth` | …, `bang "!!"`, `action "Stealth"` | The client accepts any number of `!`. |
+
+## Invariants (property tests)
+
+Asserted on every fixture in `tests/fixtures/` and on random strings built from
+`[]@;,/:!#=|` plus spaces, tabs, letters, `\r`, `\n` and multi-byte UTF-8:
+
+1. `table.concat(texts) == input`.
+2. Contiguous: `tok[1].s == 1`, `tok[i+1].s == tok[i].e + 1`, last `e == #input`.
+3. No token has empty text, and `text == input:sub(s, e)`.
+4. `lex` never throws, for any byte string, including invalid UTF-8. `lex("")` is `{}`.
+5. Adjacent `ws` tokens are always merged.
+
+## Open, waiting on #5
+
+- Whether the C client trims leading whitespace before a line runs (affects the `  /cast` row).
+- Case sensitivity of conditionals and of `#showtooltip`. The Lexer keeps the original case
+  either way. Only Validator messages depend on it.

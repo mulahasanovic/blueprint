@@ -36,3 +36,19 @@ _Avoid_: Target condition, unit condition
 **Action**:
 What a Clause does when it is chosen: the spell, item or sequence it casts or uses.
 _Avoid_: Target, result
+
+**Sequence step**:
+One comma-separated entry in a `/castsequence` or `/castrandom` Action, such as `Smite` in `Shadow Word: Pain, Smite`.
+_Avoid_: Step action, sequence item
+
+## Lexing
+
+**Token**:
+One piece of macro text the Lexer cuts out. Every part of a Macro belongs to exactly one Token, so the Tokens join back to the exact input.
+
+**Trivia**:
+Tokens that carry no meaning but must be kept for round-trip: whitespace (`ws`) and line breaks (`newline`).
+_Avoid_: Padding, filler
+
+**Command mode**:
+How the Lexer reads the rest of a Line after its Command word: *options* (Condition groups, Clauses, Actions), *list* (options plus Sequence steps and `reset=`) or *raw* (one opaque piece, for `/run` and unknown commands).

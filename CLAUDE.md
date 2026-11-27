@@ -23,12 +23,14 @@ people **understand** macros. We don't automate rotations.
 
 - Forever runs on the **Mainline (retail) client and UI code**, sharing most of the 12.1.5
   (Midnight-era) API. Classic-era APIs and assumptions don't apply.
-- TOC: `## Interface: 16001` (seen in other Forever add-ons. Verify in game with
-  `/dump select(4, GetBuildInfo())`). Project ID constant: `WOW_PROJECT_CAMELOT`.
+- TOC: `## Interface: 16001` (seen in other Forever add-ons. The debug harness records the
+  real value). Project ID constant: `WOW_PROJECT_CAMELOT`.
 - **Midnight add-on restrictions apply**: secret values, no `COMBAT_LOG_EVENT_UNFILTERED`, and
   add-ons may not decide what to cast in combat. This add-on only **writes macro text**, so
   that's fine. Never add logic that picks spells at runtime.
-- Forever shares `_retail_/Interface/AddOns` with retail. The TOC must target Forever specifically.
+- Forever has its own client folder, `_forever_/`, with its own `Interface/AddOns` and `WTF/`
+  (checked on a real install, 2026-11-28). Other add-ons there list `16001` among several
+  `## Interface:` values.
 
 ## Hard constraints the design must respect
 
@@ -71,7 +73,10 @@ contains a clean `BlueprintMacro/` folder.
                    Lossless: every byte, whitespace included, belongs to a token, so the
                    tokens join back to the exact input. Command-aware: commas split steps
                    only in /castsequence, and /run, /script and unknown commands keep the
-                   rest of the line as one raw token.
+                   rest of the line as one raw token. Spec: docs/spec/token-contract.md.
+    Commands.lua   table of slash and meta commands: name, aliases, lexer mode (options /
+                   list / raw), meta flag. Other tickets add fields.
+    Utf8.lua       pure UTF-8 helpers (character count for the 255 limit); no strlenutf8
     Parser.lua     tokens → AST (lines → commands → clauses → conditions + action)
     Compiler.lua   graph/AST → macro text (shortest valid form, char count)
     Explainer.lua  AST → plain-English sentences. Takes the locale table L as an argument
@@ -85,6 +90,10 @@ contains a clean `BlueprintMacro/` folder.
     SpellPanel/    searchable spell list from the spellbook, drag source
     MacroList/     the player's existing macros, import/export, save to slot
   Locales/     enUS first; all user-facing strings go through L[]
+  Debug/       in-game test harness (/bpm debug): cases, runner, report. Listed in the TOC
+               inside #@debug@ … #@end-debug@, so packaged releases leave it out
+  scripts/install.sh  copies the dev build into _forever_/Interface/AddOns (allow-list)
+  docs/        research/ (findings), spec/ (locked M1 decisions), agents/ (skill config)
   tests/       busted specs for Lexer / Parser / Compiler / Explainer (run outside WoW)
   .github/workflows/  lint (luacheck) + tests + packaging (BigWigsMods/packager), at repo root
 ```
