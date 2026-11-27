@@ -15,6 +15,7 @@ Core\Slash.lua
 
 #@debug@
 Debug\Report.lua
+Debug\Spells.lua
 Debug\Cases.lua
 Debug\Harness.lua
 #@end-debug@

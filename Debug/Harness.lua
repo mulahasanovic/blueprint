@@ -188,10 +188,12 @@ local function refresh()
     local r = debug.results[case.id]
 
     ui.header:SetText(L.DEBUG_CASE_HEADER:format(debug.index, #cases, case.kind, case.id, case.ticket))
-    ui.question:SetText(esc(case.question))
-    ui.steps:SetText(case.steps and esc(case.steps) or "")
+    local picks = ns.DebugSpells.Pick()
+    local fill = ns.DebugSpells.Fill
+    ui.question:SetText(esc(fill(case.question, picks)))
+    ui.steps:SetText(case.steps and esc(fill(case.steps, picks)) or "")
     if case.macro then
-        ui.macro:SetText(L.DEBUG_MACRO_LABEL .. "\n|cffffd100" .. esc(case.macro) .. "|r")
+        ui.macro:SetText(L.DEBUG_MACRO_LABEL .. "\n|cffffd100" .. esc(fill(case.macro, picks)) .. "|r")
     elseif case.options then
         ui.macro:SetText("|cffffd100" .. esc(case.options) .. "|r")
     else
@@ -225,7 +227,7 @@ end
 
 local function macroToCursor()
     local case = current()
-    local index, err = upsertMacro(TEST_MACRO, case.macro)
+    local index, err = upsertMacro(TEST_MACRO, ns.DebugSpells.Fill(case.macro))
     if not index then
         ns.Print(L.DEBUG_MACRO_FAILED, tostring(err))
         return

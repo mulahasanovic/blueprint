@@ -8,6 +8,9 @@
 --   steps     guided only: what to do
 --   macro     guided only: body of the BPM_TEST macro ("Macro to cursor" puts it on your cursor)
 --   run       function(ctx) -> result string; for guided cases it runs when you click Run
+--
+-- Text fields may use spell roles from Debug/Spells.lua: {harm1}, {harm2}, {self1}, {self2},
+-- {toggle} become the name of a spell you know, and {harm1.id} etc. its spell ID.
 local _, ns = ...
 
 local cases = {}
@@ -110,15 +113,33 @@ add({
 ---------------------------------------------------------------- spell lookups
 
 add({
+    id = "env.spells", ticket = "#5", kind = "auto",
+    question = "Which known spells the cases use for each role (id, name, known).",
+    run = function(ctx)
+        local picks = ns.DebugSpells.Pick()
+        local parts = {}
+        for _, role in ipairs(ns.DebugSpells.ROLES) do
+            local p = picks[role.key]
+            parts[#parts + 1] = role.key .. "=" .. ctx.show(p.id, p.name, p.known)
+        end
+        return table.concat(parts, " // ")
+    end,
+})
+
+add({
     id = "spell.bang", ticket = "#5", kind = "auto",
     question = "Does a leading ! break spell lookup? (castsequence ! hypothesis, #3 section 3)",
     run = function(ctx)
         local f = C_Spell.GetSpellIDForSpellIdentifier
-        return "PW:S=" .. ctx.show(f("Power Word: Shield"))
-            .. " // !PW:S=" .. ctx.show(f("!Power Word: Shield"))
-            .. " // lower=" .. ctx.show(f("power word: shield"))
-            .. " // Stealth=" .. ctx.show(f("Stealth"))
-            .. " // !Stealth=" .. ctx.show(f("!Stealth"))
+        local picks = ns.DebugSpells.Pick()
+        local out = {}
+        for _, key in ipairs({ "toggle", "harm1" }) do
+            local name = picks[key].name
+            out[#out + 1] = key .. "=" .. ctx.show(f(name))
+                .. " !" .. key .. "=" .. ctx.show(f("!" .. name))
+                .. " lower=" .. ctx.show(f(name:lower()))
+        end
+        return table.concat(out, " // ")
     end,
 })
 
@@ -126,8 +147,9 @@ add({
     id = "spell.info", ticket = "#6", kind = "auto",
     question = "C_Spell.GetSpellInfo by lowercase name and by ID (for the name lookup functions).",
     run = function(ctx)
-        local byName = C_Spell.GetSpellInfo("power word: fortitude")
-        local byId = C_Spell.GetSpellInfo(21562)
+        local p = ns.DebugSpells.Pick().harm1
+        local byName = C_Spell.GetSpellInfo(p.name:lower())
+        local byId = C_Spell.GetSpellInfo(p.id)
         return "byName=" .. ctx.show(byName and byName.name, byName and byName.spellID)
             .. " // byId=" .. ctx.show(byId and byId.name, byId and byId.spellID)
     end,
@@ -228,6 +250,7 @@ add({
 })
 
 ---------------------------------------------------------------- guided: macros from HANDOFF.md
+-- Written for a low-level Rogue in Durotar (a Priest works too). Fight a boar or scorpid.
 
 local function macroCase(id, ticket, question, macro, steps)
     add({
@@ -238,33 +261,36 @@ local function macroCase(id, ticket, question, macro, steps)
 end
 
 macroCase("handoff.1_branches", "#5",
-    "Does each branch behave as written? (Shift: Shield on you; mouseover friend: Flash Heal; enemy: Smite)",
-    "#showtooltip\n/cast [mod:shift,@player] Power Word: Shield; [@mouseover,help,nodead] Flash Heal; "
-        .. "[harm] Smite; Flash Heal",
-    "Click Macro to cursor, drop it on a bar. Try it with Shift, with a friendly mouseover, "
-        .. "with an enemy target, and with nothing. Use Lesser Heal if you don't have Flash Heal yet (note it).")
+    "Does each branch behave as written? Shift: {self1}. Enemy under the mouse: {harm1} on it. "
+        .. "Enemy target: {harm2}. Nothing: {self2}.",
+    "#showtooltip\n/cast [mod:shift,@player] {self1}; [@mouseover,harm,nodead] {harm1}; [harm] {harm2}; {self2}",
+    "Click Macro to cursor, drop it on a bar. Try it with Shift held, with your mouse over an enemy "
+        .. "you're next to, with an enemy targeted, and with no target. Note any branch that misbehaves.")
 
 macroCase("handoff.2_focus", "#5",
-    "Does it cast on your focus when you have a hostile focus?",
-    "#showtooltip\n/stopcasting\n/cast [@focus,harm,exists] Shadow Word: Pain; Shadow Word: Pain")
+    "With an enemy as focus (/focus) and a different enemy targeted, does it hit the focus?",
+    "#showtooltip\n/stopcasting\n/cast [@focus,harm,exists] {harm1}; {harm1}",
+    "Stand next to two enemies. Target one and type /focus, then target the other. "
+        .. "Click Macro to cursor, drop it on a bar, press it.")
 
 macroCase("handoff.3_sequence", "#5",
-    "Does it step through Pain, Smite, Smite? (Press it on an enemy.)",
-    "/castsequence Shadow Word: Pain, Smite, Smite")
+    "On an enemy, does it go {harm1}, {harm2}, {harm2}, then start over?",
+    "/castsequence {harm1}, {harm2}, {harm2}")
 
 macroCase("handoff.4_reset", "#5",
-    "Does it restart at Pain after you change target, and after you leave combat?",
-    "/castsequence reset=target/combat Shadow Word: Pain, Smite, Smite")
+    "Does it restart at {harm1} after you change target, and after you leave combat?",
+    "/castsequence reset=target/combat {harm1}, {harm2}, {harm2}")
 
 macroCase("handoff.5_click", "#5",
-    "Put a Power Word: Fortitude macro in action slot 1. Does this macro FAIL to run it? (Yes = blocked)",
+    "Put any macro that casts {self1} in action slot 1. Does this macro FAIL to run it? (Yes = blocked)",
     "/click ActionButton1")
 
 add({
     id = "handoff.6_editor_255", ticket = "#5", kind = "guided",
     question = "Does the Blizzard macro editor stop you at 255 characters?",
-    steps = "Type /macro, open any macro you don't mind (or BPM_TEST), keep typing past 255. "
-        .. "Note what the counter shows. Don't save if it's your own macro.",
+    steps = "Type /macro, open BPM_TEST (click Macro to cursor once, then Escape, to create it), "
+        .. "and keep typing past 255. Note what the counter shows.",
+    macro = "/run print('BPM')",
 })
 
 add({
@@ -281,13 +307,13 @@ add({
 ---------------------------------------------------------------- guided: syntax edges (#3)
 
 macroCase("meta.upper", "#5",
-    "Does #Showtooltip (capital S) still set the icon to Power Word: Fortitude?",
-    "#Showtooltip Power Word: Fortitude\n/run print('BPM: meta.upper pressed')",
-    "Click Macro to cursor and drop it on a bar. Look at the icon (don't need to press it).")
+    "Does #Showtooltip (capital S) still set the button's icon to {self1}?",
+    "#Showtooltip {self1}\n/run print('BPM: meta.upper pressed')",
+    "Click Macro to cursor and drop it on a bar. Look at the icon (no need to press it).")
 
 macroCase("meta.line3", "#5",
-    "Does #showtooltip on line 3 still set the icon to Power Word: Fortitude?",
-    "/run print('BPM: line 1')\n/run print('BPM: line 2')\n#showtooltip Power Word: Fortitude",
+    "Does #showtooltip on line 3 still set the button's icon to {self1}?",
+    "/run print('BPM: line 1')\n/run print('BPM: line 2')\n#showtooltip {self1}",
     "Click Macro to cursor and drop it on a bar. Look at the icon.")
 
 macroCase("line.dashdash", "#5",
@@ -303,29 +329,33 @@ macroCase("line.leading_ws", "#6",
     "  /run print('BPM: indented line ran')")
 
 macroCase("line.no_space", "#3",
-    "Does /cast[nocombat] (no space) cast Power Word: Fortitude? (Expected: no, unknown command)",
-    "/cast[nocombat] Power Word: Fortitude")
+    "Does /cast[nocombat] (no space) cast {self1}? (Expected: no, it's an unknown command)",
+    "/cast[nocombat] {self1}")
 
 macroCase("cast.spell_id", "#5",
-    "Does /cast 21562 cast Power Word: Fortitude?",
-    "/cast 21562")
+    "Does /cast {self1.id} cast {self1}?",
+    "/cast {self1.id}")
 
 macroCase("use.item_id", "#5",
     "Does /use item:6948 start casting your Hearthstone? (Move to cancel it.)",
     "/use item:6948")
 
 macroCase("seq.control", "#5",
-    "Control: does this go Fortitude, then Flash Heal, then Fortitude again?",
-    "/castsequence Power Word: Fortitude, Flash Heal")
+    "Control: on an enemy, does it go {harm1}, then {harm2}, then {harm1} again?",
+    "/castsequence {harm1}, {harm2}")
 
 macroCase("seq.bang", "#5",
-    "With ! on step 1: does it still advance to Flash Heal on the second press?",
-    "/castsequence !Power Word: Fortitude, Flash Heal")
+    "With ! on step 1: on an enemy, does it still advance to {harm2} on the second press?",
+    "/castsequence !{harm1}, {harm2}")
+
+macroCase("seq.bang_toggle", "#3",
+    "Out of combat: does pressing this twice keep you in {toggle} (the ! stops it toggling off)?",
+    "/cast !{toggle}")
 
 macroCase("seq.reset3", "#5",
-    "reset=3: press once, wait 5 seconds, press again. Does it cast Fortitude again (Yes = reset worked)?",
-    "/castsequence reset=3 Power Word: Fortitude, Flash Heal")
+    "reset=3: on an enemy, press once, wait 5 seconds, press again. Does it use {harm1} again (Yes = reset worked)?",
+    "/castsequence reset=3 {harm1}, {harm2}")
 
 macroCase("seq.reset8", "#5",
-    "reset=8: press once, wait 10 seconds, press again. Does it cast Fortitude again (Yes = reset worked)?",
-    "/castsequence reset=8 Power Word: Fortitude, Flash Heal")
+    "reset=8: on an enemy, press once, wait 10 seconds, press again. Does it use {harm1} again (Yes = reset worked)?",
+    "/castsequence reset=8 {harm1}, {harm2}")
