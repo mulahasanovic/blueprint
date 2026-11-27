@@ -191,7 +191,7 @@ add({
     id = "store.ascii", ticket = "#5", kind = "auto",
     question = "EditMacro with 300 ASCII chars: how many are kept?",
     run = function(ctx)
-        return ctx.storeAndRead(string.rep("a", 300))
+        return ctx.storeAndRead(string.rep("a", 300), "BPM_S_ASCII")
     end,
 })
 
@@ -199,17 +199,7 @@ add({
     id = "store.cyrillic", ticket = "#5", kind = "auto",
     question = "EditMacro with 200 Cyrillic chars (400 bytes): 255 bytes or all 200 chars kept?",
     run = function(ctx)
-        return ctx.storeAndRead(string.rep("ж", 200))
-    end,
-})
-
-add({
-    id = "store.cyrillic_reload", ticket = "#5", kind = "guided",
-    question = "After /reload, is the BPM_STORE macro the same length as store.cyrillic said?",
-    steps = "Run store.cyrillic first (Run all auto does it). Type /reload, reopen /bpm debug, "
-        .. "come back here and click Run. Answer Yes if the numbers match store.cyrillic.",
-    run = function(ctx)
-        return ctx.readStore()
+        return ctx.storeAndRead(string.rep("ж", 200), "BPM_S_CYR200")
     end,
 })
 
@@ -217,7 +207,95 @@ add({
     id = "store.pipe_api", ticket = "#6", kind = "auto",
     question = "EditMacro with \"a|b\": does GetMacroBody return a|b or a||b?",
     run = function(ctx)
-        return ctx.storeAndRead("a|b")
+        return ctx.storeAndRead("a|b", "BPM_S_PIPE")
+    end,
+})
+
+---------------------------------------------------------------- round 2 (after run 1, 2026-11-28)
+-- Run 1 showed unknown conditionals evaluate TRUE, so probes built on nocombat (also true out of
+-- combat) couldn't tell "parsed" from "unknown". These use combat, which is false out of combat:
+-- b = the client understood it, a = it was treated as unknown.
+
+probe("parse2.baseline", "[combat] a; b", "Baseline out of combat: b.")
+probe("parse2.case_upper", "[Combat] a; b", "Capitalised: a = case-sensitive (unknown, so true).")
+probe("parse2.case_all", "[COMBAT] a; b", "All caps.")
+probe("parse2.ws_inside", "[ combat ] a; b", "Spaces on both sides inside the brackets.")
+probe("parse2.ws_lead", "[ combat] a; b", "Space after [.")
+probe("parse2.ws_trail", "[combat ] a; b", "Space before ].")
+probe("parse2.ws_comma_after", "[nocombat, combat] a; b", "Space after a comma.")
+probe("parse2.ws_comma_before", "[combat ,nocombat] a; b", "Space before a comma.")
+probe("parse2.colon_after", "[mod: shift] a; b", "Space after a colon (don't hold Shift): b = understood.")
+probe("parse2.colon_before", "[mod :shift] a; b", "Space before a colon.")
+probe("parse2.no_space", "[combat]a;b", "No spaces at all.")
+probe("parse2.no_split", "[no combat] a; b", "Space between no and the name.")
+probe("parse2.unknown_and", "[fakecond,combat] a; b", "Unknown AND false: b = the unknown one is just skipped.")
+probe("parse2.missing_at", "[mouseover] a; b", "Missing @: is mouseover an unknown conditional (a)?")
+probe("parse2.at_order", "[@player,@focus] a", "Two @ the other way round: does the last one win?")
+probe("parse2.at_before_bad", "[@player,fakecond] a", "Target with an unknown condition.")
+
+add({
+    id = "store2.ascii_cap", ticket = "#5", kind = "auto",
+    question = "Exactly 255 and 256 ASCII characters: are both kept whole?",
+    run = function(ctx)
+        return "255: " .. ctx.storeAndRead(string.rep("b", 255), "BPM_S_A255")
+            .. " // 256: " .. ctx.storeAndRead(string.rep("c", 256), "BPM_S_A256")
+    end,
+})
+
+add({
+    id = "store2.cyrillic_cap", ticket = "#5", kind = "auto",
+    question = "300 Cyrillic characters (600 bytes): how many characters are kept?",
+    run = function(ctx)
+        return ctx.storeAndRead(string.rep("ж", 300), "BPM_S_CYR300")
+    end,
+})
+
+add({
+    id = "store2.mixed_cap", ticket = "#5", kind = "auto",
+    question = "250 ASCII + 10 Cyrillic (260 chars, 270 bytes): where is it cut?",
+    run = function(ctx)
+        return ctx.storeAndRead(string.rep("d", 250) .. string.rep("ж", 10), "BPM_S_MIX")
+    end,
+})
+
+add({
+    id = "store2.after_relog", ticket = "#5", kind = "guided",
+    question = "After logging out and back in, are the stored lengths the same as before?",
+    steps = "Run all auto first. Then log out to character select (not just /reload), log back in, "
+        .. "open /bpm debug, come back here and click Run. Answer Yes if every length matches "
+        .. "store.ascii, store.cyrillic, store2.*. Don't click Clean up before this.",
+    run = function(ctx)
+        local out = {}
+        for _, name in ipairs({ "BPM_S_ASCII", "BPM_S_CYR200", "BPM_S_A255", "BPM_S_A256",
+                                "BPM_S_CYR300", "BPM_S_MIX", "BPM_S_PIPE" }) do
+            out[#out + 1] = name .. ": " .. ctx.readStore(name)
+        end
+        return table.concat(out, " // ")
+    end,
+})
+
+add({
+    id = "env.spellbook", ticket = "#5", kind = "auto",
+    question = "Every active spell in your spellbook (id:name), to choose test spells properly.",
+    run = function(ctx)
+        local book = C_SpellBook
+        local bank = Enum and Enum.SpellBookSpellBank and Enum.SpellBookSpellBank.Player
+        if not (book and book.GetNumSpellBookSkillLines and bank) then
+            return "C_SpellBook skill-line API not available"
+        end
+        local out = {}
+        for line = 1, book.GetNumSpellBookSkillLines() do
+            local info = book.GetSpellBookSkillLineInfo(line)
+            if info and info.numSpellBookItems then
+                for i = 1, info.numSpellBookItems do
+                    local item = book.GetSpellBookItemInfo(info.itemIndexOffset + i, bank)
+                    if item and item.spellID and not item.isPassive and not item.isOffSpec then
+                        out[#out + 1] = item.spellID .. ":" .. tostring(item.name)
+                    end
+                end
+            end
+        end
+        return ctx.show(#out) .. " spells // " .. table.concat(out, ", ")
     end,
 })
 

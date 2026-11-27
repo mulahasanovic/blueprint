@@ -23,6 +23,7 @@ read_globals = {
     "CreateMacro",
     "DeleteMacro",
     "EditMacro",
+    "Enum",
     "GetBuildInfo",
     "GetLocale",
     "GetMacroBody",

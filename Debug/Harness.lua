@@ -45,10 +45,18 @@ local function showValue(v)
     return tostring(v)
 end
 
+-- Every test macro the harness creates is remembered, so Clean up can delete it.
+local function rememberMacro(name)
+    local debug = ns.db.debug
+    debug.macros = debug.macros or {}
+    debug.macros[name] = true
+end
+
 local function upsertMacro(name, body)
     if InCombatLockdown() then
         return nil, L.DEBUG_IN_COMBAT
     end
+    rememberMacro(name)
     local index = GetMacroIndexByName(name)
     if index == 0 then
         local ok, created = pcall(CreateMacro, name, QUESTION_MARK_ICON, body, true)
@@ -100,18 +108,21 @@ function ctx.scratchEditBox()
     return scratch
 end
 
-function ctx.storeAndRead(body)
-    local index, err = upsertMacro(STORE_MACRO, body)
+-- name: which test macro to use (default BPM_STORE). Give each storage test its own, so a
+-- later test can't overwrite what an after-relog check wants to read.
+function ctx.storeAndRead(body, name)
+    local index, err = upsertMacro(name or STORE_MACRO, body)
     if not index then
         return "error: " .. tostring(err)
     end
     return "sent " .. describeBody(body) .. " // stored " .. describeBody(GetMacroBody(index))
 end
 
-function ctx.readStore()
-    local index = GetMacroIndexByName(STORE_MACRO)
+function ctx.readStore(name)
+    name = name or STORE_MACRO
+    local index = GetMacroIndexByName(name)
     if index == 0 then
-        return "no " .. STORE_MACRO .. " macro"
+        return "no " .. name .. " macro"
     end
     return "stored " .. describeBody(GetMacroBody(index))
 end
@@ -241,11 +252,16 @@ local function cleanUp()
         ns.Print(L.DEBUG_IN_COMBAT)
         return
     end
-    for _, name in ipairs({ TEST_MACRO, STORE_MACRO }) do
+    local names = { [TEST_MACRO] = true, [STORE_MACRO] = true }
+    for name in pairs(store().macros or {}) do
+        names[name] = true
+    end
+    for name in pairs(names) do
         if GetMacroIndexByName(name) ~= 0 then
             DeleteMacro(name)
         end
     end
+    store().macros = {}
     ns.Print(L.DEBUG_CLEANED)
 end
 
