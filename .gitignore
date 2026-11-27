@@ -44,3 +44,8 @@ luac.out
 
 # Claude Code agent worktrees
 .claude/worktrees/
+
+# Local dev settings and build output
+.env.local
+.release/
+luacov.*

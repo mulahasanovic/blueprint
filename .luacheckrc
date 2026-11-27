@@ -1,0 +1,52 @@
+std = "lua51"
+max_line_length = 120
+codes = true
+exclude_files = { "Libs/", ".release/" }
+
+-- Written by the add-on.
+globals = {
+    "BlueprintMacroDB",
+    "SLASH_BLUEPRINTMACRO1",
+    "SLASH_BLUEPRINTMACRO2",
+    SlashCmdList = { other_fields = true },
+}
+
+-- WoW API used so far. Add to this list as the code grows.
+read_globals = {
+    "_G",
+    "C_AddOns",
+    "C_Spell",
+    "ChatFontNormal",
+    "Constants",
+    "CreateFrame",
+    "CreateMacro",
+    "DeleteMacro",
+    "EditMacro",
+    "GetBuildInfo",
+    "GetLocale",
+    "GetMacroBody",
+    "GetMacroIndexByName",
+    "GetNumMacros",
+    "InCombatLockdown",
+    "IsAltKeyDown",
+    "IsControlKeyDown",
+    "IsShiftKeyDown",
+    "MAX_ACCOUNT_MACROS",
+    "MAX_CHARACTER_MACROS",
+    "PickupMacro",
+    "SecureCmdOptionParse",
+    "UIParent",
+    "UnitClass",
+    "UnitLevel",
+    "WOW_PROJECT_CAMELOT",
+    "WOW_PROJECT_ID",
+    "WOW_PROJECT_MAINLINE",
+    "issecretvalue",
+    "strlenutf8",
+    "time",
+}
+
+-- Macro/ must stay pure Lua 5.1: no WoW globals at all.
+files["Macro/"] = { read_globals = {} }
+
+files["tests/"] = { std = "+busted" }

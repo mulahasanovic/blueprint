@@ -1,0 +1,14 @@
+package-as: BlueprintMacro
+
+ignore:
+  - tests
+  - scripts
+  - docs
+  - .github
+  - .luacheckrc
+  - .busted
+  - .editorconfig
+  - .env.local
+  - CLAUDE.md
+  - CONTEXT.md
+  - HANDOFF.md
