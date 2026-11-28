@@ -1,0 +1,4 @@
+#showtooltip [mod:alt] Schleichen; [form:1] Demoralisierendes Gebrüll; Schleichen
+/cancelform [mod:alt][noform:3] 
+/cast [noform] Katzengestalt
+/cast [form:1] Demoralisierendes Gebrüll; [form:3] Schleichen

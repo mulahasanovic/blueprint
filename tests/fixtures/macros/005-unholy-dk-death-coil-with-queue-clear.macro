@@ -1,0 +1,3 @@
+#showtooltip Death Coil
+/cqs
+/cast [@mouseover,exists,harm][@target,exists,harm] Death Coil

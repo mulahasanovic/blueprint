@@ -1,0 +1,4 @@
+#showtooltip Provoke
+/tar [mod:shift] Black Ox Statue
+/cast Provoke
+/targetlasttarget [mod:shift]

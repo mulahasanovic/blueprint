@@ -1,0 +1,2 @@
+#showtooltip Angelic Feather
+/cast [@player, nomod] Angelic Feather; [@cursor, mod:alt] Angelic Feather

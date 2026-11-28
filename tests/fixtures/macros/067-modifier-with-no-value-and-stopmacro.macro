@@ -1,0 +1,3 @@
+/focus [@focus, noharm] [@focus, dead] [modifier]
+/stopmacro [@focus, noexists]
+/cast [@focus] Polymorph

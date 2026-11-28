@@ -1,0 +1,3 @@
+#showtooltip spatial paradox
+/cast [@mouseover,exists,help] [] spatial paradox
+/cast time spiral

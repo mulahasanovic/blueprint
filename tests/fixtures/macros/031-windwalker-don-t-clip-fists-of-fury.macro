@@ -1,0 +1,3 @@
+#showtooltip Tiger Palm
+/stopmacro [channeling:Fists of Fury]
+/cast Tiger Palm

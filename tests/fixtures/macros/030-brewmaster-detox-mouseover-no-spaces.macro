@@ -1,0 +1,2 @@
+#showtooltip Detox
+/cast [target=mouseover,help,nodead][]Detox;Detox

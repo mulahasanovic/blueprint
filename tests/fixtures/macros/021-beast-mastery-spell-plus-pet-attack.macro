@@ -1,0 +1,5 @@
+#showtooltip
+/cast “Ability Name”
+/use [@pettarget]Claw
+/use [@pettarget]Bite
+/use [@pettarget]Smack

@@ -1,0 +1,2 @@
+# Macro fixtures are byte-exact: no line-ending conversion, no whitespace fixes.
+*.macro -text

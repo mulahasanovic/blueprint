@@ -1,0 +1,5 @@
+    #showtooltip
+    /targetenemy [noexists][dead][noharm]
+    /startattack
+    /use [help,@mouseover] Chain Heal; Chain Lightning
+    /petattack

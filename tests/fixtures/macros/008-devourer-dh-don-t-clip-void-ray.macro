@@ -1,0 +1,3 @@
+#showtooltip
+/stopmacro [channeling:Void Ray]
+/cast [@mouseover,exists,harm][] Reap

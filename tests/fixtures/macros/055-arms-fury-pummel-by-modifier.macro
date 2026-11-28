@@ -1,0 +1,3 @@
+/cast [nomod, target=target] Pummel
+/cast [mod:shift, target=focus] Pummel
+/cast [mod:ctrl, target=mouseover] Pummel

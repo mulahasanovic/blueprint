@@ -1,0 +1,2 @@
+#showtooltip Death and Decay
+/cast [mod:ctrl, @cursor] Death and Decay; [@player] Death and Decay

@@ -10,3 +10,10 @@ indent_size = 4
 
 [*.{yml,yaml,md}]
 indent_size = 2
+
+# Macro fixtures are byte-exact (docs/spec/fixtures.md).
+[*.macro]
+insert_final_newline = false
+trim_trailing_whitespace = false
+end_of_line = unset
+charset = unset

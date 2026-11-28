@@ -56,3 +56,5 @@ files["Macro/"] = { read_globals = {} }
 
 -- The WoW stub (tests/helpers/wow.lua) sets WoW globals on purpose, inside insulate blocks.
 files["tests/"] = { std = "+busted", ignore = { "122" } }
+-- Long `exercises` descriptions copied from the corpus.
+files["tests/fixtures/index.lua"] = { max_line_length = false }

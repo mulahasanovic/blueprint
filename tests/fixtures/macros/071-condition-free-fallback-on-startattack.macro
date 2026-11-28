@@ -1,0 +1,2 @@
+/cast [stance:1]Charge; [stance:2,noharm]Intervene; [stance:3]Intercept
+/startattack [harm]

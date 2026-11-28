@@ -1,0 +1,3 @@
+#showtooltip Charge
+/cast [target=mouseover,help,exists,nodead]Intervene;Intervene
+/cast [target=target,harm,exists,nodead]Charge;Charge

@@ -1,0 +1,2 @@
+#showtooltip
+/cast [target=mouseover,help,nodead][help,nodead][target=player] Lay on Hands

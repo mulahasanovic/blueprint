@@ -1,0 +1,3 @@
+#showtooltip Blur
+/stopcasting
+/castsequence reset=2 Blur, null

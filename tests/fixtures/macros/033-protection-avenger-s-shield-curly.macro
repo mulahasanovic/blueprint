@@ -1,0 +1,2 @@
+#showtooltip Avenger's Shield
+/cast [@focus,exists,harm] Avenger's Shield; Avenger’s Shield

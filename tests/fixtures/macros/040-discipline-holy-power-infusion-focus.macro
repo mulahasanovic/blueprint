@@ -1,0 +1,2 @@
+#showtooltip
+/cast [@focus,exists,help,nodead][@mouseover,help,nodead][] Power Infusion

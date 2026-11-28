@@ -1,0 +1,6 @@
+/click TotemFrameTotem1 RightButton
+/click TotemFrameTotem2 RightButton
+/click TotemFrameTotem3 RightButton
+/click TotemFrameTotem4 RightButton
+/cancelaura bron's call to action
+/cancelaura slow fall

@@ -1,0 +1,2 @@
+#showtooltip
+/cast [target=mouseover, exists][target=focus, exists][target=target]Hex(Skeletal Hatchling)

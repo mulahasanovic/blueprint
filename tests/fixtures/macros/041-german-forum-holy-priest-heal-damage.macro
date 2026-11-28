@@ -1,0 +1,2 @@
+/cast [mod:alt,target=player] heilung; [target=mouseover,exists] heilung; [help] Heilung
+/Cast heilige Pein; [harm] heilige Pein 

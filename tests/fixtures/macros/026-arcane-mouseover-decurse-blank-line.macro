@@ -1,0 +1,3 @@
+#showtooltip
+
+/cast [target=mouseover,help,nodead][] Remove Curse

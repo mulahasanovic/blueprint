@@ -1,0 +1,2 @@
+#showtooltip
+/castsequence [mod] Sunfire; reset=target Moonfire, Sunfire

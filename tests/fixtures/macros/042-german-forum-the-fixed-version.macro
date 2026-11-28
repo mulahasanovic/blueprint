@@ -1,0 +1,2 @@
+#showtooltip Heilung
+/cast [mod:alt,@player][@mouseover,help][help] Heilung; [harm] Heilige Pein

@@ -1,0 +1,6 @@
+#showtooltip
+/cast [@party1] innervate
+/cast [@party2] innervate
+/cast [@party3] innervate
+/cast [@party4] innervate
+/cast [@party5] innervate

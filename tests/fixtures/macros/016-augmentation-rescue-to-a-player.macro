@@ -1,0 +1,4 @@
+#showtooltip Rescue
+/cast [@player] Rescue
+/target [@mouseover,help,nodead][help,nodead][@player] Rescue
+/stopspelltarget

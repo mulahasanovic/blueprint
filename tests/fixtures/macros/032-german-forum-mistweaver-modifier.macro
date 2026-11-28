@@ -1,0 +1,3 @@
+#showtooltip
+/cast [nomod, @mouseover, nodead, exists] [nomod] Beruhigender Nebel
+/cast [mod:alt, @mouseover, nodead, exists] [mod:alt] Sheiluns Gabe

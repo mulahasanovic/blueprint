@@ -1,0 +1,3 @@
+    #showtooltip
+    /stopcasting
+    /cast [mod:ctrl, @focus, help, nodead][@mouseover, help, nodead][@target, help, nodead][@player] Machtwort: Schild
