@@ -30,6 +30,7 @@ read_globals = {
     "GetMacroIndexByName",
     "GetNumMacros",
     "InCombatLockdown",
+    "IsInInstance",
     "IsAltKeyDown",
     "IsControlKeyDown",
     "IsPlayerSpell",

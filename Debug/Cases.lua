@@ -437,3 +437,102 @@ macroCase("seq.reset3", "#5",
 macroCase("seq.reset8", "#5",
     "reset=8: on an enemy, press once, wait 10 seconds, press again. Does it use {harm1} again (Yes = reset worked)?",
     "/castsequence reset=8 {harm1}, {harm2}")
+
+---------------------------------------------------------------- round 3 (after the M1 specs, 2026-11-28)
+-- Questions the specs left "pending #5": docs/spec/ast.md, validator.md, round-trip.md.
+
+-- Other classes' spells. Their names come from their IDs (which works for any spell), so the
+-- lookup by name is what's being tested.
+local OTHER_CLASS = { 133, 116, 12294, 585, 5176 } -- Fireball, Frostbolt, Mortal Strike, Smite, Wrath
+
+add({
+    id = "spell3.unlearned_by_name", ticket = "#10", kind = "auto",
+    question = "Does C_Spell.GetSpellInfo(name) find spells you don't have (other classes)? "
+        .. "Decides whether spellUnknown can tell a typo from someone else's spell.",
+    run = function(ctx)
+        local out = {}
+        for _, id in ipairs(OTHER_CLASS) do
+            local name = C_Spell.GetSpellName(id)
+            local info = name and C_Spell.GetSpellInfo(name)
+            local known = C_SpellBook and C_SpellBook.IsSpellKnown and C_SpellBook.IsSpellKnown(id)
+            out[#out + 1] = id .. ":" .. ctx.show(name) .. " byName=" .. ctx.show(info and info.spellID)
+                .. " known=" .. ctx.show(known)
+        end
+        out[#out + 1] = "typo byName=" .. ctx.show(C_Spell.GetSpellInfo("Fireballl") ~= nil)
+        return table.concat(out, " // ")
+    end,
+})
+
+add({
+    id = "spell3.rank_lookup", ticket = "#7", kind = "auto",
+    question = "Does a (Rank N) suffix break spell lookup by name?",
+    run = function(ctx)
+        local p = ns.DebugSpells.Pick().harm1
+        local f = C_Spell.GetSpellIDForSpellIdentifier
+        local info = C_Spell.GetSpellInfo(p.name .. "(Rank 1)")
+        return "plain=" .. ctx.show(f(p.name))
+            .. " // (Rank 1)=" .. ctx.show(f(p.name .. "(Rank 1)"))
+            .. " // space (Rank 1)=" .. ctx.show(f(p.name .. " (Rank 1)"))
+            .. " // info=" .. ctx.show(info and info.spellID)
+    end,
+})
+
+macroCase("cast3.rank", "#7",
+    "On an enemy, does /cast {harm1}(Rank 1) cast {harm1}?",
+    "/cast {harm1}(Rank 1)")
+
+probe("parse3.group_after", "a [combat]", "Group after the action, false: value \"a [combat]\", \"a\" or nil?", "#7")
+probe("parse3.group_after_true", "a [nocombat]", "Group after the action, true.", "#7")
+probe("parse3.group_between", "[nocombat] a [combat]", "A true group, the action, then a false group.", "#7")
+
+macroCase("cast3.group_after", "#7",
+    "Out of combat, on an enemy: does /cast {harm1} [combat] cast {harm1}?",
+    "/cast {harm1} [combat]")
+
+-- A secure button with macrotext longer than 255 characters. Clicked by hand, because a macro
+-- can't /click a button that runs macro text (since 11.0).
+local longButton
+local LONG_TEXT = table.concat({
+    "/run print('BPM: long start')",
+    "/run local _ = 'padding padding padding padding padding padding'",
+    "/run local _ = 'padding padding padding padding padding padding'",
+    "/run local _ = 'padding padding padding padding padding padding'",
+    "/run local _ = 'padding padding padding padding padding padding'",
+    "/run print('BPM: long end')",
+}, "\n")
+
+add({
+    id = "long3.macrotext", ticket = "#5", kind = "guided",
+    question = "Does a secure button run macro text longer than 255 characters? (Decides milestone M6.)",
+    steps = "Out of combat, click Run. A button \"BPM long macro\" appears above the middle of the screen. "
+        .. "Click it once. Answer Yes if chat shows both \"BPM: long start\" and \"BPM: long end\" "
+        .. "(they may print twice).",
+    run = function(ctx)
+        if InCombatLockdown() then
+            return "in combat: run it again out of combat"
+        end
+        if not longButton then
+            longButton = CreateFrame("Button", nil, UIParent, "SecureActionButtonTemplate,UIPanelButtonTemplate")
+            longButton:SetSize(160, 28)
+            longButton:SetPoint("CENTER", 0, 120)
+            longButton:SetText("BPM long macro")
+            longButton:RegisterForClicks("AnyUp", "AnyDown")
+            longButton:SetAttribute("type", "macro")
+        end
+        longButton:SetAttribute("macrotext", LONG_TEXT)
+        longButton:Show()
+        return "button ready, macrotext " .. ctx.show(#LONG_TEXT) .. " bytes"
+    end,
+})
+
+add({
+    id = "store3.in_instance", ticket = "#12", kind = "guided",
+    question = "Inside a dungeon or delve, out of combat, can the add-on still edit a macro?",
+    steps = "Optional, only if one is close. Go inside, stay out of combat and click Run. Answer Yes if the "
+        .. "result shows the text was stored, and no \"blocked\" error appeared.",
+    run = function(ctx)
+        local inInstance, kind = IsInInstance()
+        return "instance=" .. ctx.show(inInstance, kind)
+            .. " // " .. ctx.storeAndRead("/run print('BPM inst')", "BPM_S_INST")
+    end,
+})
