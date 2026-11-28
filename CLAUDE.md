@@ -146,8 +146,9 @@ the player), separators `; ,`, comments/meta lines.
   keep both honest.
 - **Releases**: one branch (`main`) with SemVer tags (`vX.Y.Z`, `vX.Y.Z-beta.N` for betas). A
   release PR writes `CHANGELOG.md` (players, from `Player:` footers) and
-  `docs/CHANGELOG-dev.md` (developers, every commit). Not set up yet. See the parked release
-  issue.
+  `docs/CHANGELOG-dev.md` (developers, every commit). A tag publishes a **GitHub Release**
+  (betas as pre-releases). Not set up yet. Uploading to CurseForge/Wago/WoWInterface and the
+  website are parked: don't add them.
 
 ## Prior art to study (don't copy code without checking licences)
 
