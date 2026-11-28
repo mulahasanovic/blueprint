@@ -213,6 +213,8 @@ local function build()
         end
         label:SetFontObject("GameFontHighlight")
         label:SetText(L[PANE_TITLES[id]])
+        -- Clicking the label toggles too (found in game: only the box did).
+        t:SetHitRectInsets(0, -(label:GetStringWidth() + 4), 0, 0)
         t:SetScript("OnClick", function(self)
             if panes:toggle(id) then
                 layoutPanes()
