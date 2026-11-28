@@ -7,7 +7,11 @@ ns.UI = ns.UI or {}
 local MacroBar = {}
 ns.UI.MacroBar = MacroBar
 
-local ICON, GAP = 36, 8 -- the native macro grid's size
+local ICON = 36       -- the native macro grid's icon size
+local COLUMNS = 15    -- 30 character slots = 2 rows, 120 general slots = 8 rows (user's choice)
+local ROW = 46        -- row height: icon plus room for the slot frame
+local PAD = 8         -- keeps the slot frame (wider than the icon) inside the scroll area
+MacroBar.VISIBLE_HEIGHT = 2 * ROW + 2 * PAD -- exactly two full rows
 
 local function tabButton(parent, onClick)
     local ok, b = pcall(CreateFrame, "Button", nil, parent, "PanelTopTabButtonTemplate")
@@ -51,9 +55,14 @@ function MacroBar.build(parent, onOpen)
     local box = CreateFrame("Frame", nil, parent, "InsetFrameTemplate")
     box:SetPoint("TOPLEFT", parent, "TOPLEFT", 0, -32) -- clear of the tabs (found in game)
     box:SetPoint("BOTTOMRIGHT", parent, "BOTTOMRIGHT", 0, 0)
-    local scroll = CreateFrame("ScrollFrame", nil, box, "UIPanelScrollFrameTemplate")
-    scroll:SetPoint("TOPLEFT", 10, -8) -- clear of the inset's border (found in game)
-    scroll:SetPoint("BOTTOMRIGHT", -30, 8)
+    local scroll = ns.UI.ScrollFrame(box)
+    scroll:SetPoint("TOPLEFT", 4, -4) -- the grid's own padding keeps slot frames clear (found in game)
+    scroll:SetPoint("RIGHT", -28, 0)
+    scroll:SetHeight(MacroBar.VISIBLE_HEIGHT)
+    scroll:SetScript("OnMouseWheel", function(self, delta) -- scroll whole rows
+        local y = self:GetVerticalScroll() - delta * ROW
+        self:SetVerticalScroll(math.max(0, math.min(y, self:GetVerticalScrollRange())))
+    end)
     ns.UI.AutoHideScrollBar(scroll)
     local grid = CreateFrame("Frame", nil, scroll)
     grid:SetSize(1, 1)
@@ -124,18 +133,20 @@ function MacroBar.build(parent, onOpen)
         return b
     end
 
+    -- 15 columns spread evenly across the width, each icon centred in its cell.
     function bar:layout()
-        local perRow = math.max(1, math.floor((grid:GetWidth() + GAP) / (ICON + GAP)))
+        local cell = (grid:GetWidth() - 2 * PAD) / COLUMNS
         local n = 0
         for _, b in ipairs(self.buttons) do
             if b:IsShown() then
-                local col, row = n % perRow, math.floor(n / perRow)
+                local col, row = n % COLUMNS, math.floor(n / COLUMNS)
                 b:ClearAllPoints()
-                b:SetPoint("TOPLEFT", grid, "TOPLEFT", col * (ICON + GAP), -row * (ICON + GAP))
+                b:SetPoint("TOPLEFT", grid, "TOPLEFT", PAD + col * cell + (cell - ICON) / 2,
+                    -(PAD + row * ROW + (ROW - ICON) / 2))
                 n = n + 1
             end
         end
-        grid:SetHeight(math.max(1, math.ceil(n / perRow) * (ICON + GAP)))
+        grid:SetHeight(math.max(1, math.ceil(n / COLUMNS) * ROW + 2 * PAD))
     end
 
     function bar:refresh()

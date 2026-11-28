@@ -7,8 +7,8 @@ local L = ns.L
 ns.UI = ns.UI or {}
 local UI = ns.UI
 
-local WIDTH, HEIGHT = 860, 740
-local MACRO_ROW_HEIGHT = 144 -- tabs plus two rows of native-size slots, with padding (#32)
+local WIDTH, HEIGHT = 860, 752
+local MACRO_ROW_HEIGHT = 32 + 8 + 2 * 46 + 16 -- tabs, inset, exactly two rows of 15 slots (#32)
 local PROBLEMS_HEIGHT = 110
 -- Layout v2 (map #25): the code box is always on top; below it, a row of panes. In M2 the row has
 -- one pane, so there are no checkboxes; the M4 graph becomes one more id and brings them back.
@@ -21,6 +21,16 @@ local setTitle -- defined with the window
 local widgets = {}
 
 ---------------------------------------------------------------- small helpers
+
+-- A scroll frame with the modern thin bar Blizzard's macro window uses (ScrollFrameTemplate), or
+-- the older template where it is missing (found in game: ours looked different from native).
+function UI.ScrollFrame(parent)
+    local ok, scroll = pcall(CreateFrame, "ScrollFrame", nil, parent, "ScrollFrameTemplate")
+    if not ok then
+        scroll = CreateFrame("ScrollFrame", nil, parent, "UIPanelScrollFrameTemplate")
+    end
+    return scroll
+end
 
 -- Shows a scroll frame's bar only when its content is taller than the frame (found in game: empty
 -- bars on every box looked broken).
@@ -64,7 +74,7 @@ end
 
 -- A scroll frame whose child keeps the scroll frame's width (for wrapping text).
 local function scrolling(parent)
-    local scroll = CreateFrame("ScrollFrame", nil, parent, "UIPanelScrollFrameTemplate")
+    local scroll = UI.ScrollFrame(parent)
     scroll:SetPoint("TOPLEFT", 6, -6)
     scroll:SetPoint("BOTTOMRIGHT", -28, 6)
     UI.AutoHideScrollBar(scroll)
