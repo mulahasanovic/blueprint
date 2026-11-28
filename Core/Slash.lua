@@ -14,7 +14,10 @@ SLASH_BLUEPRINTMACRO2 = "/blueprintmacro"
 SlashCmdList.BLUEPRINTMACRO = function(msg)
     local word, rest = (msg or ""):match("^%s*(%S*)%s*(.-)%s*$")
     word = word:lower()
-    if word == "" or word == "version" then
+    if word == "" and ns.UI and ns.UI.Toggle then
+        ns.UI.Toggle()
+        return
+    elseif word == "" or word == "version" then
         ns.Print(L.VERSION_LINE, ns.version)
         return
     end

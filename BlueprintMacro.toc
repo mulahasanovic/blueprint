@@ -23,6 +23,10 @@ Macro\Validator.lua
 Macro\Explainer.lua
 Macro\Compiler.lua
 
+UI\Panes.lua
+UI\Document.lua
+UI\MainFrame.lua
+
 #@debug@
 Debug\Report.lua
 Debug\Spells.lua

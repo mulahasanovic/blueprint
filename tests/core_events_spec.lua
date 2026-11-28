@@ -48,3 +48,21 @@ describe("Core/Events", function()
         end)
     end)
 end)
+
+describe("Core/Slash", function()
+    insulate("a bare /bpm", function()
+        it("toggles the main window, and /bpm version still prints the version", function()
+            local env = wow.install()
+            local files = { unpack(wow.CORE) }
+            files[#files + 1] = "Core/Slash.lua"
+            local ns = env.load(files)
+            local toggled = 0
+            ns.UI = { Toggle = function() toggled = toggled + 1 end }
+            _G.SlashCmdList.BLUEPRINTMACRO("")
+            assert.are.equal(1, toggled)
+            _G.SlashCmdList.BLUEPRINTMACRO("version")
+            assert.are.equal(1, toggled)
+            assert.truthy(env.printed[#env.printed]:find("version", 1, true))
+        end)
+    end)
+end)

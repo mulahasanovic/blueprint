@@ -23,6 +23,17 @@ L.DEBUG_NOT_INCLUDED = "debug tools aren't included in this build."
 L.DB_NEWER = "your saved settings come from a newer version. They were left untouched."
 L.QUEUED_FOR_COMBAT = "%s will run when you leave combat."
 
+-- Main window
+L.UI_SAVE = "Save"
+L.UI_SAVE_AS = "Save as new…"
+L.UI_PANE_CODE = "Code"
+L.UI_PANE_EXPLAIN = "What it does"
+L.UI_LAST_PANE = "One pane has to stay open."
+L.UI_PASTE_HINT = "Paste or type a macro here."
+L.UI_COUNTER = "%d / %d"
+L.UI_COUNTER_OVER = "%d / %d · too long to save"
+L.UI_PROBLEMS = "Problems (%d)"
+
 -- Debug harness (dev builds only)
 L.DEBUG_TITLE = "Blueprint Macro: in-game tests"
 L.DEBUG_RUN = "Run"

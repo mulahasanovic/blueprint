@@ -552,3 +552,67 @@ add({
             .. " // advflyable " .. ctx.parse("[advflyable] y; n")
     end,
 })
+
+---------------------------------------------------------------- M2 window shell (#29)
+
+local function windowState(ctx)
+    local st = ns.UI.DebugState and ns.UI.DebugState()
+    if not st then
+        return "window never opened"
+    end
+    local text = st.text or ""
+    return "shown=" .. ctx.show(st.shown) .. " panes=" .. table.concat(st.panes, ",")
+        .. " bytes=" .. #text .. " count=" .. ctx.show(st.count) .. " problems=" .. ctx.show(st.problems)
+        .. " text=" .. ctx.show(text)
+end
+
+add({
+    id = "ui.open", ticket = "#29", kind = "guided",
+    question = "Does /bpm open the window, drag by its title, and close with /bpm, the X and Escape?",
+    steps = "Type /bpm. Drag the window by its title bar. Close it with the X, open it again, "
+        .. "close it with Escape (click outside the text box first), then open and close it with /bpm. "
+        .. "Then open it and click Run.",
+    run = windowState,
+})
+
+add({
+    id = "ui.panes", ticket = "#29", kind = "guided",
+    question = "Do the Code and What it does buttons hide and show their panes, "
+        .. "with the last one refusing to close?",
+    steps = "With the window open, click What it does (its pane hides, Code fills the width), then Code "
+        .. "(refused, with a chat message), then What it does again. Click Run.",
+    run = windowState,
+})
+
+add({
+    id = "ui.paste", ticket = "#29", kind = "guided",
+    question = "Does a pasted macro explain itself, with the counter and problems updating as you type?",
+    steps = "Paste /cast [comabt] Flash Heal into the box. The right pane should explain it, the counter show "
+        .. "28 / 255, and Problems (1) suggest combat. Click Run.",
+    run = windowState,
+})
+
+add({
+    id = "ui.pipe", ticket = "#29", kind = "guided",
+    question = "How does a typed | arrive: as | or as || ? (Decides what the counter counts, #26.)",
+    steps = "Clear the box and type exactly a|b. Click Run. Note whether text shows \"a|b\" (3 bytes) or \"a||b\" (4).",
+    run = windowState,
+})
+
+add({
+    id = "ui.long", ticket = "#29", kind = "guided",
+    question = "Does a paste longer than 255 characters arrive whole, with the counter turning red?",
+    steps = "In this debug window, click Report: its text is long and already selected. Press Ctrl+C, "
+        .. "close it, paste into our box with Ctrl+V. The counter should show far over 255 in red. Click Run.",
+    run = windowState,
+})
+
+add({
+    id = "ui.combat", ticket = "#29", kind = "guided",
+    question = "In combat, do /bpm, the X and Escape still open and close the window, "
+        .. "and can you drag it?",
+    steps = "Attack a target dummy or a weak mob. While in combat, open the window with /bpm, drag it, "
+        .. "close it with the X, open it, close it with Escape. Note anything that says "
+        .. "\"Interface action blocked\". Click Run.",
+    run = windowState,
+})
