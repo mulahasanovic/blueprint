@@ -10,7 +10,8 @@ ns.Debug = Harness
 local TEST_MACRO = "BPM_TEST"
 local STORE_MACRO = "BPM_STORE"
 local QUESTION_MARK_ICON = 134400
-local WIDTH, HEIGHT = 560, 480
+local WIDTH, HEIGHT = 900, 580
+local LIST_WIDTH = 250
 
 local cases = ns.DebugCases
 local frame, reportFrame, scratch
@@ -192,6 +193,22 @@ local function current()
     return cases[store().index or 1]
 end
 
+local STATUS_COLOURS = {
+    yes = "ff40ff40", no = "ffff4040", ran = "ffffd100", auto = "ff99cc99", skip = "ff888888",
+    error = "ffff4040",
+}
+
+local function refreshList()
+    local debug = store()
+    for i, case in ipairs(cases) do
+        local row = ui.rows[i]
+        local r = debug.results[case.id]
+        local colour = STATUS_COLOURS[r and r.status or ""] or "ffffffff"
+        row.text:SetText(("|c%s%d. %s|r"):format(colour, i, case.id))
+        row.selected:SetShown(i == debug.index)
+    end
+end
+
 local function refresh()
     local debug = store()
     debug.index = math.min(math.max(debug.index or 1, 1), #cases)
@@ -203,16 +220,12 @@ local function refresh()
     local fill = ns.DebugSpells.Fill
     ui.question:SetText(esc(fill(case.question, picks)))
     ui.steps:SetText(case.steps and esc(fill(case.steps, picks)) or "")
-    if case.macro then
-        ui.macro:SetText(L.DEBUG_MACRO_LABEL .. "\n|cffffd100" .. esc(fill(case.macro, picks)) .. "|r")
-    elseif case.options then
-        ui.macro:SetText("|cffffd100" .. esc(case.options) .. "|r")
-    else
-        ui.macro:SetText("")
-    end
+    local macro = case.macro and fill(case.macro, picks) or case.options or ""
+    ui.macroLabel:SetShown(macro ~= "")
+    ui.macro:SetValue(macro)
     local status = r and r.status or "not run"
     local result = r and r.result
-    ui.result:SetText(L.DEBUG_RESULT:format(esc(status) .. (result and ("\n" .. esc(result)) or "")))
+    ui.result:SetValue(status .. (result and ("\n" .. result) or ""))
 
     ui.run:SetEnabled(case.run ~= nil)
     ui.cursor:SetEnabled(case.macro ~= nil)
@@ -222,6 +235,7 @@ local function refresh()
     ui.note:SetText(r and r.note or "")
     ui.prev:SetEnabled(debug.index > 1)
     ui.next:SetEnabled(debug.index < #cases)
+    refreshList()
 end
 
 local function answer(status)
@@ -275,17 +289,6 @@ local function button(parent, text, width, onClick)
     return b
 end
 
-local function text(parent, font, anchorTo, gap)
-    local fs = parent:CreateFontString(nil, "OVERLAY", font)
-    fs:SetWidth(WIDTH - 40)
-    fs:SetJustifyH("LEFT")
-    fs:SetWordWrap(true)
-    if anchorTo then
-        fs:SetPoint("TOPLEFT", anchorTo, "BOTTOMLEFT", 0, -(gap or 8))
-    end
-    return fs
-end
-
 local function titled(f, title)
     if f.TitleText then
         f.TitleText:SetText(title)
@@ -334,6 +337,38 @@ local function showReport()
     ns.Print(L.DEBUG_REPORT_SAVED)
 end
 
+-- A text box you can select and copy from (click to select all, then Ctrl+C), but not edit:
+-- typing puts the stored text back (user: test macros couldn't be copied).
+local function copyBox(parent, height)
+    local holder = CreateFrame("Frame", nil, parent, "InsetFrameTemplate")
+    holder:SetHeight(height)
+    local scroll = ns.UI.ScrollFrame(holder)
+    scroll:SetPoint("TOPLEFT", 6, -6)
+    scroll:SetPoint("BOTTOMRIGHT", -26, 6)
+    ns.UI.AutoHideScrollBar(scroll)
+    local box = CreateFrame("EditBox", nil, scroll)
+    box:SetMultiLine(true)
+    box:SetAutoFocus(false)
+    box:SetFontObject(ChatFontNormal)
+    box:SetMaxLetters(0)
+    scroll:SetScrollChild(box)
+    scroll:SetScript("OnSizeChanged", function(_, w) box:SetWidth(w) end)
+    box:SetScript("OnEscapePressed", box.ClearFocus)
+    box:SetScript("OnEditFocusGained", function(self) self:HighlightText() end)
+    box:SetScript("OnTextChanged", function(self, userInput)
+        if userInput then
+            self:SetText(esc(holder.value or ""))
+            self:HighlightText()
+        end
+    end)
+    function holder.SetValue(_, value)
+        holder.value = value
+        box:SetText(esc(value or ""))
+        box:SetCursorPosition(0)
+    end
+    return holder
+end
+
 local function build()
     frame = CreateFrame("Frame", nil, UIParent, "BasicFrameTemplateWithInset")
     frame:SetSize(WIDTH, HEIGHT)
@@ -352,46 +387,104 @@ local function build()
     local clean = button(frame, L.DEBUG_CLEAN_UP, 90, cleanUp)
     clean:SetPoint("LEFT", report, "RIGHT", 6, 0)
 
-    ui.header = frame:CreateFontString(nil, "OVERLAY", "GameFontNormal")
-    ui.header:SetPoint("TOPLEFT", runAll, "BOTTOMLEFT", 0, -12)
-    ui.question = text(frame, "GameFontHighlight", ui.header)
-    ui.steps = text(frame, "GameFontHighlightSmall", ui.question)
-    ui.macro = text(frame, "GameFontHighlightSmall", ui.steps)
-    ui.result = text(frame, "GameFontHighlightSmall", ui.macro, 12)
+    -- The numbered list of every case: click one to go straight to it.
+    local listBox = CreateFrame("Frame", nil, frame, "InsetFrameTemplate")
+    listBox:SetPoint("TOPLEFT", runAll, "BOTTOMLEFT", -2, -8)
+    listBox:SetPoint("BOTTOMLEFT", frame, "BOTTOMLEFT", 12, 12)
+    listBox:SetWidth(LIST_WIDTH)
+    local listScroll = ns.UI.ScrollFrame(listBox)
+    listScroll:SetPoint("TOPLEFT", 6, -6)
+    listScroll:SetPoint("BOTTOMRIGHT", -26, 6)
+    ns.UI.AutoHideScrollBar(listScroll)
+    local list = CreateFrame("Frame", nil, listScroll)
+    list:SetSize(LIST_WIDTH - 40, #cases * 18)
+    listScroll:SetScrollChild(list)
+    ui.rows = {}
+    for i in ipairs(cases) do
+        local row = CreateFrame("Button", nil, list)
+        row:SetSize(LIST_WIDTH - 40, 18)
+        row:SetPoint("TOPLEFT", 0, -(i - 1) * 18)
+        row.text = row:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+        row.text:SetPoint("LEFT", 4, 0)
+        row.text:SetPoint("RIGHT", -4, 0)
+        row.text:SetJustifyH("LEFT")
+        row.text:SetWordWrap(false)
+        row:SetHighlightTexture("Interface\\QuestFrame\\UI-QuestTitleHighlight", "ADD")
+        row.selected = row:CreateTexture(nil, "BACKGROUND")
+        row.selected:SetAllPoints()
+        row.selected:SetColorTexture(1, 0.82, 0, 0.18)
+        row:SetScript("OnClick", function()
+            store().index = i
+            refresh()
+        end)
+        ui.rows[i] = row
+    end
 
-    ui.prev = button(frame, L.DEBUG_PREV, 80, function()
+    -- The selected case.
+    local right = CreateFrame("Frame", nil, frame)
+    right:SetPoint("TOPLEFT", listBox, "TOPRIGHT", 12, 0)
+    right:SetPoint("BOTTOMRIGHT", frame, "BOTTOMRIGHT", -14, 12)
+    local textWidth = WIDTH - LIST_WIDTH - 60
+    local function para(font, anchorTo, gap)
+        local fs = right:CreateFontString(nil, "OVERLAY", font)
+        fs:SetWidth(textWidth)
+        fs:SetJustifyH("LEFT")
+        fs:SetWordWrap(true)
+        if anchorTo then
+            fs:SetPoint("TOPLEFT", anchorTo, "BOTTOMLEFT", 0, -(gap or 8))
+        else
+            fs:SetPoint("TOPLEFT", right, "TOPLEFT", 0, 0)
+        end
+        return fs
+    end
+    ui.header = para("GameFontNormal")
+    ui.question = para("GameFontHighlight", ui.header)
+    ui.steps = para("GameFontHighlightSmall", ui.question)
+    ui.macroLabel = para("GameFontNormalSmall", ui.steps, 10)
+    ui.macroLabel:SetText(L.DEBUG_MACRO_LABEL)
+    ui.macro = copyBox(right, 70)
+    ui.macro:SetPoint("TOPLEFT", ui.macroLabel, "BOTTOMLEFT", 0, -4)
+    ui.macro:SetPoint("RIGHT", right, "RIGHT", 0, 0)
+    local resultLabel = right:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
+    resultLabel:SetPoint("TOPLEFT", ui.macro, "BOTTOMLEFT", 0, -8)
+    resultLabel:SetText(L.DEBUG_RESULT_LABEL)
+    ui.result = copyBox(right, 110)
+    ui.result:SetPoint("TOPLEFT", resultLabel, "BOTTOMLEFT", 0, -4)
+    ui.result:SetPoint("RIGHT", right, "RIGHT", 0, 0)
+
+    ui.prev = button(right, L.DEBUG_PREV, 80, function()
         store().index = store().index - 1
         refresh()
     end)
-    ui.prev:SetPoint("BOTTOMLEFT", 14, 12)
-    ui.next = button(frame, L.DEBUG_NEXT, 80, function()
+    ui.prev:SetPoint("BOTTOMLEFT", 0, 0)
+    ui.next = button(right, L.DEBUG_NEXT, 80, function()
         store().index = store().index + 1
         refresh()
     end)
-    ui.next:SetPoint("BOTTOMRIGHT", -14, 12)
+    ui.next:SetPoint("BOTTOMRIGHT", 0, 0)
 
-    ui.run = button(frame, L.DEBUG_RUN, 70, function()
+    ui.run = button(right, L.DEBUG_RUN, 70, function()
         runCase(current())
         refresh()
     end)
-    ui.run:SetPoint("BOTTOMLEFT", 14, 44)
-    ui.cursor = button(frame, L.DEBUG_TO_CURSOR, 120, macroToCursor)
+    ui.run:SetPoint("BOTTOMLEFT", 0, 32)
+    ui.cursor = button(right, L.DEBUG_TO_CURSOR, 120, macroToCursor)
     ui.cursor:SetPoint("LEFT", ui.run, "RIGHT", 6, 0)
-    ui.yes = button(frame, L.DEBUG_YES, 60, function() answer("yes") end)
+    ui.yes = button(right, L.DEBUG_YES, 60, function() answer("yes") end)
     ui.yes:SetPoint("LEFT", ui.cursor, "RIGHT", 18, 0)
-    ui.no = button(frame, L.DEBUG_NO, 60, function() answer("no") end)
+    ui.no = button(right, L.DEBUG_NO, 60, function() answer("no") end)
     ui.no:SetPoint("LEFT", ui.yes, "RIGHT", 6, 0)
-    local skip = button(frame, L.DEBUG_SKIP, 60, function() answer("skip") end)
+    local skip = button(right, L.DEBUG_SKIP, 60, function() answer("skip") end)
     skip:SetPoint("LEFT", ui.no, "RIGHT", 6, 0)
 
-    local noteLabel = frame:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
-    noteLabel:SetPoint("BOTTOMLEFT", 16, 80)
+    local noteLabel = right:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
+    noteLabel:SetPoint("BOTTOMLEFT", 2, 66)
     noteLabel:SetText(L.DEBUG_NOTE)
-    ui.note = CreateFrame("EditBox", nil, frame, "InputBoxTemplate")
+    ui.note = CreateFrame("EditBox", nil, right, "InputBoxTemplate")
     ui.note:SetAutoFocus(false)
     ui.note:SetHeight(20)
     ui.note:SetPoint("LEFT", noteLabel, "RIGHT", 10, 0)
-    ui.note:SetPoint("RIGHT", frame, "RIGHT", -18, 0)
+    ui.note:SetPoint("RIGHT", right, "RIGHT", -4, 0)
     ui.note:SetScript("OnTextChanged", function(self, userInput)
         if userInput then
             resultFor(current().id).note = self:GetText()
