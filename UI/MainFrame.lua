@@ -113,7 +113,7 @@ local function layoutPanes()
         pane:Show()
     end
     for _, id in ipairs(PANE_IDS) do
-        widgets.paneToggles[id]:SetAlpha(panes:isOpen(id) and 1 or 0.45)
+        widgets.paneToggles[id]:SetChecked(panes:isOpen(id))
     end
 end
 
@@ -199,22 +199,35 @@ local function build()
     counter:SetPoint("RIGHT", macroRow, "BOTTOMRIGHT", 0, -17)
     widgets.counter = counter
 
-    -- Pane toggles, side by side.
+    -- Pane toggles: native checkboxes, side by side. A ticked box shows its pane; the last ticked
+    -- one won't untick.
     widgets.paneToggles = {}
     local prev
     for _, id in ipairs(PANE_IDS) do
-        local t = button(frame, L[PANE_TITLES[id]], function()
+        local t = CreateFrame("CheckButton", nil, frame, "UICheckButtonTemplate")
+        t:SetSize(24, 24)
+        local label = t.Text or t.text -- the field name differs between client versions
+        if not label then
+            label = t:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
+            label:SetPoint("LEFT", t, "RIGHT", 2, 1)
+        end
+        label:SetFontObject("GameFontHighlight")
+        label:SetText(L[PANE_TITLES[id]])
+        t:SetScript("OnClick", function(self)
             if panes:toggle(id) then
                 layoutPanes()
             else
+                self:SetChecked(true)
                 ns.Print(L.UI_LAST_PANE)
             end
         end)
         if prev then
-            t:SetPoint("LEFT", prev, "RIGHT", 4, 0)
+            t:SetPoint("LEFT", prev, "RIGHT", widgets.paneLabels[#widgets.paneLabels]:GetStringWidth() + 16, 0)
         else
-            t:SetPoint("TOPLEFT", save, "BOTTOMLEFT", 0, -8)
+            t:SetPoint("TOPLEFT", save, "BOTTOMLEFT", -4, -6)
         end
+        widgets.paneLabels = widgets.paneLabels or {}
+        widgets.paneLabels[#widgets.paneLabels + 1] = label
         widgets.paneToggles[id], prev = t, t
     end
 

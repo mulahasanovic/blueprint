@@ -577,10 +577,10 @@ add({
 
 add({
     id = "ui.panes", ticket = "#29", kind = "guided",
-    question = "Do the Code and What it does buttons hide and show their panes, "
-        .. "with the last one refusing to close?",
-    steps = "With the window open, click What it does (its pane hides, Code fills the width), then Code "
-        .. "(refused, with a chat message), then What it does again. Click Run.",
+    question = "Do the Code and What it does checkboxes hide and show their panes, "
+        .. "with the last ticked one refusing to untick?",
+    steps = "With the window open, untick What it does (its pane hides, Code fills the width), then try to "
+        .. "untick Code (it stays ticked, with a chat message), then tick What it does again. Click Run.",
     run = windowState,
 })
 
