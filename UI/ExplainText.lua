@@ -25,6 +25,7 @@ ExplainText.COLOURS = COLOURS
 local function escape(text)
     return (text:gsub("||", "\0"):gsub("|", "||"):gsub("%z", "||"))
 end
+ExplainText.escape = escape
 
 -- id → node for the document's tree (cached per parse).
 local function nodes(doc)

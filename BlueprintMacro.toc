@@ -27,11 +27,13 @@ Macro\Compiler.lua
 UI\Panes.lua
 UI\Document.lua
 UI\ExplainText.lua
+UI\ProblemText.lua
 UI\MacroList.lua
 UI\MacroBar.lua
 UI\MacroStore.lua
 UI\IconList.lua
 UI\IconPicker.lua
+UI\ShortenPreview.lua
 UI\TextNav.lua
 UI\History.lua
 UI\MainFrame.lua

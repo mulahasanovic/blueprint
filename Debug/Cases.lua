@@ -781,3 +781,24 @@ add({
         return table.concat(out, " // ")
     end,
 })
+
+---------------------------------------------------------------- problems, fixes and Shorten (#31)
+
+add({
+    id = "ui.problems", ticket = "#31", kind = "guided",
+    question = "Do problems show with a severity colour, highlight their text when clicked, and fix with one "
+        .. "click (undoable with Ctrl+Z)?",
+    steps = "Paste /cast [mouseover,harm][comabt] Smite. Problems shows two rows (orange). Click a row: its text "
+        .. "lights up in the code box. Click Fix on the first: @ is inserted and the row goes away. Ctrl+Z "
+        .. "brings it back. Click Run.",
+    run = windowState,
+})
+
+add({
+    id = "ui.shorten", ticket = "#31", kind = "guided",
+    question = "Over 255, does Shorten show a before/after preview and bring the macro under the limit?",
+    steps = "Paste a long macro with lots of spaces (for example a guide macro written as [ @mouseover , help , "
+        .. "nodead ] on several lines) until the counter is red. Problems offers Shorten…: the preview shows both "
+        .. "texts and counts. Use shortened text: the counter drops and Save works again. Click Run.",
+    run = windowState,
+})

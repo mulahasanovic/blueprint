@@ -7,8 +7,8 @@ local L = ns.L
 ns.UI = ns.UI or {}
 local UI = ns.UI
 
-local WIDTH, HEIGHT = 860, 752
-local MACRO_ROW_HEIGHT = 32 + 8 + 2 * 46 + 16 -- tabs, inset, exactly two rows of 15 slots (#32)
+local WIDTH, HEIGHT = 860, 758
+local MACRO_ROW_HEIGHT = 32 + 8 + 2 * 46 + 16 + 6 -- tabs, inset, two rows of 15 slots, no scrolling (#32)
 local PROBLEMS_HEIGHT = 110
 -- Layout v2 (map #25): the code box is always on top; below it, a row of panes. In M2 the row has
 -- one pane, so there are no checkboxes; the M4 graph becomes one more id and brings them back.
@@ -303,9 +303,94 @@ function widgets.updateActions()
     widgets.delete:SetEnabled(open ~= nil)
 end
 
+---------------------------------------------------------------- problems (#31)
+
+local SEVERITY_COLOURS = { error = { 1, 0.25, 0.25 }, warning = { 1, 0.6, 0.2 }, info = { 0.65, 0.65, 0.65 } }
+
+-- Replaces the code box's text as one undoable step (fixes and Shorten), cursor at `cursor`.
+function widgets.replaceText(text, cursor)
+    local edit = widgets.edit
+    edit:SetText(text)
+    cursor = math.max(0, math.min(cursor or #text, #text))
+    edit:SetCursorPosition(cursor)
+    widgets.caret = cursor
+    widgets.history:record(text, cursor, GetTime())
+end
+
+local function problemRow(i)
+    local row = CreateFrame("Button", nil, widgets.problemsChild)
+    row.mark = row:CreateTexture(nil, "ARTWORK")
+    row.mark:SetSize(8, 8)
+    row.mark:SetPoint("TOPLEFT", 4, -5)
+    row.text = row:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+    row.text:SetPoint("TOPLEFT", 18, -2)
+    row.text:SetJustifyH("LEFT")
+    row.text:SetWordWrap(true)
+    row.fix = CreateFrame("Button", nil, row, "UIPanelButtonTemplate")
+    row.fix:SetSize(60, 20)
+    row.fix:SetPoint("TOPRIGHT", -2, 0)
+    row:SetHighlightTexture("Interface\\QuestFrame\\UI-QuestTitleHighlight", "ADD")
+    row:SetScript("OnClick", function(self)
+        widgets.pinned = true
+        widgets.highlightSpan(self.data.span, true)
+    end)
+    widgets.problemRows[i] = row
+    return row
+end
+
+function widgets.showProblems(rows)
+    for i, data in ipairs(rows) do
+        local row = widgets.problemRows[i] or problemRow(i)
+        row.data = data
+        row.mark:SetColorTexture(unpack(SEVERITY_COLOURS[data.severity] or SEVERITY_COLOURS.info))
+        row.text:SetText(data.text)
+        if data.shorten then
+            row.fix:SetText(L.UI_SHORTEN)
+            row.fix:SetScript("OnClick", function() widgets.shortenPreview:open(doc) end)
+        elseif data.fix then
+            row.fix:SetText(L.UI_FIX)
+            row.fix:SetScript("OnClick", function()
+                local fix = row.data.fix
+                local text = UI.ProblemText.applyFix(widgets.edit:GetText(), fix)
+                if text then
+                    widgets.replaceText(text, fix.s - 1 + #fix.replacement)
+                end
+            end)
+        end
+        row.fix:SetWidth(math.max(60, row.fix:GetTextWidth() + 24))
+        row.fix:SetShown(data.fix ~= nil or data.shorten == true)
+        row:Show()
+    end
+    for i = #rows + 1, #widgets.problemRows do
+        widgets.problemRows[i]:Hide()
+    end
+    widgets.problemCount = #rows
+    widgets.layoutProblems()
+end
+
+function widgets.layoutProblems()
+    local child = widgets.problemsChild
+    if not child then
+        return
+    end
+    local width, y = child:GetWidth(), -2
+    for i = 1, widgets.problemCount or 0 do
+        local row = widgets.problemRows[i]
+        local textWidth = width - 26 - (row.fix:IsShown() and (row.fix:GetWidth() + 8) or 0)
+        row.text:SetWidth(textWidth)
+        local h = math.max(20, row.text:GetStringHeight() + 6)
+        row:ClearAllPoints()
+        row:SetPoint("TOPLEFT", child, "TOPLEFT", 0, y)
+        row:SetSize(width, h)
+        y = y - h - 2
+    end
+    child:SetHeight(math.max(1, -y))
+end
+
 -- Highlights bytes s..e of the code box (AST spans are 1-based inclusive; HighlightText takes
 -- 0-based offsets with an exclusive end, #26).
 local function highlightSpan(span, focus)
+    widgets.lastSpan = span
     local edit = widgets.edit
     if not span then
         edit:HighlightText(0, 0)
@@ -317,6 +402,7 @@ local function highlightSpan(span, focus)
     end
     edit:HighlightText(span.s - 1, span.e)
 end
+widgets.highlightSpan = highlightSpan
 
 local function buildExplainPane(pane)
     local scroll = scrolling(pane)
@@ -433,13 +519,9 @@ local function refresh(d)
     widgets.pinned = false
     showRows(UI.ExplainText.rows(d))
     widgets.updateActions()
-    -- Problems: plain messages for now; #31 adds severity, highlighting and fixes.
-    local messages = {}
-    for _, s in ipairs(d.explanation.diagnostics) do
-        messages[#messages + 1] = s.text
-    end
-    widgets.problemsTitle:SetFormattedText(L.UI_PROBLEMS, #messages)
-    widgets.problems:SetText(table.concat(messages, "\n"))
+    local rows = UI.ProblemText.rows(d)
+    widgets.problemsTitle:SetFormattedText(L.UI_PROBLEMS, #rows)
+    widgets.showProblems(rows)
 end
 
 ---------------------------------------------------------------- the window
@@ -596,16 +678,12 @@ local function build()
     local pScroll = scrolling(problemsBox)
     local pChild = CreateFrame("Frame", nil, pScroll)
     pChild:SetSize(1, 1)
-    local problems = pChild:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
-    problems:SetPoint("TOPLEFT", 4, -2)
-    problems:SetJustifyH("LEFT")
     pScroll:SetScrollChild(pChild)
     pScroll:SetScript("OnSizeChanged", function(_, w)
         pChild:SetWidth(w)
-        problems:SetWidth(w - 8)
-        pChild:SetHeight(math.max(problems:GetStringHeight() + 8, 1))
+        widgets.layoutProblems()
     end)
-    widgets.problems, widgets.problemsTitle = problems, problemsTitle
+    widgets.problemsChild, widgets.problemRows, widgets.problemsTitle = pChild, {}, problemsTitle
 
     -- The pane row fills the space between the toggles and the Problems strip.
     local host = CreateFrame("Frame", nil, frame)
@@ -626,6 +704,9 @@ local function build()
     -- Blizzard UI".
     table.insert(UISpecialFrames, FRAME_NAME)
 
+    widgets.shortenPreview = UI.ShortenPreview.build(frame, function(text)
+        widgets.replaceText(text, #text)
+    end)
     widgets.iconPicker = UI.IconPicker.build(frame, function(icon)
         UI.pendingIcon = icon
         widgets.updateActions()

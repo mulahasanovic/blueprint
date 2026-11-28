@@ -11,7 +11,8 @@ local ICON = 36       -- the native macro grid's icon size
 local COLUMNS = 15    -- 30 character slots = 2 rows, 120 general slots = 8 rows (user's choice)
 local ROW = 46        -- row height: icon plus room for the slot frame
 local PAD = 8         -- keeps the slot frame (wider than the icon) inside the scroll area
-MacroBar.VISIBLE_HEIGHT = 2 * ROW + 2 * PAD -- exactly two full rows
+MacroBar.VISIBLE_HEIGHT = 2 * ROW + 2 * PAD + 6 -- two full rows with room to spare: the Character
+-- tab (30 = 2 rows) must not scroll (found in game)
 
 local function tabButton(parent, onClick)
     local ok, b = pcall(CreateFrame, "Button", nil, parent, "PanelTopTabButtonTemplate")
