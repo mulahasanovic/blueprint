@@ -10,3 +10,6 @@ ws " "
 action "b"
 == diagnostics
 7-7 warning textBeforeGroup text="a" fix=7-8:""
+== explanation
+1.1.g1: Casts b if you're out of combat.
+1 note: The game ignores a because a condition comes after it.

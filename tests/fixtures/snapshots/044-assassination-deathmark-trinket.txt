@@ -7,3 +7,6 @@ command "/use" cmd=use
 ws " "
 action "13"
 == diagnostics
+== explanation
+1.1: Uses Deathmark.
+2.1: Uses your top trinket (slot 13).

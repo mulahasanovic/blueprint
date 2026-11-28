@@ -3,3 +3,5 @@ command "/run" cmd=run
 ws " "
 raw "local n=UnitName(\"target\") or \"player\" if not InCombatLockdown() then EditMacro(GetMacroIndexByName(\"PI\"),nil,nil,\"#showtooltip\\n/cast [@mouseover,help,nodead][@\"..n..\",exists,nodead][] Power Infusion\\n/use 13\") print(\"PI Updated to \"..n) end"
 == diagnostics
+== explanation
+1 summary: Runs Lua code (not explained here).

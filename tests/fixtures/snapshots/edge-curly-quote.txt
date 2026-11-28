@@ -3,3 +3,5 @@ command "/cast" cmd=cast
 ws " "
 action "Frostwyrm’s Fury"
 == diagnostics
+== explanation
+1.1: Casts Frostwyrm’s Fury.

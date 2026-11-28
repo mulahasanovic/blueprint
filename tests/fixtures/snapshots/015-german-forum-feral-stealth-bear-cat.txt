@@ -62,3 +62,12 @@ rbracket "]"
 ws " "
 action "Schleichen"
 == diagnostics
+== explanation
+1.1.g1: Shows the tooltip of Schleichen if you're holding Alt.
+1.2.g1: Otherwise, shows the tooltip of Demoralisierendes Gebrüll if you're in form 1.
+1.3: Otherwise, shows the tooltip of Schleichen.
+2.1.g1: Leaves your current form if you're holding Alt.
+2.1.g2: Otherwise, leaves your current form if you aren't in form 3.
+3.1.g1: Casts Katzengestalt if you aren't in any form or stance.
+4.1.g1: Casts Demoralisierendes Gebrüll if you're in form 1.
+4.2.g1: Otherwise, casts Schleichen if you're in form 3.

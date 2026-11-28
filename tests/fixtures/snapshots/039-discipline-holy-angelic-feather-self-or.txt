@@ -28,3 +28,7 @@ rbracket "]"
 ws " "
 action "Angelic Feather"
 == diagnostics
+== explanation
+1 summary: Shows the tooltip of Angelic Feather.
+2.1.g1: Casts Angelic Feather on yourself if you aren't holding any modifier key.
+2.2.g1: Otherwise, casts Angelic Feather on the ground under your cursor if you're holding Alt.

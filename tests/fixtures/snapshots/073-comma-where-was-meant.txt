@@ -26,3 +26,10 @@ semicolon ";"
 == diagnostics
 18-29 warning textBeforeGroup text="Travel Form," fix=18-30:""
 86-86 info trailingSemicolon fix=86-86:""
+== explanation
+1.1.g1: Casts Travel Form if you're holding a modifier key.
+1.1.g2: Otherwise, casts Travel Form if you're swimming.
+1.2.g1: Otherwise, casts Cat Form if you're indoors.
+1.3: Otherwise, casts Travel Form.
+1 note: The game ignores Travel Form, because a condition comes after it.
+1 note: This ; at the end adds an empty part that does nothing.

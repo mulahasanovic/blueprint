@@ -8,3 +8,6 @@ ws " "
 action "X"
 == diagnostics
 8-11 warning conditionCase name="Help" fix=8-11:"help"
+== explanation
+1.1.g1: Casts X if Help (not a real condition, so always true).
+1 note: Conditions are case-sensitive, so the game doesn't know Help. Use lowercase.

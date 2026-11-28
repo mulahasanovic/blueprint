@@ -41,3 +41,9 @@ command "/petattack" cmd=petattack
 60-63 error indentedLine fix=60-63:""
 77-80 error indentedLine fix=77-80:""
 132-135 error indentedLine fix=132-135:""
+== explanation
+1 summary: Says "#showtooltip" in chat, because of the spaces before /.
+2 summary: Says "/targetenemy [noexists][dead][noharm]" in chat, because of the spaces before /.
+3 summary: Says "/startattack" in chat, because of the spaces before /.
+4 summary: Says "/use [help,@mouseover] Chain Heal; Chain Lightning" in chat, because of the spaces before /.
+5 summary: Says "/petattack" in chat, because of the spaces before /.

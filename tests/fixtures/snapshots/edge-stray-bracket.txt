@@ -8,3 +8,7 @@ action "b"
 == diagnostics
 7-17 warning strayBracket text="nocombat] a"
 20-20 warning unreachableClause fix=18-20:""
+== explanation
+1.1: Casts nocombat] a.
+1.2: Never happens: the part before it always matches first.
+1 note: This ] has no [, so the game reads it as part of the name.

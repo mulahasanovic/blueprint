@@ -32,3 +32,9 @@ rbracket "]"
 ws " "
 action "Heilige Pein"
 == diagnostics
+== explanation
+1 summary: Shows the tooltip of Heilung.
+2.1.g1: Casts Heilung on yourself if you're holding Alt.
+2.1.g2: Otherwise, casts Heilung on your mouseover target if it is friendly.
+2.1.g3: Otherwise, casts Heilung if your target is friendly.
+2.2.g1: Otherwise, casts Heilige Pein if your target can be attacked.

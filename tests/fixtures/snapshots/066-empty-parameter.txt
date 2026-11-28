@@ -11,3 +11,6 @@ rbracket "]"
 semicolon ";"
 == diagnostics
 26-26 info trailingSemicolon fix=26-26:""
+== explanation
+1.1.g1: Sends your pet to attack your focus if it can be attacked.
+1 note: This ; at the end adds an empty part that does nothing.

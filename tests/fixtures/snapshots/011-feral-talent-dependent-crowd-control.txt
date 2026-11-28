@@ -26,3 +26,6 @@ rbracket "]"
 ws " "
 action "Mass Entanglement"
 == diagnostics
+== explanation
+1.1.g1: Casts Ursol's Vortex on the ground under your cursor if you know Ursol's Vortex.
+1.2.g1: Otherwise, casts Mass Entanglement on your mouseover target if you know Mass Entanglement.

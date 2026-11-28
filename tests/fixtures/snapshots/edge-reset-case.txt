@@ -7,3 +7,6 @@ ws " "
 action "B"
 == diagnostics
 15-20 warning resetCase text="Reset=" fix=15-20:"reset="
+== explanation
+1.1: Casts the next spell in the sequence: Reset=10 A, then B.
+1 note: The game only understands reset= in lowercase, so Reset= is ignored.

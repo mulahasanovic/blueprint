@@ -18,3 +18,7 @@ semicolon ";"
 ws " "
 action "Barbed Shot"
 == diagnostics
+== explanation
+1 summary: Shows the tooltip of the first spell this macro casts.
+2.1.g1: Casts Barbed Shot on your mouseover target if it exists and it can be attacked.
+2.2: Otherwise, casts Barbed Shot.

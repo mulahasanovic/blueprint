@@ -23,3 +23,8 @@ command "/cast" cmd=cast
 ws " "
 action "time spiral"
 == diagnostics
+== explanation
+1 summary: Shows the tooltip of spatial paradox.
+2.1.g1: Casts spatial paradox on your mouseover target if it exists and it is friendly.
+2.1.g2: Otherwise, casts spatial paradox.
+3.1: Casts time spiral.

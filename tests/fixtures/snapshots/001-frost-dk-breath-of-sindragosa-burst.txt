@@ -34,3 +34,13 @@ command "/cast" cmd=cast
 ws " "
 action "Raise Dead"
 == diagnostics
+== explanation
+1 summary: Shows the tooltip of the first spell this macro casts.
+2.1: Casts Breath of Sindragosa (and won't turn it off if it's already on).
+3.1: Casts Ancestral Call.
+4.1: Uses your top trinket (slot 13).
+5.1: Casts Blood Fury.
+6.1: Casts Berserking.
+7.1: Casts Pillar of Frost.
+8.1: Casts Frostwyrm's Fury.
+9.1: Casts Raise Dead.

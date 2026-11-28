@@ -25,3 +25,7 @@ rbracket "]"
 ws " "
 action "Shadow Word: Madness"
 == diagnostics
+== explanation
+1 summary: Shows the tooltip of the first spell this macro casts.
+2.1.g1: Casts Shadow Word: Madness on your mouseover target if you aren't channeling void torrent, it can be attacked, and it isn't dead.
+2.1.g2: Otherwise, casts Shadow Word: Madness if you aren't channeling Void Torrent.

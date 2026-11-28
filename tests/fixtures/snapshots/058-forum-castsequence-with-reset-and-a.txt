@@ -42,3 +42,10 @@ stepSep ","
 ws " "
 action "Sunfire"
 == diagnostics
+== explanation
+1 summary: Shows the tooltip of the first spell this macro casts.
+2.1.g1: Casts the next spell in the sequence on your mouseover target: Rejuvenation, then Rejuvenation, then Lifebloom if it is friendly and it isn't dead. Starts over when you change target.
+2.1.g2: Otherwise, casts the next spell in the sequence: Rejuvenation, then Rejuvenation, then Lifebloom if your target is friendly and your target isn't dead. Starts over when you change target.
+2.1.g3: Otherwise, casts the next spell in the sequence: Rejuvenation, then Rejuvenation, then Lifebloom if your target is dead. Starts over when you change target.
+2.1.g4: Otherwise, casts the next spell in the sequence: Rejuvenation, then Rejuvenation, then Lifebloom if your target doesn't exist. Starts over when you change target.
+2.2: Otherwise, casts the next spell in the sequence: Moonfire, then Sunfire. Starts over when you change target.

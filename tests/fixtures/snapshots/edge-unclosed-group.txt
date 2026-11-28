@@ -9,3 +9,5 @@ ws " "
 cond "Y"
 == diagnostics
 7-7 error unclosedGroup
+== explanation
+1 summary: This line does nothing: a [ is missing its ].

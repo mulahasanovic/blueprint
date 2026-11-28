@@ -6,3 +6,6 @@ ws " "
 action "X"
 == diagnostics
 1-12 error metaCase word="#Showtooltip" fix=1-12:"#showtooltip"
+== explanation
+1 summary: The game ignores this line: #Showtooltip must be lowercase.
+2.1: Casts X.

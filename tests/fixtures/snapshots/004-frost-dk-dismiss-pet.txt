@@ -3,3 +3,5 @@ command "/script" cmd=script
 ws " "
 raw "PetDismiss()"
 == diagnostics
+== explanation
+1 summary: Runs Lua code (not explained here).

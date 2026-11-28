@@ -18,3 +18,6 @@ comma ","
 cond "exists"
 rbracket "]"
 == diagnostics
+== explanation
+1.1.g1: Sets your focus to your mouseover target if it isn't dead and it exists.
+1.2.g1: Otherwise, sets your focus to your target if it exists.

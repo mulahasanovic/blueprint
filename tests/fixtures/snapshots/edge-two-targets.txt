@@ -12,3 +12,6 @@ ws " "
 action "X"
 == diagnostics
 8-13 warning duplicateTarget unit="focus" fix=8-14:""
+== explanation
+1.1.g1: Casts X on yourself.
+1 note: Only the last @ in a group counts, so @focus is ignored.

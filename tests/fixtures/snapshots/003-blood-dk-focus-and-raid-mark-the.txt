@@ -20,3 +20,7 @@ rbracket "]"
 ws " "
 action "3"
 == diagnostics
+== explanation
+1.1.g1: Sets your focus to your mouseover target.
+2.1.g1: Puts marker 3 on your mouseover target if it exists.
+2.1.g2: Otherwise, puts marker 3 on your target.

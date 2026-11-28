@@ -11,3 +11,7 @@ command "/cancelaura" cmd=cancelaura
 ws " "
 action "Ice Block"
 == diagnostics
+== explanation
+1 summary: Shows the tooltip of the first spell this macro casts.
+3.1: Casts Ice Block.
+4.1: Cancels Ice Block.

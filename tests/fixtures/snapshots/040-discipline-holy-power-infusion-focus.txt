@@ -26,3 +26,8 @@ rbracket "]"
 ws " "
 action "Power Infusion"
 == diagnostics
+== explanation
+1 summary: Shows the tooltip of the first spell this macro casts.
+2.1.g1: Casts Power Infusion on your focus if it exists, it is friendly, and it isn't dead.
+2.1.g2: Otherwise, casts Power Infusion on your mouseover target if it is friendly and it isn't dead.
+2.1.g3: Otherwise, casts Power Infusion.

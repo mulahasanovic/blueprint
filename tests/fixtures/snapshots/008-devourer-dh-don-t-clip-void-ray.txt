@@ -24,3 +24,8 @@ rbracket "]"
 ws " "
 action "Reap"
 == diagnostics
+== explanation
+1 summary: Shows the tooltip of the first spell this macro casts.
+2.1.g1: Stops the macro here if you're channeling Void Ray.
+3.1.g1: Casts Reap on your mouseover target if it exists and it can be attacked.
+3.1.g2: Otherwise, casts Reap.

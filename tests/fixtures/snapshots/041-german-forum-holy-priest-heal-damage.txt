@@ -42,3 +42,9 @@ action "heilige Pein"
 ws " "
 == diagnostics
 110-128 warning unreachableClause fix=108-128:""
+== explanation
+1.1.g1: Casts heilung on yourself if you're holding Alt.
+1.2.g1: Otherwise, casts heilung on your mouseover target if it exists.
+1.3.g1: Otherwise, casts Heilung if your target is friendly.
+2.1: Casts heilige Pein.
+2.2: Never happens: the part before it always matches first.

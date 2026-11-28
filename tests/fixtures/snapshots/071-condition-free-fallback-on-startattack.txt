@@ -32,3 +32,8 @@ lbracket "["
 cond "harm"
 rbracket "]"
 == diagnostics
+== explanation
+1.1.g1: Casts Charge if you're in form 1.
+1.2.g1: Otherwise, casts Intervene if you're in form 2 and your target can't be attacked.
+1.3.g1: Otherwise, casts Intercept if you're in form 3.
+2.1.g1: Starts attacking your target if your target can be attacked.

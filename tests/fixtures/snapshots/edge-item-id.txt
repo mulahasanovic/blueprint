@@ -3,3 +3,5 @@ command "/use" cmd=use
 ws " "
 action "item:5512"
 == diagnostics
+== explanation
+1.1: Uses item 5512.

@@ -6,3 +6,6 @@ ws " "
 action "X"
 == diagnostics
 1-7 info luaComment fix=1-2:"#"
+== explanation
+1 summary: A note. The game skips it.
+2.1: Casts X.

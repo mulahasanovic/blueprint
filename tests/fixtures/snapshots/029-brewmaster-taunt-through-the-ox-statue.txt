@@ -25,3 +25,8 @@ colon ":"
 arg "shift"
 rbracket "]"
 == diagnostics
+== explanation
+1 summary: Shows the tooltip of Provoke.
+2.1.g1: Targets Black Ox Statue if you're holding Shift.
+3.1: Casts Provoke.
+4.1.g1: Runs /targetlasttarget if you're holding Shift.

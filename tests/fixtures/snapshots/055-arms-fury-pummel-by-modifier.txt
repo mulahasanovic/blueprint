@@ -39,3 +39,7 @@ rbracket "]"
 ws " "
 action "Pummel"
 == diagnostics
+== explanation
+1.1.g1: Casts Pummel on your target if you aren't holding any modifier key.
+2.1.g1: Casts Pummel on your focus if you're holding Shift.
+3.1.g1: Casts Pummel on your mouseover target if you're holding Ctrl.

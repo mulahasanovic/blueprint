@@ -10,3 +10,6 @@ ws " "
 action "X"
 == diagnostics
 8-16 warning unitWithoutAt unit="mouseover" fix=8-7:"@"
+== explanation
+1.1.g1: Casts X if mouseover (not a real condition, so always true) and your target can be attacked.
+1 note: mouseover without @ isn't a condition, so it's always true. Did you mean @mouseover?

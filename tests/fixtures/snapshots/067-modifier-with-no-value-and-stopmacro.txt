@@ -40,3 +40,9 @@ rbracket "]"
 ws " "
 action "Polymorph"
 == diagnostics
+== explanation
+1.1.g1: Sets your focus to your focus if it can't be attacked.
+1.1.g2: Otherwise, sets your focus to your focus if it is dead.
+1.1.g3: Otherwise, sets your focus to your target if you're holding a modifier key.
+2.1.g1: Stops the macro here if your focus doesn't exist.
+3.1.g1: Casts Polymorph on your focus.

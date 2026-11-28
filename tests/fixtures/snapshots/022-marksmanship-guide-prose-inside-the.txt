@@ -13,3 +13,8 @@ command "/use" cmd=use
 ws " "
 action "13 or 14 (Trinket slots)"
 == diagnostics
+== explanation
+1 summary: Shows the tooltip of the first spell this macro casts.
+2.1: Casts trueshot.
+3.1: Uses Berserking.
+4.1: Uses 13 or 14 (Trinket slots).

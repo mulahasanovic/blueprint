@@ -13,3 +13,6 @@ rbracket "]"
 ws " "
 action "Aimed Shot"
 == diagnostics
+== explanation
+1 summary: Shows the tooltip of Aimed Shot.
+2.1.g1: Casts Aimed Shot if you aren't channeling rapid fire.

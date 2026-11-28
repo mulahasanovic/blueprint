@@ -19,3 +19,7 @@ semicolon ";"
 ws " "
 action "Avenger’s Shield"
 == diagnostics
+== explanation
+1 summary: Shows the tooltip of Avenger's Shield.
+2.1.g1: Casts Avenger's Shield on your focus if it exists and it can be attacked.
+2.2: Otherwise, casts Avenger’s Shield.

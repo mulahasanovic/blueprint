@@ -20,3 +20,8 @@ semicolon ";"
 action "Detox"
 == diagnostics
 64-68 warning unreachableClause fix=63-68:""
+== explanation
+1 summary: Shows the tooltip of Detox.
+2.1.g1: Casts Detox on your mouseover target if it is friendly and it isn't dead.
+2.1.g2: Otherwise, casts Detox.
+2.2: Never happens: the part before it always matches first.

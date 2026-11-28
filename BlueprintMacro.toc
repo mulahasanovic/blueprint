@@ -20,6 +20,7 @@ Macro\Profiles\Forever.lua
 Macro\Lexer.lua
 Macro\Parser.lua
 Macro\Validator.lua
+Macro\Explainer.lua
 
 #@debug@
 Debug\Report.lua

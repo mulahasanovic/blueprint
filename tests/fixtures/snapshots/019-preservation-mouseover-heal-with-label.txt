@@ -25,3 +25,8 @@ rbracket "]"
 ws " "
 action "Emerald Blossom(Green)"
 == diagnostics
+== explanation
+1 summary: Shows the tooltip of Emerald Blossom(Green).
+2.1.g1: Uses Emerald Blossom(Green) on your mouseover target if it is friendly and it isn't dead.
+2.1.g2: Otherwise, uses Emerald Blossom(Green) if your target is friendly and your target isn't dead.
+2.1.g3: Otherwise, uses Emerald Blossom(Green) on yourself.

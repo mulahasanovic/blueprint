@@ -36,3 +36,9 @@ action "Rescue"
 newline "\n"
 command "/stopspelltarget" cmd=stopspelltarget
 == diagnostics
+== explanation
+1 summary: Shows the tooltip of Rescue.
+2.1.g1: Casts Rescue on yourself.
+3.1.g1: Targets your mouseover target if it is friendly and it isn't dead.
+3.1.g2: Otherwise, targets Rescue if your target is friendly and your target isn't dead.
+3.1.g3: Otherwise, targets yourself.

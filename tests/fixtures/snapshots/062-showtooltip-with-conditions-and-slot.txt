@@ -14,3 +14,7 @@ command "/equipslot" cmd=equipslot
 ws " "
 action "17 0 16"
 == diagnostics
+== explanation
+1.1.g1: Shows the tooltip of the item in bag 0, slot 16 if you're holding a modifier key.
+1.2: Otherwise, shows the tooltip of your off hand (slot 17).
+2.1: Runs /equipslot with 17 0 16.

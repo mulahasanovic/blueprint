@@ -18,3 +18,7 @@ rbracket "]"
 ws " "
 action "Shadowstep"
 == diagnostics
+== explanation
+1 summary: Shows the tooltip of the first spell this macro casts.
+2.1.g1: Casts Shadowstep on your mouseover target if it isn't dead and it exists.
+2.1.g2: Otherwise, casts Shadowstep.

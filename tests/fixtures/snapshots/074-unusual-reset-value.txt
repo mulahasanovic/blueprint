@@ -23,3 +23,6 @@ ws " "
 action "Arcane Barrage"
 == diagnostics
 36-46 warning resetUnknownWord word="nocombat"
+== explanation
+1.1.g1: Casts the next spell in the sequence: Arcane Blast, then Arcane Blast, then Arcane Blast, then Arcane Blast, then Arcane Barrage if you aren't channeling a spell. Starts over after 10 seconds.
+1 note: nocombat doesn't reset a sequence. The game understands target, combat, shift, ctrl, alt and a number of seconds.

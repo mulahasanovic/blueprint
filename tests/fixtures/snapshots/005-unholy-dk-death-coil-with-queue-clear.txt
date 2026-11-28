@@ -26,3 +26,7 @@ rbracket "]"
 ws " "
 action "Death Coil"
 == diagnostics
+== explanation
+1 summary: Shows the tooltip of Death Coil.
+3.1.g1: Casts Death Coil on your mouseover target if it exists and it can be attacked.
+3.1.g2: Otherwise, casts Death Coil on your target if it exists and it can be attacked.

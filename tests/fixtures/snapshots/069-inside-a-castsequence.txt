@@ -7,3 +7,5 @@ ws " "
 bang "!"
 action "Auto Shot"
 == diagnostics
+== explanation
+1.1: Casts the next spell in the sequence: Steady Shot, then Auto Shot (and won't turn it off if it's already on).

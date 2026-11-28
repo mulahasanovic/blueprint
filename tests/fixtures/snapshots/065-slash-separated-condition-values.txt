@@ -14,3 +14,6 @@ semicolon ";"
 ws " "
 action "Defensive Stance"
 == diagnostics
+== explanation
+1.1.g1: Casts Shield Bash if you're in form 1 or 2.
+1.2: Otherwise, casts Defensive Stance.

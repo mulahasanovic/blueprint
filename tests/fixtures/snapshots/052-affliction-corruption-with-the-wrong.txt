@@ -18,3 +18,8 @@ ws " "
 action "Corruption"
 == diagnostics
 14-18 info showtooltipMismatch name="Agony"
+== explanation
+1 summary: Shows the tooltip of Agony.
+1 note: The tooltip shows Agony, but no line in this macro casts it.
+2.1.g1: Casts Corruption on your mouseover target if it can be attacked.
+2.1.g2: Otherwise, casts Corruption if your target exists.

@@ -14,3 +14,7 @@ action "Avenger's Shield"
 semicolon ";"
 == diagnostics
 62-62 info trailingSemicolon fix=62-62:""
+== explanation
+1 summary: Shows the tooltip of Avenger's Shield.
+2.1.g1: Casts Avenger's Shield on your focus.
+2 note: This ; at the end adds an empty part that does nothing.

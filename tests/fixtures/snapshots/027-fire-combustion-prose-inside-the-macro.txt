@@ -15,3 +15,8 @@ command "/cast" cmd=cast
 ws " "
 action "Combustion"
 == diagnostics
+== explanation
+1 summary: Shows the tooltip of Combustion.
+2.1: Casts Berserking (or Blood Fury).
+3.1: Uses your bottom trinket (slot 14).
+4.1: Casts Combustion.

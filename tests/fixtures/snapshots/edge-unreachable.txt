@@ -10,3 +10,6 @@ ws " "
 action "Y"
 == diagnostics
 13-13 warning unreachableClause fix=11-13:""
+== explanation
+1.1.g1: Casts X.
+1.2: Never happens: the part before it always matches first.

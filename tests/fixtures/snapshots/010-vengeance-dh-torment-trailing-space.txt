@@ -18,3 +18,7 @@ rbracket "]"
 action "Torment"
 ws " "
 == diagnostics
+== explanation
+1 summary: Shows the tooltip of Torment.
+2.1.g1: Casts Torment on your mouseover target if it can be attacked and it isn't dead.
+2.1.g2: Otherwise, casts Torment.

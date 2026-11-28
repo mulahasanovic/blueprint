@@ -49,3 +49,9 @@ rbracket "]"
 ws " "
 action "Sheiluns Gabe"
 == diagnostics
+== explanation
+1 summary: Shows the tooltip of the first spell this macro casts.
+2.1.g1: Casts Beruhigender Nebel on your mouseover target if you aren't holding any modifier key, it isn't dead, and it exists.
+2.1.g2: Otherwise, casts Beruhigender Nebel if you aren't holding any modifier key.
+3.1.g1: Casts Sheiluns Gabe on your mouseover target if you're holding Alt, it isn't dead, and it exists.
+3.1.g2: Otherwise, casts Sheiluns Gabe if you're holding Alt.

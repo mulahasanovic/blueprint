@@ -38,7 +38,7 @@ local ex = Explainer.explain(result, report, L)
 --   id       = "2",                      -- Line path id
 --   summary  = sentence or nil,          -- set when the whole line has one meaning (see below)
 --   clauses  = { sentence, ... },        -- in priority order
---   notes    = { sentence, ... },        -- problems and side facts, in source order
+--   notes    = { sentence, ... },        -- diagnostic messages, in source order (see Notes)
 -- }
 -- ex.diagnostics[i] = sentence           -- message for report.diagnostics[i]
 ```
@@ -75,6 +75,11 @@ none.
 - Numbered units use a pattern key: `UNIT_party_N` "party member {n}", `UNIT_arena_N`, `UNIT_boss_N`,
   `UNIT_raid_N`.
 - A unit with no phrase (`Name-Realm`, a typo) is shown as written, as a `code` segment.
+- Once a sentence has named the unit ("…on your focus"), its conditions say `UNIT_IT` ("if it is dead").
+- Commands whose phrase has no `{value}` (`/stopmacro`, `/cancelform`, …) are never aimed: their Target
+  override shows up only in the conditions ("if your focus doesn't exist").
+- Sequences name the unit before the steps (`EXPLAIN_SEQUENCE_ON`: "…in the sequence on {unit}: …").
+- A plain number is an equipment slot only for `/cast`, `/use`, `/equip` and meta lines (`/tm 3` is marker 3).
 - With no Target override, the action sentence has no "on …" part, because the game may cast on you
   or ask you to pick depending on the spell. Unit conditions then say "your target".
 
@@ -82,7 +87,9 @@ none.
 
 - Every known condition has **two keys**: `COND_<canonical>` ("{unit} is friendly") and
   `COND_NO_<canonical>` ("{unit} isn't friendly, or doesn't exist"). Negations get their own wording
-  because many are not simple opposites (`nodead` is also true with no unit; `nohelp` is not `harm`).
+  because many are not simple opposites. Negations stay short and plain (`nodead`: "{unit} isn't dead"),
+  because a clause such as "or doesn't exist" becomes unreadable once conditions are joined with "and"
+  (found on the corpus). The finer point (`nodead` is also true with no unit) is for a tooltip.
 - Conditions about you, not a unit (`combat`, `mod`, `stance`), simply have no `{unit}` placeholder.
 - `{args}` is filled with the argument values joined by "or" (`stance:1/2` → "you're in form 1 or 2").
   Optional `ARG_<canonical>_<value>` keys give nicer words (`ARG_mod_shift` → "Shift"); otherwise the
@@ -139,6 +146,13 @@ Each known command has a sentence template, `EXPLAIN_CMD_<cmd>`.
 | Meta line in the wrong case | summary | "The game ignores this line: `#showtooltip` must be lowercase." |
 | `--` line | summary | "A note. The game skips it." |
 | Any diagnostic | note | Its `DIAG_<code>` message |
+
+## Notes
+
+A line's `notes` are the messages of the diagnostics on that line, except those its sentences
+already say: `unreachableClause`, `emptyClause`, `unclosedGroup`, `indentedLine`, `metaCase`,
+`chatLine`, `luaComment` and `unknownMeta`. Every diagnostic still gets its message in
+`ex.diagnostics`. A trailing `;` gets no clause sentence; its `trailingSemicolon` note says it.
 
 ## Locale
 

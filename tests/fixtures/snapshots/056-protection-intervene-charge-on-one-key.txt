@@ -35,3 +35,9 @@ action "Charge"
 semicolon ";"
 action "Charge"
 == diagnostics
+== explanation
+1 summary: Shows the tooltip of Charge.
+2.1.g1: Casts Intervene on your mouseover target if it is friendly, it exists, and it isn't dead.
+2.2: Otherwise, casts Intervene.
+3.1.g1: Casts Charge on your target if it can be attacked, it exists, and it isn't dead.
+3.2: Otherwise, casts Charge.

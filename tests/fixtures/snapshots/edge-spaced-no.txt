@@ -10,3 +10,6 @@ ws " "
 action "X"
 == diagnostics
 8-16 warning spacedNo name="combat" fix=10-10:""
+== explanation
+1.1.g1: Casts X if no (not a real condition, so always true) and you're in combat.
+1 note: Remove the space after no. The game reads it as an unknown condition, which is always true.

@@ -12,3 +12,5 @@ stepSep ","
 ws " "
 action "C"
 == diagnostics
+== explanation
+1.1: Casts the next spell in the sequence: A, then B, then C. Starts over after 5 seconds or when you change target.

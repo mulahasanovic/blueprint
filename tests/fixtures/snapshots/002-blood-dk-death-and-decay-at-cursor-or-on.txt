@@ -25,3 +25,7 @@ rbracket "]"
 ws " "
 action "Death and Decay"
 == diagnostics
+== explanation
+1 summary: Shows the tooltip of Death and Decay.
+2.1.g1: Casts Death and Decay on the ground under your cursor if you're holding Ctrl.
+2.2.g1: Otherwise, casts Death and Decay on yourself.

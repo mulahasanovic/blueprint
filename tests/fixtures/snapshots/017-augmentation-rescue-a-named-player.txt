@@ -12,3 +12,6 @@ rbracket "]"
 ws " "
 action "Rescue"
 == diagnostics
+== explanation
+1 summary: Shows the tooltip of the first spell this macro casts.
+3.1.g1: Casts Rescue on PlayerName-Realm.

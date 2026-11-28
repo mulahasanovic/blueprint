@@ -17,3 +17,7 @@ rbracket "]"
 ws " "
 action "Remove Curse"
 == diagnostics
+== explanation
+1 summary: Shows the tooltip of the first spell this macro casts.
+3.1.g1: Casts Remove Curse on your mouseover target if it is friendly and it isn't dead.
+3.1.g2: Otherwise, casts Remove Curse.

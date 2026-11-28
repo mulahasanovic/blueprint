@@ -12,3 +12,7 @@ rbracket "]"
 ws " "
 action "Tricks of the Trade"
 == diagnostics
+== explanation
+1 summary: Shows the tooltip of the first spell this macro casts.
+2.1.g1: Casts Tricks of the Trade on NAME.
+2.1.g2: Otherwise, casts Tricks of the Trade.

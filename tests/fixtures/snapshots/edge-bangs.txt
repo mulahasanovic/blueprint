@@ -4,3 +4,5 @@ ws " "
 bang "!!"
 action "Stealth"
 == diagnostics
+== explanation
+1.1: Casts Stealth (and won't turn it off if it's already on).

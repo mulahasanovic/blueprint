@@ -15,3 +15,7 @@ action "Rebirth"
 semicolon ";"
 action "Rebirth"
 == diagnostics
+== explanation
+1 summary: Shows the tooltip of Rebirth.
+2.1.g1: Casts Rebirth on your mouseover target if it is friendly.
+2.2: Otherwise, casts Rebirth.

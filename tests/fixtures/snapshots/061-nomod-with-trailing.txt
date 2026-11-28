@@ -18,3 +18,7 @@ action "Milling"
 semicolon ";"
 == diagnostics
 43-43 info trailingSemicolon fix=43-43:""
+== explanation
+1.1.g1: Uses Disenchant if you aren't holding any modifier key.
+1.2.g1: Otherwise, uses Milling if you're holding Alt.
+1 note: This ; at the end adds an empty part that does nothing.

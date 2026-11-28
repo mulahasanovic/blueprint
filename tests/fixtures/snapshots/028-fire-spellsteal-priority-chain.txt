@@ -27,3 +27,9 @@ semicolon ";"
 ws " "
 action "Spellsteal"
 == diagnostics
+== explanation
+1 summary: Shows the tooltip of the first spell this macro casts.
+2.1.g1: Casts Spellsteal on your mouseover target if it exists.
+2.1.g2: Otherwise, casts Spellsteal on your focus if it exists.
+2.1.g3: Otherwise, casts Spellsteal on your target if it exists.
+2.2: Otherwise, casts Spellsteal.

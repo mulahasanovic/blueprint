@@ -12,3 +12,5 @@ stepSep ","
 ws " "
 action "Some Item"
 == diagnostics
+== explanation
+1.1: Casts the next spell in the sequence: Spell 1, then Other Spell, then Some Item. Starts over after 10 seconds or when you press it with Shift held.

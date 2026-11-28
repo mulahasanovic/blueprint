@@ -22,3 +22,6 @@ action "Wake of Ashes"
 stepSep ","
 action "Final Verdict"
 == diagnostics
+== explanation
+1 summary: Shows the tooltip of the first spell this macro casts.
+2.1: Casts the next spell in the sequence: Seraphim, then Avenging Wrath, then Unchained Aspirant's Badge of Ferocity, then Divine Toll(Kyrian), then @player Final Reckoning, then Final Verdict, then Wake of Ashes, then Final Verdict. Starts over after 45 seconds.

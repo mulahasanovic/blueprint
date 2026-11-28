@@ -23,3 +23,10 @@ command "/cancelaura" cmd=cancelaura
 ws " "
 action "slow fall"
 == diagnostics
+== explanation
+1.1: Clicks the TotemFrameTotem1 RightButton button.
+2.1: Clicks the TotemFrameTotem2 RightButton button.
+3.1: Clicks the TotemFrameTotem3 RightButton button.
+4.1: Clicks the TotemFrameTotem4 RightButton button.
+5.1: Cancels bron's call to action.
+6.1: Cancels slow fall.

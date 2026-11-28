@@ -10,3 +10,6 @@ rbracket "]"
 ws " "
 action "Soulstone"
 == diagnostics
+== explanation
+1 summary: Shows the tooltip of the first spell this macro casts.
+2.1.g1: Uses Soulstone on your mouseover target.

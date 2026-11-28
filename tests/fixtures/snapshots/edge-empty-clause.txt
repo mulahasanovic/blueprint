@@ -9,3 +9,6 @@ ws " "
 action "X"
 == diagnostics
 7-14 info emptyClause
+== explanation
+1.1.g1: Does nothing if you're in combat.
+1.2: Otherwise, casts X.

@@ -7,3 +7,6 @@ command "/cast" cmd=cast
 ws " "
 action "B"
 == diagnostics
+== explanation
+1.1: Casts A.
+2.1: Casts B.

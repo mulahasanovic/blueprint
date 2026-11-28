@@ -15,3 +15,7 @@ command "/cast" cmd=cast
 ws " "
 action "Tiger Palm"
 == diagnostics
+== explanation
+1 summary: Shows the tooltip of Tiger Palm.
+2.1.g1: Stops the macro here if you're channeling Fists of Fury.
+3.1: Casts Tiger Palm.

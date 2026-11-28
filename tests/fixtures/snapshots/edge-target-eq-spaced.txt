@@ -12,3 +12,6 @@ ws " "
 action "X"
 == diagnostics
 8-21 warning spacedTargetEq unit="focus" fix=8-21:"@focus"
+== explanation
+1.1.g1: Casts X if target (not a real condition, so always true), = (not a real condition, so always true), and focus (not a real condition, so always true).
+1 note: Target = with spaces doesn't set the target. Write @focus.

@@ -17,3 +17,7 @@ command "/cast" cmd=cast
 ws " "
 action "Eruption"
 == diagnostics
+== explanation
+1 summary: Shows the tooltip of Eruption.
+2.1.g1: Casts Black Attunement if you aren't in form 1.
+3.1: Casts Eruption.

@@ -21,3 +21,8 @@ ws " "
 action "Havoc"
 == diagnostics
 27-35 warning unitWithoutAt unit="mouseover" fix=27-26:"@"
+== explanation
+1 summary: Shows the tooltip of Havoc.
+2.1.g1: Casts Havoc if mouseover (not a real condition, so always true) and your target can be attacked.
+2.2.g1: Otherwise, casts Havoc if your target can be attacked.
+2 note: mouseover without @ isn't a condition, so it's always true. Did you mean @mouseover?

@@ -53,3 +53,7 @@ action "Machtwort: Schild"
 1-4 error indentedLine fix=1-4:""
 18-21 error indentedLine fix=18-21:""
 35-38 error indentedLine fix=35-38:""
+== explanation
+1 summary: Says "#showtooltip" in chat, because of the spaces before /.
+2 summary: Says "/stopcasting" in chat, because of the spaces before /.
+3 summary: Says "/cast [mod:ctrl, @focus, help, nodead][@mouseover, help, nodead][@target, help, nodead][@player] Machtwort: Schild" in chat, because of the spaces before /.

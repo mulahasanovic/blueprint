@@ -32,3 +32,8 @@ rbracket "]"
 ws " "
 action "Revive"
 == diagnostics
+== explanation
+1.1.g1: Casts Rebirth on your mouseover target if it is friendly and you're in combat.
+1.1.g2: Otherwise, casts Rebirth if your target is friendly and you're in combat.
+1.2.g1: Otherwise, casts Revive on your mouseover target if it is friendly.
+1.2.g2: Otherwise, casts Revive if your target is friendly.

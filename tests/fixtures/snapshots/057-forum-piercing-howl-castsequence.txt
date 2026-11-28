@@ -41,3 +41,6 @@ stepSep ","
 ws " "
 action "Hamstring"
 == diagnostics
+== explanation
+1 summary: Shows the tooltip of the first spell this macro casts.
+2.1: Casts the next spell in the sequence: Piercing Howl, then Hamstring, then Hamstring, then Hamstring, then Hamstring, then Hamstring, then Hamstring, then Hamstring, then Hamstring, then Hamstring, then Hamstring, then Hamstring. Starts over after 30 seconds.

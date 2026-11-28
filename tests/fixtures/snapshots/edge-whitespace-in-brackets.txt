@@ -16,3 +16,5 @@ rbracket "]"
 ws " "
 action "X"
 == diagnostics
+== explanation
+1.1.g1: Casts X if you're in combat and you're holding Shift.

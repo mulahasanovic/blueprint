@@ -57,9 +57,30 @@ local function analyse(text)
     return result, Macro.Validator.validate(result)
 end
 
+local localeNs = {}
+assert(loadfile("Locales/enUS.lua"))("BlueprintMacro", localeNs)
+
+local function explanationSection(result, report)
+    local ex = Macro.Explainer.explain(result, report, localeNs.L)
+    local lines = { "== explanation" }
+    for _, line in ipairs(ex.lines) do
+        if line.summary then
+            lines[#lines + 1] = line.id .. " summary: " .. line.summary.text
+        end
+        for _, s in ipairs(line.clauses) do
+            lines[#lines + 1] = s.id .. ": " .. s.text
+        end
+        for _, s in ipairs(line.notes) do
+            lines[#lines + 1] = line.id .. " note: " .. s.text
+        end
+    end
+    return table.concat(lines, "\n")
+end
+
 local function render(text)
-    local _, report = analyse(text)
-    local sections = { tokensSection(Macro.Lexer.lex(text)), diagnosticsSection(report) }
+    local result, report = analyse(text)
+    local sections = { tokensSection(Macro.Lexer.lex(text)), diagnosticsSection(report),
+        explanationSection(result, report) }
     return table.concat(sections, "\n") .. "\n"
 end
 

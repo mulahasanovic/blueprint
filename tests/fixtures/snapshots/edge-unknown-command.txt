@@ -4,3 +4,6 @@ ws " "
 raw "[combat] X"
 == diagnostics
 1-4 warning unknownCommand word="/foo"
+== explanation
+1 summary: Runs /foo, which isn't a built-in command.
+1 note: /foo isn't a built-in command. An add-on may provide it. The next lines still run.

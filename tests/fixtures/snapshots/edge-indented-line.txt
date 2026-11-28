@@ -5,3 +5,5 @@ ws " "
 action "X"
 == diagnostics
 1-2 error indentedLine fix=1-2:""
+== explanation
+1 summary: Says "/cast X" in chat, because of the spaces before /.

@@ -29,3 +29,9 @@ unit "pettarget"
 rbracket "]"
 action "Smack"
 == diagnostics
+== explanation
+1 summary: Shows the tooltip of the first spell this macro casts.
+2.1: Casts “Ability Name”.
+3.1.g1: Uses Claw on your pet's target.
+4.1.g1: Uses Bite on your pet's target.
+5.1.g1: Uses Smack on your pet's target.
