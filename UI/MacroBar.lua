@@ -7,7 +7,7 @@ ns.UI = ns.UI or {}
 local MacroBar = {}
 ns.UI.MacroBar = MacroBar
 
-local ICON, GAP = 32, 4
+local ICON, GAP = 36, 8 -- the native macro grid's size
 
 local function tabButton(parent, onClick)
     local ok, b = pcall(CreateFrame, "Button", nil, parent, "PanelTopTabButtonTemplate")
@@ -67,11 +67,21 @@ function MacroBar.build(parent, onOpen)
     empty:SetPoint("CENTER")
     empty:SetText(L.UI_NO_MACROS)
 
+    -- Looks like the native grid's buttons (Blizzard_MacroUI, SelectorButtonTemplate): an empty-slot
+    -- frame, the icon, and the name in small outlined text across the bottom.
     local function iconButton()
         local b = CreateFrame("Button", nil, grid)
         b:SetSize(ICON, ICON)
+        b.slot = b:CreateTexture(nil, "BACKGROUND")
+        b.slot:SetTexture("Interface\\Buttons\\UI-EmptySlot-Disabled")
+        b.slot:SetSize(ICON * 64 / 36, ICON * 64 / 36)
+        b.slot:SetPoint("CENTER")
         b.icon = b:CreateTexture(nil, "ARTWORK")
         b.icon:SetAllPoints()
+        b.name = b:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmallOutline")
+        b.name:SetPoint("BOTTOMLEFT", 1, 2)
+        b.name:SetPoint("BOTTOMRIGHT", -1, 2)
+        b.name:SetWordWrap(false)
         b:SetHighlightTexture("Interface\\Buttons\\ButtonHilight-Square", "ADD")
         b.selected = b:CreateTexture(nil, "OVERLAY")
         b.selected:SetTexture("Interface\\Buttons\\CheckButtonHilight")
@@ -79,11 +89,17 @@ function MacroBar.build(parent, onOpen)
         b.selected:SetAllPoints()
         b:RegisterForDrag("LeftButton")
         b:SetScript("OnClick", function(self)
+            if not self.entry then
+                return -- an empty slot
+            end
             bar.selected = self.entry.name
             bar:refresh()
             onOpen(self.entry)
         end)
         b:SetScript("OnDragStart", function(self)
+            if not self.entry then
+                return
+            end
             if InCombatLockdown() then
                 ns.Print(L.UI_DRAG_COMBAT)
                 return
@@ -95,6 +111,9 @@ function MacroBar.build(parent, onOpen)
             end
         end)
         b:SetScript("OnEnter", function(self)
+            if not self.entry then
+                return
+            end
             GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
             GameTooltip:SetText(self.entry.name)
             GameTooltip:Show()
@@ -131,18 +150,23 @@ function MacroBar.build(parent, onOpen)
             setTabSelected(tabs[tab], tab == self.tab)
         end
         local entries = ML.entries(self.tab)
-        for i, entry in ipairs(entries) do
+        -- Every slot up to the tab's maximum, like the native grid: unused ones stay empty.
+        local slots = math.max(ML.slots(self.tab).max, #entries)
+        for i = 1, slots do
+            local entry = entries[i]
             local b = self.buttons[i] or iconButton()
             self.buttons[i] = b
             b.entry = entry
-            b.icon:SetTexture(entry.icon)
-            b.selected:SetShown(entry.name == self.selected)
+            b.icon:SetTexture(entry and entry.icon or nil)
+            b.icon:SetShown(entry ~= nil)
+            b.name:SetText(entry and entry.name or "")
+            b.selected:SetShown(entry ~= nil and entry.name == self.selected)
             b:Show()
         end
-        for i = #entries + 1, #self.buttons do
+        for i = slots + 1, #self.buttons do
             self.buttons[i]:Hide()
         end
-        empty:SetShown(#entries == 0)
+        empty:SetShown(slots == 0) -- empty boxes already show an empty tab
         self:layout()
     end
 

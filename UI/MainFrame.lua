@@ -7,8 +7,8 @@ local L = ns.L
 ns.UI = ns.UI or {}
 local UI = ns.UI
 
-local WIDTH, HEIGHT = 860, 716
-local MACRO_ROW_HEIGHT = 120 -- tabs plus two rows of icons, with padding (#32)
+local WIDTH, HEIGHT = 860, 740
+local MACRO_ROW_HEIGHT = 144 -- tabs plus two rows of native-size slots, with padding (#32)
 local PROBLEMS_HEIGHT = 110
 -- Layout v2 (map #25): the code box is always on top; below it, a row of panes. In M2 the row has
 -- one pane, so there are no checkboxes; the M4 graph becomes one more id and brings them back.
