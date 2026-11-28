@@ -34,6 +34,7 @@ UI\MacroStore.lua
 UI\IconList.lua
 UI\IconPicker.lua
 UI\ShortenPreview.lua
+UI\Confirm.lua
 UI\TextNav.lua
 UI\History.lua
 UI\Drafts.lua

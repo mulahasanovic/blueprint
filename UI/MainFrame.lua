@@ -161,9 +161,25 @@ local function buildCodePane(pane)
             widgets.caret = self:GetCursorPosition()
         end
     end)
-    -- Clicking anywhere in the pane focuses the box.
+    -- Clicking anywhere in the code area starts typing, at the end of the text (user: only the lines
+    -- with text took clicks, because the box is only as tall as its text).
+    local function typeAtEnd()
+        if not edit:HasFocus() then
+            edit:SetFocus()
+            edit:SetCursorPosition(#edit:GetText())
+        end
+    end
     pane:EnableMouse(true)
-    pane:SetScript("OnMouseDown", function() edit:SetFocus() end)
+    pane:SetScript("OnMouseDown", typeAtEnd)
+    scroll:EnableMouse(true)
+    scroll:SetScript("OnMouseDown", typeAtEnd)
+    -- Shift+Tab goes back to the name (Tab from the name comes here).
+    edit:SetScript("OnTabPressed", function()
+        if IsShiftKeyDown() then
+            widgets.nameBox:SetFocus()
+            widgets.nameBox:HighlightText()
+        end
+    end)
 
     local hint = pane:CreateFontString(nil, "OVERLAY", "GameFontDisable")
     hint:SetPoint("TOPLEFT", 10, -10)
@@ -181,6 +197,10 @@ function widgets.onCodeKey(edit, key)
         widgets.selectAnchor = nil
     end
     if not ctrl then
+        return
+    end
+    if key == "S" then -- Ctrl+S saves, as in editors (WoW buttons can't hold keyboard focus for Tab)
+        widgets.saveMacro()
         return
     end
     if arrow then
@@ -305,20 +325,12 @@ function widgets.deleteMacro()
     if not open then
         return
     end
-    if not widgets.confirmDelete then
-        widgets.confirmDelete = true
-        widgets.delete:SetText(L.UI_DELETE_CONFIRM)
-        fit(widgets.delete) -- the longer text must stay inside the button (found in game)
-        C_Timer.After(4, function()
-            widgets.confirmDelete = false
-            widgets.delete:SetText(L.UI_DELETE)
-            fit(widgets.delete)
-        end)
-        return
-    end
-    widgets.confirmDelete = false
-    widgets.delete:SetText(L.UI_DELETE)
-    fit(widgets.delete)
+    widgets.confirm.ask(L.UI_DELETE_ASK:format(open.name), function()
+        widgets.doDelete(open)
+    end)
+end
+
+function widgets.doDelete(open)
     local result = UI.MacroStore.delete(open.tab, open.name, function(later)
         if later.status == "deleted" then -- queued in combat, done now
             ns.Print(L.UI_DELETED:format(later.name))
@@ -724,6 +736,14 @@ local function build()
     nameBox:SetScript("OnEnterPressed", nameBox.ClearFocus)
     nameBox:SetScript("OnEscapePressed", nameBox.ClearFocus)
     nameBox:SetScript("OnTextChanged", function() widgets.updateActions() end)
+    nameBox:SetScript("OnTabPressed", function() -- Tab: on to the code
+        widgets.edit:SetFocus()
+    end)
+    nameBox:SetScript("OnKeyDown", function(_, key)
+        if key == "S" and IsControlKeyDown() then
+            widgets.saveMacro()
+        end
+    end)
     widgets.nameBox = nameBox
     -- The macro's icon: click to choose another (#38).
     local iconButton = CreateFrame("Button", nil, frame)
@@ -845,8 +865,10 @@ local function build()
         UI.Sound("IG_CHARACTER_INFO_CLOSE")
         widgets.iconPicker.hide()
         widgets.shortenPreview.hide()
+        widgets.confirm.hide()
     end)
 
+    widgets.confirm = UI.Confirm.build(frame)
     widgets.shortenPreview = UI.ShortenPreview.build(frame, function(text)
         widgets.replaceText(text, #text)
     end)

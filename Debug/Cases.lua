@@ -733,9 +733,9 @@ add({
 
 add({
     id = "ui.delete", ticket = "#33", kind = "guided",
-    question = "Does Delete need a second click, and then remove the macro?",
-    steps = "Open BPM_RENAMED and click Delete once: it should ask you to click again. Wait 5 seconds: it "
-        .. "resets. Click it twice: the macro is gone from the grid and /macro. Click Run.",
+    question = "Does Delete ask in a popup first, and then remove the macro?",
+    steps = "Open a BPM_ test macro and click Delete: a popup asks \"Delete the macro …?\". No (or Escape) "
+        .. "keeps it. Delete again, Yes: it is gone from the grid and /macro. Click Run.",
     run = windowState,
 })
 
@@ -823,5 +823,15 @@ add({
         .. "the picker closes. Escape again: the window closes (close sound). Open the picker again, then close "
         .. "the window with the X and reopen it with /bpm: no picker. Switching tabs, Save and Revert click like "
         .. "the native window. Click Run.",
+    run = windowState,
+})
+
+add({
+    id = "ui.typing", ticket = "#33", kind = "guided",
+    question = "Does clicking anywhere in the code area start typing, Tab move from the name to the code "
+        .. "(Shift+Tab back), and Ctrl+S save?",
+    steps = "Click the empty part of the code area, below the text: the cursor appears at the end. Click the "
+        .. "name, press Tab: you are in the code. Shift+Tab: back in the name. Change something and press "
+        .. "Ctrl+S: it saves. Click Run.",
     run = windowState,
 })
