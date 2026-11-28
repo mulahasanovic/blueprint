@@ -11,11 +11,14 @@ local ROLES = {
     { key = "harm1", what = "an attack on an enemy target",
       ids = { 1752, 585 } },                   -- Sinister Strike, Smite
     { key = "harm2", what = "a second attack on an enemy target",
-      ids = { 196819, 8676, 589, 585 } },      -- Eviscerate, Ambush, Shadow Word: Pain, Smite
+      -- Eviscerate (2098 on Forever, from run 2's spellbook; 196819 on retail), Ambush, SW: Pain, Smite
+      ids = { 2098, 196819, 8676, 589, 585 } },
     { key = "self1", what = "a spell with no target",
-      ids = { 185311, 2983, 1966, 21562, 1784 } }, -- Crimson Vial, Sprint, Feint, PW: Fortitude, Stealth
+      -- Crimson Vial, Sprint, Feint, PW: Fortitude, Berserking (Troll racial), Stealth
+      ids = { 185311, 2983, 1966, 21562, 20554, 1784 } },
     { key = "self2", what = "a different spell with no target",
-      ids = { 2983, 1966, 185311, 17, 2061, 1784 } }, -- Sprint, Feint, Crimson Vial, PW: Shield, Flash Heal, Stealth
+      -- Sprint, Feint, Crimson Vial, PW: Shield, Flash Heal, Berserking, Stealth
+      ids = { 2983, 1966, 185311, 17, 2061, 20554, 1784 } },
     { key = "toggle", what = "a spell that toggles off when cast again",
       ids = { 1784 } },                        -- Stealth
 }
