@@ -52,3 +52,21 @@ _Avoid_: Padding, filler
 
 **Command mode**:
 How the Lexer reads the rest of a Line after its Command word: *options* (Condition groups, Clauses, Actions), *list* (options plus Sequence steps and `reset=`) or *raw* (one opaque piece, for `/run` and unknown commands).
+
+## Parsing
+
+**Ignored text**:
+Text in a Clause that the game skips, such as `a` in `/cast a [nocombat] b`. It is kept in the tree and shown greyed out, never dropped.
+_Avoid_: Dead text, junk
+
+**Inert command**:
+A Command that does nothing when pressed, because one of its Condition groups is missing its `]`. The whole line is skipped, later Clauses included.
+_Avoid_: Broken command, disabled line
+
+**Path id**:
+A node's id built from its position, such as `2.1.g1.c2` (line 2, clause 1, group 1, condition 2). The same text always gives the same ids.
+_Avoid_: Node key, uid
+
+**Diagnostic**:
+A problem found in a Macro, stored as data: where it is, how serious, a code, and optionally a text edit that fixes it. The wording comes later from the locale table.
+_Avoid_: Error (when it may be a warning), lint
