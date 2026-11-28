@@ -41,3 +41,26 @@ function Lookups.item(text)
     end
     return { id = id, icon = icon }
 end
+
+-- icon → "Spell / Other spell" for every spell in your spellbook, so the icon picker can search
+-- icons by spell name (most icons have no name of their own, #38).
+function Lookups.spellbookIcons()
+    local out = {}
+    local book = C_SpellBook
+    local bank = Enum and Enum.SpellBookSpellBank and Enum.SpellBookSpellBank.Player
+    if not (book and book.GetNumSpellBookSkillLines and book.GetSpellBookSkillLineInfo
+        and book.GetSpellBookItemInfo and bank) then
+        return out
+    end
+    for line = 1, book.GetNumSpellBookSkillLines() do
+        local info = book.GetSpellBookSkillLineInfo(line)
+        for i = 1, (info and info.numSpellBookItems or 0) do
+            local item = book.GetSpellBookItemInfo(info.itemIndexOffset + i, bank)
+            local icon, name = item and item.iconID, item and item.name
+            if icon and name and not isSecret(icon) and not isSecret(name) then
+                out[icon] = out[icon] and (out[icon] .. " / " .. name) or name
+            end
+        end
+    end
+    return out
+end

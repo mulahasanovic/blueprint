@@ -60,9 +60,29 @@ describe("Core/Lookups", function()
         end)
     end)
 
+    insulate("spellbook icons", function()
+        it("maps each spellbook icon to the names of the spells that use it", function()
+            _G.Enum = { SpellBookSpellBank = { Player = 0 } }
+            local items = {
+                { name = "Sinister Strike", iconID = 136189 },
+                { name = "Eviscerate", iconID = 132292 },
+                { name = "Ambush", iconID = 136189 },
+            }
+            _G.C_SpellBook = {
+                GetNumSpellBookSkillLines = function() return 1 end,
+                GetSpellBookSkillLineInfo = function() return { itemIndexOffset = 0, numSpellBookItems = #items } end,
+                GetSpellBookItemInfo = function(index) return items[index] end,
+            }
+            local ns = load()
+            assert.are.same({ [136189] = "Sinister Strike / Ambush", [132292] = "Eviscerate" },
+                ns.Lookups.spellbookIcons())
+        end)
+    end)
+
     insulate("a client without the APIs", function()
         it("reports nothing rather than failing", function()
             local ns = load()
+            assert.are.same({}, ns.Lookups.spellbookIcons())
             assert.is_nil(ns.Lookups.spell("Flash Heal"))
             assert.is_nil(ns.Lookups.item("Healthstone"))
         end)

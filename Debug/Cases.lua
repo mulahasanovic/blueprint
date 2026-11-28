@@ -760,3 +760,24 @@ add({
         .. "afterwards. Click Run.",
     run = windowState,
 })
+
+add({
+    id = "icons.named", ticket = "#38", kind = "auto",
+    question = "How many picker icons come with a file name (searchable) and how many as bare file IDs?",
+    run = function(ctx)
+        local out = {}
+        for _, fn in ipairs({ "GetLooseMacroIcons", "GetLooseMacroItemIcons", "GetMacroIcons", "GetMacroItemIcons" }) do
+            local t, named = {}, 0
+            if _G[fn] then
+                _G[fn](t)
+            end
+            for _, icon in ipairs(t) do
+                if tonumber(icon) == nil then
+                    named = named + 1
+                end
+            end
+            out[#out + 1] = fn .. "=" .. #t .. " (" .. named .. " named, e.g. " .. ctx.show(t[1]) .. ")"
+        end
+        return table.concat(out, " // ")
+    end,
+})

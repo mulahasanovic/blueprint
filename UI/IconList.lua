@@ -10,12 +10,24 @@ ns.UI.IconList = IconList
 
 IconList.QUESTION_MARK = 134400
 local ICON_PATH = "Interface\\Icons\\"
-local SOURCES = { "GetLooseMacroIcons", "GetLooseMacroItemIcons", "GetMacroIcons", "GetMacroItemIcons" }
+-- In Blizzard's order, each tagged with the native filter it belongs to (Spells / Items).
+local SOURCES = {
+    { fn = "GetLooseMacroIcons", kind = "spell" },
+    { fn = "GetLooseMacroItemIcons", kind = "item" },
+    { fn = "GetMacroIcons", kind = "spell" },
+    { fn = "GetMacroItemIcons", kind = "item" },
+}
 
 -- suggested: icons to show right after the question mark (the spells this macro casts).
--- Returns { icons = { ... }, suggestedEnd = n }: icons[1..suggestedEnd] are the question mark and
--- the suggestions; every icon appears once.
-function IconList.build(suggested)
+-- kind: "all" (default), "spell" or "item", like the native picker's filter; suggestions only
+-- show under "all". Returns { icons = { ... }, suggestedEnd = n }: icons[1..suggestedEnd] are the
+-- question mark and the suggestions; every icon appears once.
+--
+-- query (optional): keep only icons whose file name, or the name in names[icon] (your spells'
+-- names, from Lookups.spellbookIcons), contains it, ignoring case. Most icons are bare file IDs
+-- with no name, so a search finds named icons and your own spells' icons (search option a, #38).
+function IconList.build(suggested, kind, query, names)
+    kind = kind or "all"
     local icons, seen = {}, {}
     local function add(icon)
         if icon ~= nil and not seen[icon] then
@@ -24,12 +36,14 @@ function IconList.build(suggested)
         end
     end
     add(IconList.QUESTION_MARK)
-    for _, icon in ipairs(suggested or {}) do
-        add(icon)
+    if kind == "all" then
+        for _, icon in ipairs(suggested or {}) do
+            add(icon)
+        end
     end
     local suggestedEnd = #icons
-    for _, name in ipairs(SOURCES) do
-        local fill = _G[name]
+    for _, source in ipairs(SOURCES) do
+        local fill = (kind == "all" or kind == source.kind) and _G[source.fn]
         if fill then
             local t = {}
             fill(t)
@@ -38,7 +52,18 @@ function IconList.build(suggested)
             end
         end
     end
-    return { icons = icons, suggestedEnd = suggestedEnd }
+    query = (query or ""):match("^%s*(.-)%s*$"):lower()
+    if query == "" then
+        return { icons = icons, suggestedEnd = suggestedEnd }
+    end
+    local found = {}
+    for _, icon in ipairs(icons) do
+        local name = (type(icon) == "string" and icon) or (names and names[icon])
+        if name and name:lower():find(query, 1, true) then
+            found[#found + 1] = icon
+        end
+    end
+    return { icons = found, suggestedEnd = 0 }
 end
 
 -- What to give a texture: a file ID as is, a name as a path.

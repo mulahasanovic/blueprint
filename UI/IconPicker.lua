@@ -14,23 +14,64 @@ local SIZE, GAP = 36, 4
 function IconPicker.build(parent, onPick)
     local picker = { buttons = {}, list = { icons = {}, suggestedEnd = 0 } }
 
+    -- Covers the whole window under its title, on a higher strata, with a solid background: on the
+    -- same strata the window's own text drew over the icons (found in game).
     local panel = CreateFrame("Frame", nil, parent, "InsetFrameTemplate")
-    panel:SetPoint("TOPLEFT", parent, "TOPLEFT", 12, -60)
-    panel:SetPoint("BOTTOMRIGHT", parent, "BOTTOMRIGHT", -12, 12)
-    panel:SetFrameLevel(parent:GetFrameLevel() + 20)
+    panel:SetPoint("TOPLEFT", parent, "TOPLEFT", 6, -24)
+    panel:SetPoint("BOTTOMRIGHT", parent, "BOTTOMRIGHT", -6, 6)
+    panel:SetFrameStrata("DIALOG")
+    panel:SetToplevel(true)
     panel:EnableMouse(true) -- clicks stay in the panel
     panel:Hide()
 
-    local bg = panel:CreateTexture(nil, "BACKGROUND", nil, -1)
+    local bg = panel:CreateTexture(nil, "BACKGROUND", nil, -8)
     bg:SetAllPoints()
-    bg:SetColorTexture(0.05, 0.04, 0.03, 0.97)
+    bg:SetColorTexture(0.06, 0.05, 0.04, 1)
 
     local title = panel:CreateFontString(nil, "OVERLAY", "GameFontNormal")
     title:SetPoint("TOPLEFT", 12, -10)
     title:SetText(L.UI_ICON_TITLE)
     local hint = panel:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
-    hint:SetPoint("LEFT", title, "RIGHT", 12, 0)
+    hint:SetPoint("TOPLEFT", title, "BOTTOMLEFT", 0, -4)
     hint:SetText(L.UI_ICON_HINT)
+
+    -- Filter, like the native picker's dropdown: All icons, Spells, Items.
+    picker.kind = "all"
+    local filters = {}
+    local prevFilter
+    for _, f in ipairs({ { "all", L.UI_ICON_ALL }, { "spell", L.UI_ICON_SPELLS }, { "item", L.UI_ICON_ITEMS } }) do
+        local b = CreateFrame("Button", nil, panel, "UIPanelButtonTemplate")
+        b:SetText(f[2])
+        b:SetSize(math.max(70, b:GetTextWidth() + 24), 22)
+        if prevFilter then
+            b:SetPoint("RIGHT", prevFilter, "LEFT", -4, 0)
+        else
+            b:SetPoint("TOPRIGHT", panel, "TOPRIGHT", -10, -8)
+        end
+        b:SetScript("OnClick", function()
+            picker.kind = f[1]
+            picker:fill()
+        end)
+        filters[f[1]], prevFilter = b, b
+    end
+
+    -- Search by icon file name or by the name of one of your spells (#38, option a).
+    local ok2, search = pcall(CreateFrame, "EditBox", nil, panel, "SearchBoxTemplate")
+    if not ok2 then
+        search = CreateFrame("EditBox", nil, panel, "InputBoxTemplate")
+    end
+    search:SetSize(180, 22)
+    search:SetPoint("RIGHT", prevFilter, "LEFT", -12, 0)
+    search:SetAutoFocus(false)
+    search:HookScript("OnTextChanged", function(self)
+        picker.query = self:GetText()
+        picker:fill()
+    end)
+    search:SetScript("OnEnterPressed", search.ClearFocus)
+    if search.Instructions then
+        search.Instructions:SetText(L.UI_ICON_SEARCH)
+    end
+    picker.search = search
 
     local ok = CreateFrame("Button", nil, panel, "UIPanelButtonTemplate")
     ok:SetSize(90, 22)
@@ -48,9 +89,14 @@ function IconPicker.build(parent, onPick)
         end
     end)
 
-    local scroll = CreateFrame("ScrollFrame", nil, panel, "UIPanelScrollFrameTemplate")
-    scroll:SetPoint("TOPLEFT", 12, -32)
+    local scroll = ns.UI.ScrollFrame(panel)
+    ns.UI.AutoHideScrollBar(scroll)
+    scroll:SetPoint("TOPLEFT", 12, -44)
     scroll:SetPoint("BOTTOMRIGHT", -32, 42)
+    picker.none = panel:CreateFontString(nil, "OVERLAY", "GameFontDisable")
+    picker.none:SetPoint("CENTER", scroll, "CENTER")
+    picker.none:SetText(L.UI_ICON_NONE)
+    picker.none:Hide()
     local grid = CreateFrame("Frame", nil, scroll)
     grid:SetSize(1, 1)
     scroll:SetScrollChild(grid)
@@ -117,13 +163,24 @@ function IconPicker.build(parent, onPick)
         picker:draw()
     end)
 
+    -- Rebuilds the list for the current filter and redraws from the top.
+    function picker:fill()
+        self.list = ns.UI.IconList.build(self.suggested, self.kind, self.query, self.names)
+        picker.none:SetShown(#self.list.icons == 0)
+        for kind, b in pairs(filters) do
+            b:SetEnabled(kind ~= self.kind)
+        end
+        scroll:SetVerticalScroll(0)
+        self:draw()
+    end
+
     -- current: the macro's icon now. suggested: icons of the spells this macro casts.
     function picker:open(current, suggested)
-        self.list = ns.UI.IconList.build(suggested)
-        self.selected = current
-        scroll:SetVerticalScroll(0)
+        self.suggested, self.selected, self.kind, self.query = suggested, current, "all", ""
+        self.names = ns.Lookups and ns.Lookups.spellbookIcons() or {}
+        search:SetText("")
         panel:Show()
-        self:draw()
+        self:fill()
     end
 
     function picker.isShown()
