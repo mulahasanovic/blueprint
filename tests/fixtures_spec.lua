@@ -3,6 +3,7 @@
 local Macro = require("tests.helpers.macro").load()
 local invariants = require("tests.helpers.invariants")
 local snapshot = require("tests.helpers.snapshot")
+local tree = require("tests.helpers.tree")
 
 local index = dofile("tests/fixtures/index.lua")
 
@@ -53,6 +54,9 @@ describe("fixtures", function()
         else
             it(entry.id, function()
                 invariants.assertTokens(Macro.Lexer, text) -- 2. token invariants
+                local ok, result = pcall(Macro.Parser.parse, text) -- 3. the Parser doesn't throw
+                assert.is_true(ok, tostring(result))
+                tree.assertWellFormed(result)
                 assert.are.equal(expected or actual, actual) -- 6. snapshot
             end)
         end

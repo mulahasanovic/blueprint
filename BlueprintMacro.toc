@@ -18,6 +18,7 @@ Macro\Commands.lua
 Macro\Conditionals.lua
 Macro\Profiles\Forever.lua
 Macro\Lexer.lua
+Macro\Parser.lua
 
 #@debug@
 Debug\Report.lua
