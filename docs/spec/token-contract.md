@@ -7,7 +7,7 @@ Background: `docs/research/macro-syntax-edges.md` (#3) and `docs/research/macro-
 ## API
 
 ```lua
-local tokens = Lexer.lex(text)          -- flat array, never nil, never throws
+local tokens = Lexer.lex(text, profile) -- flat array, never nil, never throws; profile is optional
 local line, col = Lexer.lineCol(text, s) -- 1-based line and byte column of offset s
 Lexer.K.ACTION == "action"               -- kind constants, one per kind below
 ```
@@ -64,7 +64,7 @@ Nothing else is normalised in the Lexer: case, curly quotes and aliases are hand
 
 ## Command modes
 
-The word after `/` is looked up case-insensitively in `Macro/Commands.lua`
+The word after `/` is looked up case-insensitively in the Client profile's commands (`Macro/Commands.lua` for Forever, see `docs/spec/profiles.md`)
 (`name`, `aliases`, `mode`, `meta`). The mode decides how the rest of the line is lexed.
 
 | Mode | Commands | Rest of line |

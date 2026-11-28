@@ -50,6 +50,10 @@ One piece of macro text the Lexer cuts out. Every part of a Macro belongs to exa
 Tokens that carry no meaning but must be kept for round-trip: whitespace (`ws`) and line breaks (`newline`).
 _Avoid_: Padding, filler
 
+**Client profile**:
+The data that differs between WoW clients (commands, conditionals, the character limit and facts checked in game), bundled into one table the engine receives. Forever is the only one so far.
+_Avoid_: Flavour, version config
+
 **Command mode**:
 How the Lexer reads the rest of a Line after its Command word: *options* (Condition groups, Clauses, Actions), *list* (options plus Sequence steps and `reset=`) or *raw* (one opaque piece, for `/run` and unknown commands).
 

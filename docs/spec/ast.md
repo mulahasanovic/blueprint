@@ -19,8 +19,8 @@ on the token contract (`docs/spec/token-contract.md`). Background: `docs/researc
 - **Literal.** Names are kept exactly as typed. Resolving spell names to IDs, icons or "known by the
   player" happens in a side table owned by the caller, keyed by node, never in the tree or the text.
 - **Total.** `parse` never throws and always returns a full tree, for any input.
-- **Client facts are data.** Client-specific knowledge lives in `Commands.lua` and
-  `Conditionals.lua`, passed in through `opts`, so the engine has no Forever-only code paths.
+- **Client facts are data.** Client-specific knowledge lives in a Client profile
+  (`docs/spec/profiles.md`), passed in through `opts`, so the engine has no Forever-only code paths.
 
 ## API
 
@@ -38,7 +38,7 @@ Parser.N.CLAUSE == "clause"                -- node type constants, one per type 
 
 | Field | Default | Meaning |
 |---|---|---|
-| `conditionals` | `Macro/Conditionals.lua` | Table used to fill `canonical` and `known` on Conditions. |
+| `profile` | `Profiles.default` (Forever) | Client profile. Its `commands` and `conditionals` fill `cmd`, `canonical` and `known`. |
 
 `parse("")` returns `{ lines = {}, tokens = {}, diagnostics = {} }`. `offset` in `nodeAt` is a
 1-based byte offset, the same convention as tokens. The UI converts from `GetCursorPosition()`.
@@ -134,8 +134,8 @@ when unclosed).
   `nomod` → `negated = true`, `name = "mod"`. `no combat` → `name = "no"` (unknown), because the
   space ends the name.
 - `name`: the typed name after `no`, case kept.
-- `canonical`: the name after alias folding in `opts.conditionals` (`modifier` → `mod`), or `nil`.
-- `known`: whether `opts.conditionals` lists the name. Matching is **case-sensitive**, like the client
+- `canonical`: the name after alias folding in the profile's `conditionals` (`modifier` → `mod`), or `nil`.
+- `known`: whether the profile's `conditionals` lists the name. Matching is **case-sensitive**, like the client
   (run 1: `Help` is unknown). Unknown conditions stay in the tree. The Explainer phrases them as
   always true, or always false when negated.
 - `args`: array of `{ text, s, e }` pieces, one per `/`-separated alternative (`stance:1/2` → two).

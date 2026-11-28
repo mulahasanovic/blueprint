@@ -40,9 +40,7 @@ local report = Validator.validate(result, ctx)   -- result from Parser.parse; ne
 
 | Field | Default | Meaning |
 |---|---|---|
-| `conditionals` | `Macro/Conditionals.lua` | Known conditions, aliases and argument rules. |
-| `commands` | `Macro/Commands.lua` | Known commands and their modes. |
-| `limit` | `255` | Character limit, counted with `Macro/Utf8.lua`. |
+| `profile` | `Profiles.default` (Forever) | Client profile (`docs/spec/profiles.md`): commands, conditionals, `limit` and in-game `facts`. Rules that depend on client behaviour read a named fact. |
 | `lookup.spell` | none | `function(name) → { id, known, icon } or nil` |
 | `lookup.item` | none | `function(text) → { id, icon } or nil`. `text` is a name or `item:123`. |
 

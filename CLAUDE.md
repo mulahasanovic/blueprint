@@ -90,6 +90,8 @@ contains a clean `BlueprintMacro/` folder.
     Validator.lua  diagnostics (only over-length blocks saving), resolved spell/item IDs and
                    analysis facts for the Explainer. Spec: docs/spec/validator.md
     Conditionals.lua  table of every conditional: name, aliases, args, description, category
+    Profiles/      Client profiles: one table per WoW client (commands, conditionals, limit,
+                   in-game facts). Forever only for now. Spec: docs/spec/profiles.md
   UI/
     MainFrame.lua  window, mode toggle (Graph / Code / Split), Simple/Advanced switch
     Canvas/        pan, zoom, grid, node widgets, sockets, wires (CreateLine), selection, undo
