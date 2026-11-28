@@ -23,6 +23,7 @@ function IconPicker.build(parent, onPick)
     panel:SetToplevel(true)
     panel:EnableMouse(true) -- clicks stay in the panel
     panel:Hide()
+    ns.UI.EscapeFirst(panel)
 
     local bg = panel:CreateTexture(nil, "BACKGROUND", nil, -8)
     bg:SetAllPoints()
@@ -181,6 +182,7 @@ function IconPicker.build(parent, onPick)
     function picker:open(current, suggested)
         self.suggested, self.selected, self.kind, self.query = suggested, current, "all", ""
         self.names = ns.Lookups and ns.Lookups.spellbookIcons() or {}
+        ns.UI.Sound("IG_CHARACTER_INFO_OPEN")
         search:SetText("")
         panel:Show()
         self:fill()

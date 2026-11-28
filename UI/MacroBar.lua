@@ -42,6 +42,7 @@ function MacroBar.build(parent, onOpen)
     local tabs = {}
     for i, tab in ipairs(ns.UI.MacroList.TABS) do
         local b = tabButton(parent, function()
+            ns.UI.Sound("IG_MAINMENU_OPTION_CHECKBOX_ON")
             bar.tab = tab
             bar:refresh()
         end)

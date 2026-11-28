@@ -18,6 +18,7 @@ function ShortenPreview.build(parent, onUse)
     panel:SetToplevel(true)
     panel:EnableMouse(true)
     panel:Hide()
+    ns.UI.EscapeFirst(panel)
     local bg = panel:CreateTexture(nil, "BACKGROUND", nil, -8)
     bg:SetAllPoints()
     bg:SetColorTexture(0.06, 0.05, 0.04, 1)
@@ -85,7 +86,12 @@ function ShortenPreview.build(parent, onUse)
         beforeChild:SetHeight(beforeText:GetStringHeight() + 6)
         afterChild:SetHeight(afterText:GetStringHeight() + 6)
         use:SetEnabled(s.after < s.before)
+        ns.UI.Sound("IG_CHARACTER_INFO_OPEN")
         panel:Show()
+    end
+
+    function preview.hide()
+        panel:Hide()
     end
 
     return preview

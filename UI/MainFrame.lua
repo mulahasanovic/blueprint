@@ -32,6 +32,42 @@ function UI.ScrollFrame(parent)
     return scroll
 end
 
+-- Plays one of Blizzard's interface sounds, as the native macro window does (Blizzard_MacroUI).
+function UI.Sound(name)
+    if PlaySound and SOUNDKIT and SOUNDKIT[name] then
+        PlaySound(SOUNDKIT[name])
+    end
+end
+
+-- Escape closes an overlay panel (icon picker, Shorten preview) before the window behind it. That
+-- needs the panel to take keyboard input, which WoW only allows out of combat; in combat Escape
+-- closes the window and the panel together. Every other key passes through, so movement keys are
+-- never swallowed.
+function UI.EscapeFirst(panel)
+    panel:HookScript("OnShow", function(self)
+        if not InCombatLockdown() then
+            self:EnableKeyboard(true)
+            self:SetPropagateKeyboardInput(true)
+        end
+    end)
+    panel:HookScript("OnHide", function(self)
+        if not InCombatLockdown() then
+            self:EnableKeyboard(false)
+        end
+    end)
+    panel:SetScript("OnKeyDown", function(self, key)
+        if InCombatLockdown() then
+            return
+        end
+        if key == "ESCAPE" then
+            self:SetPropagateKeyboardInput(false)
+            self:Hide()
+        else
+            self:SetPropagateKeyboardInput(true)
+        end
+    end)
+end
+
 -- Shows a scroll frame's bar only when its content is taller than the frame (found in game: empty
 -- bars on every box looked broken).
 function UI.AutoHideScrollBar(scroll)
@@ -207,6 +243,7 @@ function widgets.newMacro()
 end
 
 function widgets.saveMacro()
+    UI.Sound("IG_MAINMENU_OPTION_CHECKBOX_ON")
     local open = UI.open
     local tab = open and open.tab or widgets.macroBar.tab
     local result = UI.MacroStore.save({ tab = tab, original = open and open.name,
@@ -227,6 +264,7 @@ function widgets.saveMacro()
 end
 
 function widgets.revertMacro()
+    UI.Sound("IG_MAINMENU_OPTION_CHECKBOX_ON")
     local open = UI.open
     local entry = open and UI.MacroList.find(open.tab, open.name)
     if entry then
@@ -607,6 +645,7 @@ end)
 
 local function build()
     frame = create("Frame", UIParent, "ButtonFrameTemplate", "BasicFrameTemplateWithInset", FRAME_NAME)
+    frame:Hide() -- hidden before any OnShow/OnHide hooks, so building it plays no sound
     if ButtonFrameTemplate_HidePortrait and frame.PortraitContainer then
         ButtonFrameTemplate_HidePortrait(frame)
     end
@@ -767,6 +806,14 @@ local function build()
     -- taints Blizzard's chain: in game it raised "blocked from an action only available to the
     -- Blizzard UI".
     table.insert(UISpecialFrames, FRAME_NAME)
+
+    -- Native sounds on open and close; overlay panels never outlive the window.
+    frame:HookScript("OnShow", function() UI.Sound("IG_CHARACTER_INFO_OPEN") end)
+    frame:HookScript("OnHide", function()
+        UI.Sound("IG_CHARACTER_INFO_CLOSE")
+        widgets.iconPicker.hide()
+        widgets.shortenPreview.hide()
+    end)
 
     widgets.shortenPreview = UI.ShortenPreview.build(frame, function(text)
         widgets.replaceText(text, #text)

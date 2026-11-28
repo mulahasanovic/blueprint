@@ -814,3 +814,14 @@ add({
         .. "should not appear. Revert or Save afterwards. Click Run.",
     run = windowState,
 })
+
+add({
+    id = "ui.layers", ticket = "#38", kind = "guided",
+    question = "Does Escape close the icon picker (or Shorten preview) first and the window second, does the "
+        .. "window never reopen into the picker, and do the native open/close sounds play?",
+    steps = "Out of combat: open the window (open sound), click the icon button (open sound), press Escape: only "
+        .. "the picker closes. Escape again: the window closes (close sound). Open the picker again, then close "
+        .. "the window with the X and reopen it with /bpm: no picker. Switching tabs, Save and Revert click like "
+        .. "the native window. Click Run.",
+    run = windowState,
+})
