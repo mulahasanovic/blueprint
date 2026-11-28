@@ -45,5 +45,6 @@ UI\MainFrame.lua
 Debug\Report.lua
 Debug\Spells.lua
 Debug\Cases.lua
+Debug\SpikeColour.lua
 Debug\Harness.lua
 #@end-debug@
