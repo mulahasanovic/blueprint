@@ -10,8 +10,11 @@ local UI = ns.UI
 local WIDTH, HEIGHT = 860, 640
 local MACRO_ROW_HEIGHT = 70
 local PROBLEMS_HEIGHT = 110
-local PANE_IDS = { "code", "explain" } -- the M4 graph becomes one more id
-local PANE_TITLES = { code = "UI_PANE_CODE", explain = "UI_PANE_EXPLAIN" }
+-- Layout v2 (map #25): the code box is always on top; below it, a row of panes. In M2 the row has
+-- one pane, so there are no checkboxes; the M4 graph becomes one more id and brings them back.
+local CODE_HEIGHT = 140 -- about 8 lines of ChatFontNormal: a full 255-character macro
+local PANE_IDS = { "explain" }
+local PANE_TITLES = { explain = "UI_PANE_EXPLAIN", graph = "UI_PANE_GRAPH" }
 
 local frame, doc, panes
 local widgets = {}
@@ -170,7 +173,7 @@ function widgets.layoutRows()
     child:SetHeight(-y + 4)
 end
 
-local PANE_BUILDERS = { code = buildCodePane, explain = buildExplainPane }
+local PANE_BUILDERS = { explain = buildExplainPane }
 
 -- Lays the open panes side by side, sharing the width.
 local function layoutPanes()
@@ -190,7 +193,9 @@ local function layoutPanes()
         pane:Show()
     end
     for _, id in ipairs(PANE_IDS) do
-        widgets.paneToggles[id]:SetChecked(panes:isOpen(id))
+        if widgets.paneToggles[id] then
+            widgets.paneToggles[id]:SetChecked(panes:isOpen(id))
+        end
     end
 end
 
@@ -262,11 +267,18 @@ local function build()
     counter:SetPoint("RIGHT", macroRow, "BOTTOMRIGHT", 0, -17)
     widgets.counter = counter
 
-    -- Pane toggles: native checkboxes, side by side. A ticked box shows its pane; the last ticked
-    -- one won't untick.
+    -- The code box, always visible.
+    local codeBox = create("Frame", frame, "InsetFrameTemplate")
+    codeBox:SetPoint("TOPLEFT", save, "BOTTOMLEFT", 0, -8)
+    codeBox:SetPoint("RIGHT", frame, "RIGHT", -12, 0)
+    codeBox:SetHeight(CODE_HEIGHT)
+    buildCodePane(codeBox)
+
+    -- Pane toggles: native checkboxes, side by side, only when there is more than one pane. A ticked
+    -- box shows its pane; the last ticked one won't untick.
     widgets.paneToggles = {}
     local prev
-    for _, id in ipairs(PANE_IDS) do
+    for _, id in ipairs(#PANE_IDS > 1 and PANE_IDS or {}) do
         local t = CreateFrame("CheckButton", nil, frame, "UICheckButtonTemplate")
         t:SetSize(24, 24)
         local label = t.Text or t.text -- the field name differs between client versions
@@ -289,7 +301,7 @@ local function build()
         if prev then
             t:SetPoint("LEFT", prev, "RIGHT", widgets.paneLabels[#widgets.paneLabels]:GetStringWidth() + 16, 0)
         else
-            t:SetPoint("TOPLEFT", save, "BOTTOMLEFT", -4, -6)
+            t:SetPoint("TOPLEFT", codeBox, "BOTTOMLEFT", -4, -4)
         end
         widgets.paneLabels = widgets.paneLabels or {}
         widgets.paneLabels[#widgets.paneLabels + 1] = label
@@ -319,7 +331,8 @@ local function build()
 
     -- The pane row fills the space between the toggles and the Problems strip.
     local host = CreateFrame("Frame", nil, frame)
-    host:SetPoint("TOPLEFT", widgets.paneToggles[PANE_IDS[1]], "BOTTOMLEFT", 0, -4)
+    local above = widgets.paneToggles[PANE_IDS[1]] or codeBox
+    host:SetPoint("TOPLEFT", above, "BOTTOMLEFT", above == codeBox and 0 or 4, -6)
     host:SetPoint("BOTTOMRIGHT", problemsBox, "TOPRIGHT", 0, 20)
     widgets.paneHost, widgets.panes = host, {}
     for _, id in ipairs(PANE_IDS) do

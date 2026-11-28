@@ -576,11 +576,11 @@ add({
 })
 
 add({
-    id = "ui.panes", ticket = "#29", kind = "guided",
-    question = "Do the Code and What it does checkboxes hide and show their panes, "
-        .. "with the last ticked one refusing to untick?",
-    steps = "With the window open, untick What it does (its pane hides, Code fills the width), then try to "
-        .. "untick Code (it stays ticked, with a chat message), then tick What it does again. Click Run.",
+    id = "ui.panes", ticket = "#37", kind = "guided",
+    question = "Is the code box always on top, tall enough for a full macro, with What it does below it?",
+    steps = "Open the window. Paste a long macro (8 lines, or one near 255 characters): it should fit in the "
+        .. "code box without scrolling, and What it does fills the space below. There are no pane checkboxes "
+        .. "until the graph arrives. Click Run.",
     run = windowState,
 })
 
