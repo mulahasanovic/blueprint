@@ -43,7 +43,8 @@ end
 -- needs the panel to take keyboard input, which WoW only allows out of combat; in combat Escape
 -- closes the window and the panel together. Every other key passes through, so movement keys are
 -- never swallowed.
-function UI.EscapeFirst(panel)
+-- keys (optional): more keys the panel takes while shown, e.g. { ENTER = fn } (the Delete popup).
+function UI.EscapeFirst(panel, keys)
     panel:HookScript("OnShow", function(self)
         if not InCombatLockdown() then
             self:EnableKeyboard(true)
@@ -62,6 +63,9 @@ function UI.EscapeFirst(panel)
         if key == "ESCAPE" then
             self:SetPropagateKeyboardInput(false)
             self:Hide()
+        elseif keys and keys[key] then
+            self:SetPropagateKeyboardInput(false)
+            keys[key]()
         else
             self:SetPropagateKeyboardInput(true)
         end

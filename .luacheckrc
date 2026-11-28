@@ -29,6 +29,7 @@ read_globals = {
     "ChatFontNormal",
     "Constants",
     "CreateFrame",
+    "GetCurrentKeyBoardFocus",
     "CreateMacro",
     "DeleteMacro",
     "EditMacro",

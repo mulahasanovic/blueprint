@@ -1,6 +1,7 @@
 -- A small yes/no popup over the main window, styled like Blizzard's (#33, user: Delete should ask
 -- like the native macro window does). Our own frame rather than a StaticPopup, so our code stays out
--- of Blizzard's shared dialog frames (taint risk, research #26). Escape or No cancels.
+-- of Blizzard's shared dialog frames (taint risk, research #26). Escape or No cancels; Enter is Yes,
+-- as in the native popup (user: Enter opened chat).
 local _, ns = ...
 local L = ns.L
 ns.UI = ns.UI or {}
@@ -34,7 +35,6 @@ function Confirm.build(parent)
     local content = CreateFrame("Frame", nil, f)
     content:SetAllPoints(f)
     content:SetFrameLevel(border:GetFrameLevel() + 1)
-    ns.UI.EscapeFirst(f)
 
     local text = content:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
     text:SetPoint("TOPLEFT", 20, -20)
@@ -58,10 +58,16 @@ function Confirm.build(parent)
         end
     end)
 
+    ns.UI.EscapeFirst(f, { ENTER = function() yes:Click() end })
+
     -- Shows message; onYes runs only if the player confirms.
     function dialog.ask(message, onYes)
         dialog.onYes = onYes
         text:SetText(message)
+        local focus = GetCurrentKeyBoardFocus and GetCurrentKeyBoardFocus()
+        if focus then
+            focus:ClearFocus() -- or Enter would add a line to the code instead of answering
+        end
         ns.UI.Sound("IG_MAINMENU_OPEN")
         f:Show()
     end

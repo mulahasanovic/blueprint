@@ -736,7 +736,8 @@ add({
     question = "Does Delete ask in a popup first, and then remove the macro?",
     steps = "Open a BPM_ test macro and click Delete: a small popup (not the whole window) asks \"Delete "
         .. "the macro …?\". No (or Escape) "
-        .. "keeps it. Delete again, Yes: it is gone from the grid and /macro. Click Run.",
+        .. "keeps it. Delete again, Yes: it is gone from the grid and /macro. Delete another BPM_ macro "
+        .. "and press Enter: it is deleted too, and chat stays closed. Click Run.",
     run = windowState,
 })
 
