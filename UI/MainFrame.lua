@@ -85,6 +85,7 @@ local function buildCodePane(pane)
         widgets.pinned = false
     end)
     edit:SetScript("OnTextChanged", function(self, userInput)
+        widgets.caret = self:GetCursorPosition() -- a paste with Ctrl held moves it too
         if userInput then -- typing and pasting; undo, redo and opening a macro use SetText
             widgets.history:record(self:GetText(), self:GetCursorPosition(), GetTime())
         end
@@ -98,6 +99,13 @@ local function buildCodePane(pane)
     widgets.history = UI.History.new("")
     edit:SetScript("OnKeyDown", function(self, key)
         widgets.onCodeKey(self, key)
+    end)
+    -- Our own copy of the caret for word jumps: clicks, typing and plain arrows update it; WoW's own
+    -- Ctrl+arrow move (with Ctrl held) does not.
+    edit:SetScript("OnCursorChanged", function(self)
+        if not IsControlKeyDown() then
+            widgets.caret = self:GetCursorPosition()
+        end
     end)
     -- Clicking anywhere in the pane focuses the box.
     pane:EnableMouse(true)
@@ -122,15 +130,20 @@ function widgets.onCodeKey(edit, key)
         return
     end
     if arrow then
-        local text, pos = edit:GetText(), edit:GetCursorPosition()
+        -- WoW moves the caret itself before this runs (found in game: it snapped back to # and =),
+        -- so use the position we tracked, not GetCursorPosition().
+        local text = edit:GetText()
+        local pos = math.min(widgets.caret or edit:GetCursorPosition(), #text)
         local target = key == "LEFT" and UI.TextNav.wordLeft(text, pos) or UI.TextNav.wordRight(text, pos)
         local anchor
         if shift then
             widgets.selectAnchor = widgets.selectAnchor or pos
             anchor = widgets.selectAnchor
         end
+        widgets.caret = target
         C_Timer.After(0, function()
             edit:SetCursorPosition(target)
+            widgets.caret = target
             if anchor then
                 edit:HighlightText(math.min(anchor, target), math.max(anchor, target))
             end
@@ -146,6 +159,7 @@ function widgets.onCodeKey(edit, key)
             C_Timer.After(0, function()
                 edit:SetText(state.text)
                 edit:SetCursorPosition(state.cursor)
+                widgets.caret = state.cursor
             end)
         end
     end
