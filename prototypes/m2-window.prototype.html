@@ -1,0 +1,405 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>PROTOTYPE · Blueprint Macro M2 window (#27)</title>
+<!--
+  PROTOTYPE, throwaway (issue #27). Three layouts of the M2 window, switchable with ?variant=A|B|C
+  or the bottom bar (and the arrow keys). Explanations, diagnostics, fixes and Shorten output are the
+  real engine output for each sample (generated from Macro/ with the enUS strings). Edits in the box
+  are not re-parsed here: the prototype only applies fixes and Shorten, which the engine computed.
+-->
+<style>
+  :root {
+    --gold: #ffd100; --white: #fff; --grey: #9d9d9d; --unit: #69ccf0; --cond: #9fe870; --action: #ffd100;
+    --code-bg: rgba(255,255,255,.08); --error: #ff4040; --warning: #ff9933; --info: #b0b0b0;
+    --frame-a: #1c1712; --frame-b: #2b2219; --inset: #0b0907; --border: #6b5a3e;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; }
+  body {
+    font: 14px/1.4 "Segoe UI", "Trebuchet MS", Arial, sans-serif; color: var(--white);
+    background:
+      radial-gradient(ellipse at 30% 20%, rgba(90,120,80,.35), transparent 60%),
+      radial-gradient(ellipse at 80% 70%, rgba(60,70,110,.35), transparent 55%),
+      linear-gradient(180deg, #1a2420, #0e1416 60%, #0a0d0e);
+    overflow: hidden;
+  }
+  .scene-hint { position: fixed; top: 10px; left: 12px; color: rgba(255,255,255,.35); font-size: 12px; }
+  .actionbar { position: fixed; bottom: 70px; left: 50%; transform: translateX(-50%); display: flex; gap: 3px; opacity: .55; }
+  .actionbar span { width: 38px; height: 38px; border: 1px solid #444; background: #222; border-radius: 3px; }
+  .frame {
+    position: absolute; background: linear-gradient(180deg, var(--frame-b), var(--frame-a));
+    border: 2px solid var(--border); border-radius: 6px; box-shadow: 0 8px 30px rgba(0,0,0,.7);
+    display: flex; flex-direction: column;
+  }
+  .titlebar { height: 30px; display: flex; align-items: center; padding: 0 8px 0 12px; border-bottom: 1px solid #4a3d2a;
+    background: linear-gradient(180deg, #3a2e20, #241c14); border-radius: 4px 4px 0 0; cursor: move; }
+  .titlebar h1 { margin: 0; font-size: 14px; font-weight: 600; color: var(--gold); flex: 1; letter-spacing: .3px; }
+  .close { width: 20px; height: 20px; border-radius: 3px; background: #6d1a12; border: 1px solid #a33; color: #fcc; font-size: 12px;
+    display: grid; place-items: center; cursor: pointer; }
+  .inset { background: var(--inset); border: 1px solid #3b3122; border-radius: 3px; }
+  .btn { background: linear-gradient(180deg, #8b1c12, #5d120c); border: 1px solid #b8892e; color: var(--gold); padding: 3px 12px;
+    border-radius: 3px; font-size: 13px; cursor: pointer; white-space: nowrap; }
+  .btn:hover { filter: brightness(1.2); }
+  .btn[disabled] { filter: grayscale(1) brightness(.6); cursor: not-allowed; }
+  .btn.small { padding: 1px 8px; font-size: 12px; }
+  .code { font-family: Consolas, "DejaVu Sans Mono", monospace; font-size: 13px; white-space: pre-wrap; word-break: break-all; }
+  .codebox { padding: 6px 8px; overflow: auto; line-height: 1.5; }
+  .codebox .ln { color: #5a5040; user-select: none; display: inline-block; width: 1.6em; }
+  mark { background: rgba(255,209,0,.35); color: inherit; border-radius: 2px; outline: 1px solid rgba(255,209,0,.7); }
+  .counter { font-size: 12px; color: var(--grey); }
+  .counter.over { color: var(--error); font-weight: 600; }
+  .seg-action { color: var(--action); }
+  .seg-unit { color: var(--unit); }
+  .seg-condition { color: var(--cond); }
+  .seg-code { font-family: Consolas, monospace; background: var(--code-bg); padding: 0 3px; border-radius: 2px; color: #ddd; }
+  .seg-number { color: #fff; }
+  .seg[data-node] { cursor: pointer; }
+  .seg[data-node]:hover { text-decoration: underline; }
+  .sentence { margin: 2px 0; }
+  .summary { color: #ddd; font-style: italic; }
+  .note { color: var(--warning); font-size: 13px; }
+  .linehead { color: var(--grey); font-size: 11px; text-transform: uppercase; letter-spacing: .5px; margin-top: 8px; }
+  .diag { display: flex; gap: 8px; align-items: flex-start; padding: 4px 6px; border-radius: 3px; cursor: pointer; }
+  .diag:hover { background: rgba(255,255,255,.05); }
+  .sev { width: 9px; height: 9px; border-radius: 50%; margin-top: 6px; flex: none; }
+  .sev.error { background: var(--error); } .sev.warning { background: var(--warning); } .sev.info { background: var(--info); }
+  .diag .msg { flex: 1; }
+  .muted { color: var(--grey); font-size: 12px; }
+  .tabs { display: flex; gap: 2px; }
+  .tab { padding: 3px 12px; border: 1px solid #4a3d2a; border-bottom: none; border-radius: 4px 4px 0 0; background: #1a140e; color: var(--grey); cursor: pointer; font-size: 13px; }
+  .tab.on { background: var(--inset); color: var(--gold); }
+  .toast { position: fixed; top: 60px; left: 50%; transform: translateX(-50%); background: rgba(0,0,0,.85); border: 1px solid var(--gold);
+    color: var(--gold); padding: 6px 14px; border-radius: 4px; font-size: 13px; display: none; z-index: 50; }
+  .modal-bg { position: absolute; inset: 0; background: rgba(0,0,0,.45); display: grid; place-items: center; z-index: 5; border-radius: 6px; }
+  .modal { width: 86%; max-height: 88%; overflow: auto; padding: 0 0 10px; }
+  .modal .body { padding: 10px 12px; }
+  .modal input[type=text] { background: #000; border: 1px solid #6b5a3e; color: #fff; padding: 4px 6px; width: 100%; font-size: 14px; }
+  .err { color: var(--error); font-size: 12px; min-height: 16px; }
+  .maclist { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 4px; padding: 6px; }
+  .mac { display: flex; align-items: center; gap: 6px; padding: 3px; border: 1px solid transparent; border-radius: 3px; cursor: pointer; font-size: 13px; }
+  .mac:hover { border-color: #6b5a3e; }
+  .mac.on { border-color: var(--gold); }
+  .icon { width: 26px; height: 26px; border: 1px solid #555; border-radius: 2px; background: linear-gradient(135deg, #3a3a3a, #1a1a1a); display: grid; place-items: center; color: var(--gold); font-weight: 700; font-size: 15px; flex: none; }
+  .bar { position: fixed; bottom: 14px; left: 50%; transform: translateX(-50%); display: flex; align-items: center; gap: 10px;
+    background: #fff; color: #111; padding: 6px 12px; border-radius: 999px; box-shadow: 0 4px 18px rgba(0,0,0,.5); font: 13px system-ui, sans-serif; z-index: 100; }
+  .bar button { border: none; background: #111; color: #fff; border-radius: 999px; width: 28px; height: 28px; cursor: pointer; font-size: 14px; }
+  .bar select { font: inherit; }
+  .bar label { display: flex; gap: 4px; align-items: center; }
+  .proto-note { font-size: 11px; color: #777; padding: 2px 8px; }
+  /* Variant C rows */
+  .row { border-bottom: 1px solid #241d14; padding: 6px 8px; }
+  .row .src { display: flex; gap: 6px; }
+  .row .expl { margin: 3px 0 0 2.2em; }
+</style>
+</head>
+<body>
+<div class="scene-hint">Game screen, 1920×1080, scaled to fit. The window is drawn at in-game size (UI scale 1).</div>
+<div class="actionbar"></div>
+<div id="stage"></div>
+<div class="toast" id="toast"></div>
+
+<div class="bar" id="bar">
+  <button id="prev" title="Previous variant (←)">◀</button>
+  <strong id="vlabel"></strong>
+  <button id="next" title="Next variant (→)">▶</button>
+  <span style="opacity:.4">|</span>
+  <label>Sample <select id="sample"></select></label>
+  <label><input type="checkbox" id="combat"> In combat</label>
+</div>
+
+<script>
+const SAMPLES = [{"count":67,"diagnostics":[],"lines":[{"clauses":[],"e":12,"id":"1","notes":[],"s":1,"summary":{"id":"1","segments":[{"kind":"text","text":"Shows the tooltip of the first spell this macro casts."}],"text":"Shows the tooltip of the first spell this macro casts."}},{"clauses":[{"id":"2.1.g1","segments":[{"kind":"text","text":"Casts "},{"kind":"action","node":"2.1.a","text":"Flash Heal"},{"kind":"text","text":" on "},{"kind":"unit","node":"2.1.g1.t1","text":"your mouseover target"},{"kind":"text","text":" if "},{"kind":"unit","node":"2.1.g1.t1","text":"it"},{"kind":"condition","node":"2.1.g1.c1","text":" is friendly"},{"kind":"text","text":" and "},{"kind":"unit","node":"2.1.g1.t1","text":"it"},{"kind":"condition","node":"2.1.g1.c2","text":" isn't dead"},{"kind":"text","text":"."}],"text":"Casts Flash Heal on your mouseover target if it is friendly and it isn't dead."},{"id":"2.1.g2","segments":[{"kind":"text","text":"Otherwise, casts "},{"kind":"action","node":"2.1.a","text":"Flash Heal"},{"kind":"text","text":" if "},{"kind":"unit","text":"your target"},{"kind":"condition","node":"2.1.g2.c1","text":" is friendly"},{"kind":"text","text":"."}],"text":"Otherwise, casts Flash Heal if your target is friendly."},{"id":"2.2","segments":[{"kind":"text","text":"Otherwise, casts "},{"kind":"action","node":"2.2.a","text":"Smite"},{"kind":"text","text":"."}],"text":"Otherwise, casts Smite."}],"e":67,"id":"2","notes":[],"s":14}],"name":"Heal or Smite (mouseover)","spans":{"1":{"e":12,"s":1},"1.cmd":{"e":12,"s":1},"2":{"e":67,"s":14},"2.1":{"e":60,"s":20},"2.1.a":{"e":60,"s":51},"2.1.g1":{"e":43,"s":20},"2.1.g1.c1":{"e":35,"s":32},"2.1.g1.c2":{"e":42,"s":37},"2.1.g1.t1":{"e":30,"s":21},"2.1.g2":{"e":49,"s":44},"2.1.g2.c1":{"e":48,"s":45},"2.2":{"e":67,"s":63},"2.2.a":{"e":67,"s":63},"2.cmd":{"e":67,"s":14}},"text":"#showtooltip\n/cast [@mouseover,help,nodead][help] Flash Heal; Smite"},{"count":61,"diagnostics":[{"code":"unitWithoutAt","e":35,"fix":{"e":26,"replacement":"@","s":27},"message":"mouseover without @ isn't a condition, so it's always true. Did you mean @mouseover?","s":27,"severity":"warning"}],"lines":[{"clauses":[],"e":18,"id":"1","notes":[],"s":1,"summary":{"id":"1","segments":[{"kind":"text","text":"Shows the tooltip of "},{"kind":"action","node":"1.1.a","text":"Havoc"},{"kind":"text","text":"."}],"text":"Shows the tooltip of Havoc."}},{"clauses":[{"id":"2.1.g1","segments":[{"kind":"text","text":"Casts "},{"kind":"action","node":"2.1.a","text":"Havoc"},{"kind":"text","text":" if "},{"kind":"code","node":"2.1.g1.c1","text":"mouseover"},{"kind":"condition","text":" (not a real condition, so always true)"},{"kind":"text","text":" and "},{"kind":"unit","text":"your target"},{"kind":"condition","node":"2.1.g1.c2","text":" can be attacked"},{"kind":"text","text":"."}],"text":"Casts Havoc if mouseover (not a real condition, so always true) and your target can be attacked."},{"id":"2.2.g1","segments":[{"kind":"text","text":"Otherwise, casts "},{"kind":"action","node":"2.2.a","text":"Havoc"},{"kind":"text","text":" if "},{"kind":"unit","text":"your target"},{"kind":"condition","node":"2.2.g1.c1","text":" can be attacked"},{"kind":"text","text":"."}],"text":"Otherwise, casts Havoc if your target can be attacked."}],"e":61,"id":"2","notes":[{"id":"2","segments":[{"kind":"code","text":"mouseover"},{"kind":"text","text":" without @ isn't a condition, so it's always true. Did you mean @"},{"kind":"code","text":"mouseover"},{"kind":"text","text":"?"}],"text":"mouseover without @ isn't a condition, so it's always true. Did you mean @mouseover?"}],"s":20}],"name":"Havoc: missing @","spans":{"1":{"e":18,"s":1},"1.1":{"e":18,"s":14},"1.1.a":{"e":18,"s":14},"1.cmd":{"e":18,"s":1},"2":{"e":61,"s":20},"2.1":{"e":47,"s":26},"2.1.a":{"e":47,"s":43},"2.1.g1":{"e":41,"s":26},"2.1.g1.c1":{"e":35,"s":27},"2.1.g1.c2":{"e":40,"s":37},"2.2":{"e":61,"s":50},"2.2.a":{"e":61,"s":57},"2.2.g1":{"e":55,"s":50},"2.2.g1.c1":{"e":54,"s":51},"2.cmd":{"e":61,"s":20}},"text":"#showtooltip Havoc\n/cast [mouseover,harm] Havoc; [harm] Havoc"},{"count":162,"diagnostics":[],"lines":[{"clauses":[],"e":12,"id":"1","notes":[],"s":1,"summary":{"id":"1","segments":[{"kind":"text","text":"Shows the tooltip of the first spell this macro casts."}],"text":"Shows the tooltip of the first spell this macro casts."}},{"clauses":[{"id":"2.1.g1","segments":[{"kind":"text","text":"Casts the next spell in the sequence on "},{"kind":"unit","node":"2.1.g1.t1","text":"your mouseover target"},{"kind":"text","text":": "},{"kind":"action","node":"2.1.seq.1","text":"Rejuvenation"},{"kind":"text","text":", then "},{"kind":"action","node":"2.1.seq.2","text":"Rejuvenation"},{"kind":"text","text":", then "},{"kind":"action","node":"2.1.seq.3","text":"Lifebloom"},{"kind":"text","text":" if "},{"kind":"unit","node":"2.1.g1.t1","text":"it"},{"kind":"condition","node":"2.1.g1.c1","text":" is friendly"},{"kind":"text","text":" and "},{"kind":"unit","node":"2.1.g1.t1","text":"it"},{"kind":"condition","node":"2.1.g1.c2","text":" isn't dead"},{"kind":"text","text":". Starts over when you change target."}],"text":"Casts the next spell in the sequence on your mouseover target: Rejuvenation, then Rejuvenation, then Lifebloom if it is friendly and it isn't dead. Starts over when you change target."},{"id":"2.1.g2","segments":[{"kind":"text","text":"Otherwise, casts the next spell in the sequence: "},{"kind":"action","node":"2.1.seq.1","text":"Rejuvenation"},{"kind":"text","text":", then "},{"kind":"action","node":"2.1.seq.2","text":"Rejuvenation"},{"kind":"text","text":", then "},{"kind":"action","node":"2.1.seq.3","text":"Lifebloom"},{"kind":"text","text":" if "},{"kind":"unit","text":"your target"},{"kind":"condition","node":"2.1.g2.c1","text":" is friendly"},{"kind":"text","text":" and "},{"kind":"unit","text":"your target"},{"kind":"condition","node":"2.1.g2.c2","text":" isn't dead"},{"kind":"text","text":". Starts over when you change target."}],"text":"Otherwise, casts the next spell in the sequence: Rejuvenation, then Rejuvenation, then Lifebloom if your target is friendly and your target isn't dead. Starts over when you change target."},{"id":"2.1.g3","segments":[{"kind":"text","text":"Otherwise, casts the next spell in the sequence: "},{"kind":"action","node":"2.1.seq.1","text":"Rejuvenation"},{"kind":"text","text":", then "},{"kind":"action","node":"2.1.seq.2","text":"Rejuvenation"},{"kind":"text","text":", then "},{"kind":"action","node":"2.1.seq.3","text":"Lifebloom"},{"kind":"text","text":" if "},{"kind":"unit","text":"your target"},{"kind":"condition","node":"2.1.g3.c1","text":" is dead"},{"kind":"text","text":". Starts over when you change target."}],"text":"Otherwise, casts the next spell in the sequence: Rejuvenation, then Rejuvenation, then Lifebloom if your target is dead. Starts over when you change target."},{"id":"2.1.g4","segments":[{"kind":"text","text":"Otherwise, casts the next spell in the sequence: "},{"kind":"action","node":"2.1.seq.1","text":"Rejuvenation"},{"kind":"text","text":", then "},{"kind":"action","node":"2.1.seq.2","text":"Rejuvenation"},{"kind":"text","text":", then "},{"kind":"action","node":"2.1.seq.3","text":"Lifebloom"},{"kind":"text","text":" if "},{"kind":"unit","text":"your target"},{"kind":"condition","node":"2.1.g4.c1","text":" doesn't exist"},{"kind":"text","text":". Starts over when you change target."}],"text":"Otherwise, casts the next spell in the sequence: Rejuvenation, then Rejuvenation, then Lifebloom if your target doesn't exist. Starts over when you change target."},{"id":"2.2","segments":[{"kind":"text","text":"Otherwise, casts the next spell in the sequence: "},{"kind":"action","node":"2.2.seq.1","text":"Moonfire"},{"kind":"text","text":", then "},{"kind":"action","node":"2.2.seq.2","text":"Sunfire"},{"kind":"text","text":". Starts over when you change target."}],"text":"Otherwise, casts the next spell in the sequence: Moonfire, then Sunfire. Starts over when you change target."}],"e":162,"id":"2","notes":[],"s":14}],"name":"Druid: castsequence per clause","spans":{"1":{"e":12,"s":1},"1.cmd":{"e":12,"s":1},"2":{"e":162,"s":14},"2.1":{"e":130,"s":28},"2.1.g1":{"e":51,"s":28},"2.1.g1.c1":{"e":43,"s":40},"2.1.g1.c2":{"e":50,"s":45},"2.1.g1.t1":{"e":38,"s":29},"2.1.g2":{"e":64,"s":52},"2.1.g2.c1":{"e":56,"s":53},"2.1.g2.c2":{"e":63,"s":58},"2.1.g3":{"e":70,"s":65},"2.1.g3.c1":{"e":69,"s":66},"2.1.g4":{"e":80,"s":71},"2.1.g4.c1":{"e":79,"s":72},"2.1.seq":{"e":130,"s":81},"2.1.seq.1":{"e":105,"s":94},"2.1.seq.2":{"e":119,"s":108},"2.1.seq.3":{"e":130,"s":122},"2.2":{"e":162,"s":133},"2.2.seq":{"e":162,"s":133},"2.2.seq.1":{"e":153,"s":146},"2.2.seq.2":{"e":162,"s":156},"2.cmd":{"e":162,"s":14}},"text":"#showtooltip\n/castsequence [@mouseover,help,nodead][help,nodead][dead][noexists]reset=target Rejuvenation, Rejuvenation, Lifebloom; reset=target Moonfire, Sunfire"},{"count":205,"diagnostics":[],"lines":[{"clauses":[{"id":"1.1.g1","segments":[{"kind":"text","text":"Shows the tooltip of "},{"kind":"action","node":"1.1.a","text":"Schleichen"},{"kind":"text","text":" if "},{"kind":"condition","node":"1.1.g1.c1","text":"you're holding Alt"},{"kind":"text","text":"."}],"text":"Shows the tooltip of Schleichen if you're holding Alt."},{"id":"1.2.g1","segments":[{"kind":"text","text":"Otherwise, shows the tooltip of "},{"kind":"action","node":"1.2.a","text":"Demoralisierendes Gebrüll"},{"kind":"text","text":" if "},{"kind":"condition","node":"1.2.g1.c1","text":"you're in form 1"},{"kind":"text","text":"."}],"text":"Otherwise, shows the tooltip of Demoralisierendes Gebrüll if you're in form 1."},{"id":"1.3","segments":[{"kind":"text","text":"Otherwise, shows the tooltip of "},{"kind":"action","node":"1.3.a","text":"Schleichen"},{"kind":"text","text":"."}],"text":"Otherwise, shows the tooltip of Schleichen."}],"e":82,"id":"1","notes":[],"s":1},{"clauses":[{"id":"2.1.g1","segments":[{"kind":"text","text":"Leaves your current form if "},{"kind":"condition","node":"2.1.g1.c1","text":"you're holding Alt"},{"kind":"text","text":"."}],"text":"Leaves your current form if you're holding Alt."},{"id":"2.1.g2","segments":[{"kind":"text","text":"Otherwise, leaves your current form if "},{"kind":"condition","node":"2.1.g2.c1","text":"you aren't in form 3"},{"kind":"text","text":"."}],"text":"Otherwise, leaves your current form if you aren't in form 3."}],"e":115,"id":"2","notes":[],"s":84},{"clauses":[{"id":"3.1.g1","segments":[{"kind":"text","text":"Casts "},{"kind":"action","node":"3.1.a","text":"Katzengestalt"},{"kind":"text","text":" if "},{"kind":"condition","node":"3.1.g1.c1","text":"you aren't in any form or stance"},{"kind":"text","text":"."}],"text":"Casts Katzengestalt if you aren't in any form or stance."}],"e":144,"id":"3","notes":[],"s":117},{"clauses":[{"id":"4.1.g1","segments":[{"kind":"text","text":"Casts "},{"kind":"action","node":"4.1.a","text":"Demoralisierendes Gebrüll"},{"kind":"text","text":" if "},{"kind":"condition","node":"4.1.g1.c1","text":"you're in form 1"},{"kind":"text","text":"."}],"text":"Casts Demoralisierendes Gebrüll if you're in form 1."},{"id":"4.2.g1","segments":[{"kind":"text","text":"Otherwise, casts "},{"kind":"action","node":"4.2.a","text":"Schleichen"},{"kind":"text","text":" if "},{"kind":"condition","node":"4.2.g1.c1","text":"you're in form 3"},{"kind":"text","text":"."}],"text":"Otherwise, casts Schleichen if you're in form 3."}],"e":207,"id":"4","notes":[],"s":146}],"name":"Feral (German, 4 lines)","spans":{"1":{"e":82,"s":1},"1.1":{"e":33,"s":14},"1.1.a":{"e":33,"s":24},"1.1.g1":{"e":22,"s":14},"1.1.g1.c1":{"e":21,"s":15},"1.2":{"e":70,"s":36},"1.2.a":{"e":70,"s":45},"1.2.g1":{"e":43,"s":36},"1.2.g1.c1":{"e":42,"s":37},"1.3":{"e":82,"s":73},"1.3.a":{"e":82,"s":73},"1.cmd":{"e":82,"s":1},"2":{"e":115,"s":84},"2.1":{"e":114,"s":96},"2.1.a":{"e":114,"s":115},"2.1.g1":{"e":104,"s":96},"2.1.g1.c1":{"e":103,"s":97},"2.1.g2":{"e":114,"s":105},"2.1.g2.c1":{"e":113,"s":106},"2.cmd":{"e":115,"s":84},"3":{"e":144,"s":117},"3.1":{"e":144,"s":123},"3.1.a":{"e":144,"s":132},"3.1.g1":{"e":130,"s":123},"3.1.g1.c1":{"e":129,"s":124},"3.cmd":{"e":144,"s":117},"4":{"e":207,"s":146},"4.1":{"e":186,"s":152},"4.1.a":{"e":186,"s":161},"4.1.g1":{"e":159,"s":152},"4.1.g1.c1":{"e":158,"s":153},"4.2":{"e":207,"s":189},"4.2.a":{"e":207,"s":198},"4.2.g1":{"e":196,"s":189},"4.2.g1.c1":{"e":195,"s":190},"4.cmd":{"e":207,"s":146}},"text":"#showtooltip [mod:alt] Schleichen; [form:1] Demoralisierendes Gebrüll; Schleichen\n/cancelform [mod:alt][noform:3] \n/cast [noform] Katzengestalt\n/cast [form:1] Demoralisierendes Gebrüll; [form:3] Schleichen"},{"count":65,"diagnostics":[{"code":"unclosedGroup","e":20,"message":"This [ has no ], so the whole line does nothing.","s":20,"severity":"error"}],"lines":[{"clauses":[],"e":12,"id":"1","notes":[],"s":1,"summary":{"id":"1","segments":[{"kind":"text","text":"Shows the tooltip of the first spell this macro casts."}],"text":"Shows the tooltip of the first spell this macro casts."}},{"clauses":[],"e":52,"id":"2","notes":[],"s":14,"summary":{"id":"2","segments":[{"kind":"text","text":"This line does nothing: a "},{"kind":"code","text":"["},{"kind":"text","text":" is missing its "},{"kind":"code","text":"]"},{"kind":"text","text":"."}],"text":"This line does nothing: a [ is missing its ]."}},{"clauses":[],"e":65,"id":"3","notes":[],"s":54}],"name":"Unclosed bracket","spans":{"1":{"e":12,"s":1},"1.cmd":{"e":12,"s":1},"2":{"e":52,"s":14},"2.1":{"e":52,"s":20},"2.1.a":{"e":52,"s":53},"2.1.g1":{"e":52,"s":20},"2.1.g1.c1":{"e":31,"s":28},"2.1.g1.c2":{"e":42,"s":33},"2.1.g1.c3":{"e":52,"s":44},"2.1.g1.t1":{"e":26,"s":21},"2.cmd":{"e":52,"s":14},"3":{"e":65,"s":54},"3.cmd":{"e":65,"s":54}},"text":"#showtooltip\n/cast [@focus,harm Polymorph; Frostbolt\n/startattack"},{"count":308,"diagnostics":[{"code":"unreachableClause","e":167,"fix":{"e":167,"replacement":"","s":102},"message":"This never happens: the part before it always matches first.","s":104,"severity":"warning"},{"code":"overLimit","e":308,"message":"This macro has 308 characters. The game keeps only 255, so it can't be saved. Shorten can help.","s":256,"severity":"error"}],"lines":[{"clauses":[],"e":12,"id":"1","notes":[],"s":1,"summary":{"id":"1","segments":[{"kind":"text","text":"Shows the tooltip of the first spell this macro casts."}],"text":"Shows the tooltip of the first spell this macro casts."}},{"clauses":[{"id":"2.1.g1","segments":[{"kind":"text","text":"Casts "},{"kind":"action","node":"2.1.a","text":"Flash Heal"},{"kind":"text","text":" on "},{"kind":"unit","node":"2.1.g1.t1","text":"your mouseover target"},{"kind":"text","text":" if "},{"kind":"unit","node":"2.1.g1.t1","text":"it"},{"kind":"condition","node":"2.1.g1.c1","text":" is friendly"},{"kind":"text","text":" and "},{"kind":"unit","node":"2.1.g1.t1","text":"it"},{"kind":"condition","node":"2.1.g1.c2","text":" isn't dead"},{"kind":"text","text":"."}],"text":"Casts Flash Heal on your mouseover target if it is friendly and it isn't dead."},{"id":"2.1.g2","segments":[{"kind":"text","text":"Otherwise, casts "},{"kind":"action","node":"2.1.a","text":"Flash Heal"},{"kind":"text","text":" on "},{"kind":"unit","node":"2.1.g2.t1","text":"your target"},{"kind":"text","text":" if "},{"kind":"unit","node":"2.1.g2.t1","text":"it"},{"kind":"condition","node":"2.1.g2.c1","text":" is friendly"},{"kind":"text","text":" and "},{"kind":"unit","node":"2.1.g2.t1","text":"it"},{"kind":"condition","node":"2.1.g2.c2","text":" isn't dead"},{"kind":"text","text":"."}],"text":"Otherwise, casts Flash Heal on your target if it is friendly and it isn't dead."},{"id":"2.1.g3","segments":[{"kind":"text","text":"Otherwise, casts "},{"kind":"action","node":"2.1.a","text":"Flash Heal"},{"kind":"text","text":" on "},{"kind":"unit","node":"2.1.g3.t1","text":"yourself"},{"kind":"text","text":"."}],"text":"Otherwise, casts Flash Heal on yourself."},{"id":"2.2","segments":[{"kind":"text","text":"Never happens: the part before it always matches first."}],"text":"Never happens: the part before it always matches first."}],"e":167,"id":"2","notes":[],"s":14},{"clauses":[{"id":"3.1.g1","segments":[{"kind":"text","text":"Casts "},{"kind":"action","node":"3.1.a","text":"Shadow Word: Pain"},{"kind":"text","text":" on "},{"kind":"unit","node":"3.1.g1.t1","text":"your focus"},{"kind":"text","text":" if "},{"kind":"condition","node":"3.1.g1.c1","text":"you're holding Shift"},{"kind":"text","text":", "},{"kind":"unit","node":"3.1.g1.t1","text":"it"},{"kind":"condition","node":"3.1.g1.c2","text":" can be attacked"},{"kind":"text","text":", and "},{"kind":"unit","node":"3.1.g1.t1","text":"it"},{"kind":"condition","node":"3.1.g1.c3","text":" isn't dead"},{"kind":"text","text":"."}],"text":"Casts Shadow Word: Pain on your focus if you're holding Shift, it can be attacked, and it isn't dead."},{"id":"3.1.g2","segments":[{"kind":"text","text":"Otherwise, casts "},{"kind":"action","node":"3.1.a","text":"Shadow Word: Pain"},{"kind":"text","text":" if "},{"kind":"condition","node":"3.1.g2.c1","text":"you're holding Shift"},{"kind":"text","text":"."}],"text":"Otherwise, casts Shadow Word: Pain if you're holding Shift."}],"e":258,"id":"3","notes":[{"id":"3","segments":[{"kind":"text","text":"This macro has "},{"kind":"number","text":"308"},{"kind":"text","text":" characters. The game keeps only "},{"kind":"number","text":"255"},{"kind":"text","text":", so it can't be saved. Shorten can help."}],"text":"This macro has 308 characters. The game keeps only 255, so it can't be saved. Shorten can help."}],"s":169},{"clauses":[{"id":"4.1.g1","segments":[{"kind":"text","text":"Uses your "},{"kind":"action","node":"4.1.a","text":"top trinket"},{"kind":"text","text":" (slot "},{"kind":"number","text":"13"},{"kind":"text","text":") if "},{"kind":"condition","node":"4.1.g1.c1","text":"you're in combat"},{"kind":"text","text":"."}],"text":"Uses your top trinket (slot 13) if you're in combat."},{"id":"4.2.g1","segments":[{"kind":"text","text":"Otherwise, uses your "},{"kind":"action","node":"4.2.a","text":"bottom trinket"},{"kind":"text","text":" (slot "},{"kind":"number","text":"14"},{"kind":"text","text":") if "},{"kind":"condition","node":"4.2.g1.c1","text":"you're out of combat"},{"kind":"text","text":"."}],"text":"Otherwise, uses your bottom trinket (slot 14) if you're out of combat."}],"e":295,"id":"4","notes":[],"s":260},{"clauses":[],"e":308,"id":"5","notes":[],"s":297}],"name":"Over 255 characters","shortened":{"count":241,"text":"#showtooltip\n/cast [@mouseover,help,nodead][@target,help,nodead][@player]Flash Heal;[@mouseover,harm,nodead][@target,harm,nodead]Smite\n/cast [mod:shift,@focus,harm,nodead][mod:shift]Shadow Word: Pain\n/use [combat]13;[nocombat]14\n/stopcasting"},"spans":{"1":{"e":12,"s":1},"1.cmd":{"e":12,"s":1},"2":{"e":167,"s":14},"2.1":{"e":100,"s":20},"2.1.a":{"e":100,"s":91},"2.1.g1":{"e":49,"s":20},"2.1.g1.c1":{"e":38,"s":35},"2.1.g1.c2":{"e":47,"s":42},"2.1.g1.t1":{"e":31,"s":22},"2.1.g2":{"e":77,"s":51},"2.1.g2.c1":{"e":66,"s":63},"2.1.g2.c2":{"e":75,"s":70},"2.1.g2.t1":{"e":59,"s":53},"2.1.g3":{"e":89,"s":79},"2.1.g3.t1":{"e":87,"s":81},"2.2":{"e":167,"s":104},"2.2.a":{"e":167,"s":163},"2.2.g1":{"e":133,"s":104},"2.2.g1.c1":{"e":122,"s":119},"2.2.g1.c2":{"e":131,"s":126},"2.2.g1.t1":{"e":115,"s":106},"2.2.g2":{"e":161,"s":135},"2.2.g2.c1":{"e":150,"s":147},"2.2.g2.c2":{"e":159,"s":154},"2.2.g2.t1":{"e":143,"s":137},"2.cmd":{"e":167,"s":14},"3":{"e":258,"s":169},"3.1":{"e":258,"s":175},"3.1.a":{"e":258,"s":242},"3.1.g1":{"e":219,"s":175},"3.1.g1.c1":{"e":192,"s":177},"3.1.g1.c2":{"e":208,"s":205},"3.1.g1.c3":{"e":217,"s":212},"3.1.g1.t1":{"e":201,"s":196},"3.1.g2":{"e":240,"s":221},"3.1.g2.c1":{"e":238,"s":223},"3.cmd":{"e":258,"s":169},"4":{"e":295,"s":260},"4.1":{"e":277,"s":265},"4.1.a":{"e":277,"s":276},"4.1.g1":{"e":274,"s":265},"4.1.g1.c1":{"e":272,"s":267},"4.2":{"e":295,"s":281},"4.2.a":{"e":295,"s":294},"4.2.g1":{"e":292,"s":281},"4.2.g1.c1":{"e":290,"s":283},"4.cmd":{"e":295,"s":260},"5":{"e":308,"s":297},"5.cmd":{"e":308,"s":297}},"text":"#showtooltip\n/cast [ @mouseover , help , nodead ] [ @target , help , nodead ] [ @player ] Flash Heal ; [ @mouseover , harm , nodead ] [ @target , harm , nodead ] Smite\n/cast [ modifier : shift , @focus , harm , nodead ] [ modifier : shift ] Shadow Word: Pain\n/use [ combat ] 13 ; [ nocombat ] 14\n/stopcasting"}];
+const VARIANTS = { A: "Editor + side explanation", B: "Macro-window style, tabs", C: "Read-along, line by line", D: "A with B's macro tabs on top (your pick)" };
+const KEYS = Object.keys(VARIANTS);
+const FAKE_MACROS = {
+  account: ["HEAL_MO", "HAVOC", "DRUID_SEQ", "FERAL", "POLY_FOCUS", "LONG_HEAL"],
+  character: ["MOUNT", "TRINKETS"],
+};
+
+// ---------------------------------------------------------------- state
+const params = new URLSearchParams(location.search);
+const state = {
+  variant: KEYS.includes(params.get("variant")) ? params.get("variant") : "A",
+  sample: 0, text: "", fixed: new Set(), shortened: false, open: null, highlight: null,
+  tab: "explain", modal: null, editing: false, pos: null,
+};
+
+function loadSample(i, macroName) {
+  state.sample = i; const s = SAMPLES[i];
+  state.text = s.text; state.fixed = new Set(); state.shortened = false; state.highlight = null;
+  state.open = macroName || null; state.modal = null; render();
+}
+
+// ---------------------------------------------------------------- byte offsets → JS string indexes
+function byteMap(text) {
+  const starts = []; let b = 1;               // starts[jsIndex] = 1-based byte offset of that UTF-16 unit
+  for (const ch of text) {
+    const cp = ch.codePointAt(0);
+    const len = cp < 0x80 ? 1 : cp < 0x800 ? 2 : cp < 0x10000 ? 3 : 4;
+    for (let u = 0; u < ch.length; u++) starts.push(b);
+    b += len;
+  }
+  starts.push(b);
+  return starts;
+}
+function spanToIdx(text, s, e) {               // inclusive 1-based bytes → [from, to) JS indexes
+  const starts = byteMap(text);
+  let from = starts.findIndex(x => x >= s); let to = starts.findIndex(x => x > e);
+  if (from < 0) from = text.length; if (to < 0) to = text.length;
+  return [from, to];
+}
+function utf8len(t) { return [...t].length; }
+
+// ---------------------------------------------------------------- pieces
+const esc = t => t.replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+function sample() { return SAMPLES[state.sample]; }
+function currentDiagnostics() {
+  const s = sample();
+  if (state.shortened) return s.diagnostics.filter(d => d.code !== "overLimit");
+  return s.diagnostics.filter((d, i) => !state.fixed.has(i));
+}
+function count() { return utf8len(state.text); }
+
+function codeHTML(withLines) {
+  const t = state.text; let a = -1, b = -1;
+  if (state.highlight && !state.shortened && state.fixed.size === 0) [a, b] = spanToIdx(t, state.highlight.s, state.highlight.e);
+  let out = "";
+  if (a >= 0 && b > a) out = esc(t.slice(0, a)) + "<mark>" + esc(t.slice(a, b)) + "</mark>" + esc(t.slice(b));
+  else out = esc(t);
+  if (!withLines) return out;
+  return out.split("\n").map((l, i) => `<span class="ln">${i + 1}</span>${l}`).join("\n");
+}
+function segHTML(sent) {
+  return sent.segments.map(g => `<span class="seg seg-${g.kind}"${g.node ? ` data-node="${g.node}"` : ""}>${esc(g.text)}</span>`).join("");
+}
+function lineExplainHTML(line, opts = {}) {
+  let h = "";
+  if (line.summary) h += `<div class="sentence summary">${segHTML(line.summary)}</div>`;
+  for (const c of line.clauses) h += `<div class="sentence">${segHTML(c)}</div>`;
+  if (opts.notes !== false) for (const n of line.notes) h += `<div class="sentence note">⚠ ${segHTML(n)}</div>`;
+  return h || `<div class="muted">(empty line)</div>`;
+}
+function explainHTML(opts = {}) {
+  if (state.shortened || state.fixed.size) return `<div class="muted">Prototype: the explanation below is for the text before your fix. The real window re-explains on every keystroke.</div>` + explainLines(opts);
+  return explainLines(opts);
+}
+function explainLines(opts) {
+  return sample().lines.map(l => `<div class="linehead">Line ${l.id}</div>${lineExplainHTML(l, opts)}`).join("");
+}
+function diagsHTML() {
+  const ds = currentDiagnostics(); const all = sample().diagnostics;
+  if (!ds.length) return `<div class="muted" style="padding:6px">No problems found.</div>`;
+  return ds.map(d => {
+    const i = all.indexOf(d);
+    const fix = d.fix ? `<button class="btn small" data-fix="${i}">Fix</button>` : "";
+    const shorten = d.code === "overLimit" ? `<button class="btn small" data-shorten>Shorten…</button>` : "";
+    return `<div class="diag" data-s="${d.s}" data-e="${d.e}"><span class="sev ${d.severity}"></span><span class="msg">${esc(d.message)}</span>${fix}${shorten}</div>`;
+  }).join("");
+}
+function counterHTML() {
+  const n = count(); const over = n > 255;
+  return `<span class="counter ${over ? "over" : ""}">${n} / 255${over ? " · too long to save" : ""}</span>`;
+}
+function saveButtons() {
+  const over = count() > 255;
+  return `<button class="btn" data-act="open">Open…</button>
+    <button class="btn" data-act="save" ${over || !state.open ? "disabled" : ""} title="${state.open ? "Overwrite " + state.open : "Open a macro first, or use Save as new"}">Save</button>
+    <button class="btn" data-act="saveas" ${over ? "disabled" : ""}>Save as new…</button>`;
+}
+function title() { return `Blueprint Macro${state.open ? " — " + state.open : ""}`; }
+
+// ---------------------------------------------------------------- modals (shared by all variants)
+function modalHTML() {
+  if (!state.modal) return "";
+  if (state.modal === "open") {
+    const tab = state.openTab || "account";
+    const list = FAKE_MACROS[tab].map((n, i) => `<div class="mac ${state.open === n ? "on" : ""}" data-load="${tab === "account" ? Math.min(i, SAMPLES.length - 1) : 0}" data-name="${n}"><span class="icon">?</span>${n}</div>`).join("");
+    return `<div class="modal-bg"><div class="frame modal" style="position:relative">
+      <div class="titlebar"><h1>Open a macro</h1><span class="close" data-act="closemodal">✕</span></div>
+      <div class="body"><div class="tabs"><span class="tab ${tab === "account" ? "on" : ""}" data-otab="account">General (${FAKE_MACROS.account.length}/120)</span><span class="tab ${tab === "character" ? "on" : ""}" data-otab="character">Character (${FAKE_MACROS.character.length}/30)</span></div>
+      <div class="inset maclist">${list}</div></div></div></div>`;
+  }
+  if (state.modal === "saveas") {
+    return `<div class="modal-bg"><div class="frame modal" style="position:relative;width:62%">
+      <div class="titlebar"><h1>Save as new macro</h1><span class="close" data-act="closemodal">✕</span></div>
+      <div class="body">
+        <div class="muted">Name (up to 16 letters)</div>
+        <input type="text" id="newname" maxlength="16" value="${esc(state.newName || "")}" placeholder="MY_MACRO">
+        <div style="margin:8px 0;display:flex;gap:14px">
+          <label><input type="radio" name="tab" value="account" ${state.newTab !== "character" ? "checked" : ""}> General (all characters)</label>
+          <label><input type="radio" name="tab" value="character" ${state.newTab === "character" ? "checked" : ""}> This character</label>
+        </div>
+        <div class="muted">Icon: question mark (#showtooltip picks the icon)</div>
+        <div class="err" id="saveerr">${esc(state.saveErr || "")}</div>
+        <div style="display:flex;gap:6px;justify-content:flex-end"><button class="btn" data-act="closemodal">Cancel</button><button class="btn" data-act="dosaveas">Save</button></div>
+      </div></div></div>`;
+  }
+  if (state.modal === "shorten") {
+    const s = sample().shortened;
+    return `<div class="modal-bg"><div class="frame modal" style="position:relative">
+      <div class="titlebar"><h1>Shorten: ${count()} → ${s.count} characters</h1><span class="close" data-act="closemodal">✕</span></div>
+      <div class="body">
+        <div class="muted">Before</div><div class="inset code codebox" style="max-height:120px">${esc(state.text)}</div>
+        <div class="muted" style="margin-top:6px">After (same meaning: spacing, aliases and separators only)</div><div class="inset code codebox" style="max-height:120px">${esc(s.text)}</div>
+        <div style="display:flex;gap:6px;justify-content:flex-end;margin-top:8px"><button class="btn" data-act="closemodal">Cancel</button><button class="btn" data-act="applyshort">Use shortened text</button></div>
+      </div></div></div>`;
+  }
+  return "";
+}
+
+// ---------------------------------------------------------------- variants
+function variantA() {   // wide: editor left, explanation right, problems along the bottom
+  return { w: 860, h: 540, html: `
+    <div class="titlebar"><h1>${title()}</h1><span class="close" data-act="close">✕</span></div>
+    <div style="display:flex;gap:6px;align-items:center;padding:6px 10px">${saveButtons()}<span style="flex:1"></span>${counterHTML()}</div>
+    <div style="flex:1;display:flex;gap:8px;padding:0 10px;min-height:0">
+      <div style="flex:1;display:flex;flex-direction:column;min-width:0"><div class="muted">Macro text</div>
+        <div class="inset code codebox" style="flex:1">${codeHTML(true)}</div></div>
+      <div style="flex:1.1;display:flex;flex-direction:column;min-width:0"><div class="muted">What it does</div>
+        <div class="inset codebox" style="flex:1;font-family:inherit;white-space:normal">${explainHTML({ notes: false })}</div></div>
+    </div>
+    <div style="padding:6px 10px 8px"><div class="muted">Problems (${currentDiagnostics().length})</div>
+      <div class="inset" style="max-height:110px;overflow:auto">${diagsHTML()}</div></div>
+    <div class="proto-note">Hover a coloured word to see its text. Click a problem to find it.</div>` };
+}
+function variantB() {   // narrow, like Blizzard's macro window: list on top, box, tabs, buttons at the bottom
+  const tab = state.tab;
+  const list = FAKE_MACROS.account.map((n, i) => `<div class="mac ${state.open === n ? "on" : ""}" data-load="${Math.min(i, SAMPLES.length - 1)}" data-name="${n}" style="flex-direction:column;gap:2px;font-size:11px;width:64px"><span class="icon">?</span>${n}</div>`).join("");
+  return { w: 560, h: 660, html: `
+    <div class="titlebar"><h1>${title()}</h1><span class="close" data-act="close">✕</span></div>
+    <div style="padding:6px 10px 0"><div class="tabs"><span class="tab on">General</span><span class="tab">Character</span></div>
+      <div class="inset" style="display:flex;gap:2px;overflow-x:auto;padding:4px">${list}</div></div>
+    <div style="padding:6px 10px 0;display:flex;justify-content:space-between"><span class="muted">Macro text</span>${counterHTML()}</div>
+    <div style="padding:0 10px"><div class="inset code codebox" style="height:150px">${codeHTML(true)}</div></div>
+    <div style="padding:8px 10px 0" class="tabs"><span class="tab ${tab === "explain" ? "on" : ""}" data-tab="explain">What it does</span><span class="tab ${tab === "problems" ? "on" : ""}" data-tab="problems">Problems (${currentDiagnostics().length})</span></div>
+    <div style="flex:1;padding:0 10px;min-height:0"><div class="inset codebox" style="height:100%;font-family:inherit;white-space:normal">${tab === "explain" ? explainHTML() : diagsHTML()}</div></div>
+    <div style="display:flex;gap:6px;padding:8px 10px;justify-content:flex-end">${saveButtons()}</div>` };
+}
+function variantC() {   // read-along: each line of code with its explanation and problems right under it
+  const s = sample(); const ds = currentDiagnostics();
+  let body;
+  if (state.editing || state.shortened || state.fixed.size) {
+    body = `<div class="inset code codebox" style="flex:1">${codeHTML(true)}</div><div class="muted">${state.editing ? "Editing. Press Read to see the explanation line by line." : "Prototype: text changed by a fix; press Read for the original sample's walk-through."}</div>`;
+  } else {
+    body = `<div class="inset" style="flex:1;overflow:auto">` + s.lines.map(l => {
+      const src = [...state.text].length && state.text.split(/\r?\n|\r/)[Number(l.id) - 1];
+      const lineDiags = ds.filter(d => d.s >= l.s && d.s <= Math.max(l.e, l.s));
+      const marked = state.highlight && state.highlight.s >= l.s && state.highlight.s <= l.e;
+      return `<div class="row"><div class="src code"><span class="ln">${l.id}</span><span>${marked ? lineCodeMarked(l) : esc(src || "")}</span></div>
+        <div class="expl">${lineExplainHTML(l, { notes: false })}${lineDiags.map(d => `<div class="diag" data-s="${d.s}" data-e="${d.e}"><span class="sev ${d.severity}"></span><span class="msg">${esc(d.message)}</span>${d.fix ? `<button class="btn small" data-fix="${s.diagnostics.indexOf(d)}">Fix</button>` : ""}${d.code === "overLimit" ? `<button class="btn small" data-shorten>Shorten…</button>` : ""}</div>`).join("")}</div></div>`;
+    }).join("") + `</div>`;
+  }
+  return { w: 680, h: 600, html: `
+    <div class="titlebar"><h1>${title()}</h1><span class="close" data-act="close">✕</span></div>
+    <div style="display:flex;gap:6px;align-items:center;padding:6px 10px">
+      <span class="tabs"><span class="tab ${!state.editing ? "on" : ""}" data-act="read">Read</span><span class="tab ${state.editing ? "on" : ""}" data-act="edit">Edit text</span></span>
+      <span style="flex:1"></span>${counterHTML()}</div>
+    <div style="flex:1;display:flex;flex-direction:column;padding:0 10px;min-height:0">${body}</div>
+    <div style="display:flex;gap:6px;padding:8px 10px;justify-content:flex-end">${saveButtons()}</div>` };
+}
+function variantD() {   // A's layout with B's General / Character macro tabs across the top
+  const tab = state.listTab || "account";
+  const list = FAKE_MACROS[tab].map((n, i) => `<div class="mac ${state.open === n ? "on" : ""}" data-load="${tab === "account" ? Math.min(i, SAMPLES.length - 1) : 0}" data-name="${n}" style="flex-direction:column;gap:2px;font-size:11px;width:72px"><span class="icon">?</span>${n}</div>`).join("");
+  return { w: 860, h: 640, html: `
+    <div class="titlebar"><h1>${title()}</h1><span class="close" data-act="close">✕</span></div>
+    <div style="padding:6px 10px 0"><div class="tabs"><span class="tab ${tab === "account" ? "on" : ""}" data-ltab="account">General (${FAKE_MACROS.account.length}/120)</span><span class="tab ${tab === "character" ? "on" : ""}" data-ltab="character">Character (${FAKE_MACROS.character.length}/30)</span></div>
+      <div class="inset" style="display:flex;gap:2px;overflow-x:auto;padding:4px">${list}</div></div>
+    <div style="display:flex;gap:6px;align-items:center;padding:6px 10px">
+      <button class="btn" data-act="save" ${count() > 255 || !state.open ? "disabled" : ""}>Save</button>
+      <button class="btn" data-act="saveas" ${count() > 255 ? "disabled" : ""}>Save as new…</button>
+      <span style="flex:1"></span>${counterHTML()}</div>
+    <div style="flex:1;display:flex;gap:8px;padding:0 10px;min-height:0">
+      <div style="flex:1;display:flex;flex-direction:column;min-width:0"><div class="muted">Macro text</div>
+        <div class="inset code codebox" style="flex:1">${codeHTML(true)}</div></div>
+      <div style="flex:1.1;display:flex;flex-direction:column;min-width:0"><div class="muted">What it does</div>
+        <div class="inset codebox" style="flex:1;font-family:inherit;white-space:normal">${explainHTML({ notes: false })}</div></div>
+    </div>
+    <div style="padding:6px 10px 8px"><div class="muted">Problems (${currentDiagnostics().length})</div>
+      <div class="inset" style="max-height:110px;overflow:auto">${diagsHTML()}</div></div>
+    <div class="proto-note">Click a macro in the row to open it. Hover a coloured word to see its text.</div>` };
+}
+function lineCodeMarked(l) {
+  const t = state.text; const [a, b] = spanToIdx(t, state.highlight.s, state.highlight.e); const [la, lb] = spanToIdx(t, l.s, l.e);
+  const line = t.slice(la, lb); const x = Math.max(a, la) - la, y = Math.min(b, lb) - la;
+  return esc(line.slice(0, x)) + "<mark>" + esc(line.slice(x, y)) + "</mark>" + esc(line.slice(y));
+}
+
+// ---------------------------------------------------------------- render + events
+function render() {
+  const v = { A: variantA, B: variantB, C: variantC, D: variantD }[state.variant]();
+  const vw = innerWidth, vh = innerHeight - 70, scale = Math.min(vw / 1920, vh / 1080);
+  const stage = document.getElementById("stage");
+  stage.style.cssText = `position:absolute;left:${(vw - 1920 * scale) / 2}px;top:20px;width:1920px;height:1080px;transform:scale(${scale});transform-origin:0 0;outline:1px dashed rgba(255,255,255,.12)`;
+  const pos = state.pos || { x: (1920 - v.w) / 2, y: 150 };
+  stage.innerHTML = `<div class="frame" id="win" style="left:${pos.x}px;top:${pos.y}px;width:${v.w}px;height:${v.h}px">${v.html}${modalHTML()}</div>`;
+  document.getElementById("vlabel").textContent = `${state.variant} (${VARIANTS[state.variant]})`;
+  const url = new URL(location); url.searchParams.set("variant", state.variant); history.replaceState(null, "", url);
+}
+function toast(msg) { const t = document.getElementById("toast"); t.textContent = msg; t.style.display = "block"; clearTimeout(t._h); t._h = setTimeout(() => t.style.display = "none", 2600); }
+function cycle(d) { const i = KEYS.indexOf(state.variant); state.variant = KEYS[(i + d + KEYS.length) % KEYS.length]; state.pos = null; render(); }
+
+document.getElementById("prev").onclick = () => cycle(-1);
+document.getElementById("next").onclick = () => cycle(1);
+addEventListener("keydown", e => { if (e.target.matches("input,textarea,select,[contenteditable]")) return; if (e.key === "ArrowLeft") cycle(-1); if (e.key === "ArrowRight") cycle(1); });
+addEventListener("resize", render);
+const sel = document.getElementById("sample");
+sel.innerHTML = SAMPLES.map((s, i) => `<option value="${i}">${esc(s.name)}</option>`).join("");
+sel.onchange = () => loadSample(Number(sel.value));
+
+document.addEventListener("mouseover", e => {
+  const seg = e.target.closest("[data-node]"); if (!seg) return;
+  const sp = sample().spans[seg.dataset.node]; if (sp && sp.e >= sp.s) { state.highlight = sp; renderKeepScroll(); }
+});
+document.addEventListener("click", e => {
+  const t = e.target;
+  const d = t.closest(".diag"); const fix = t.closest("[data-fix]"); const act = t.closest("[data-act]");
+  if (fix) { const i = Number(fix.dataset.fix); const f = sample().diagnostics[i].fix; state.text = applyEdit(state.text, f); state.fixed.add(i); toast("Fix applied."); return render(); }
+  if (t.closest("[data-shorten]")) { state.modal = "shorten"; return render(); }
+  if (d) { state.highlight = { s: Number(d.dataset.s), e: Number(d.dataset.e) }; return renderKeepScroll(); }
+  if (t.closest("[data-tab]")) { state.tab = t.closest("[data-tab]").dataset.tab; return render(); }
+  if (t.closest("[data-ltab]")) { state.listTab = t.closest("[data-ltab]").dataset.ltab; return render(); }
+  if (t.closest("[data-otab]")) { state.openTab = t.closest("[data-otab]").dataset.otab; return render(); }
+  const load = t.closest("[data-load]"); if (load) { loadSample(Number(load.dataset.load), load.dataset.name); sel.value = state.sample; return; }
+  if (!act) return;
+  const a = act.dataset.act;
+  if (a === "open") state.modal = "open";
+  if (a === "closemodal") { state.modal = null; state.saveErr = ""; }
+  if (a === "close") toast("The window closes (Escape too).");
+  if (a === "read") state.editing = false;
+  if (a === "edit") state.editing = true;
+  if (a === "applyshort") { state.text = sample().shortened.text; state.shortened = true; state.modal = null; toast("Shortened. Check the text, then Save."); }
+  if (a === "save") toast(document.getElementById("combat").checked ? `In combat: ${state.open} will be saved when you leave combat.` : `Saved ${state.open}.`);
+  if (a === "saveas") { state.modal = "saveas"; state.saveErr = ""; }
+  if (a === "dosaveas") {
+    const name = document.getElementById("newname").value.trim(); const tab = document.querySelector("input[name=tab]:checked").value;
+    state.newName = name; state.newTab = tab;
+    if (!name) state.saveErr = "Give the macro a name.";
+    else if (FAKE_MACROS[tab].includes(name.toUpperCase()) || FAKE_MACROS[tab].includes(name)) state.saveErr = `There's already a macro called ${name} in this tab. Pick another name.`;
+    else if (tab === "character" && FAKE_MACROS.character.length >= 30) state.saveErr = "Your character macros are full (30 of 30).";
+    else { FAKE_MACROS[tab].push(name); state.open = name; state.modal = null;
+      toast(document.getElementById("combat").checked ? `In combat: ${name} will be created when you leave combat.` : `Saved as ${name}.`); }
+  }
+  render();
+});
+function applyEdit(text, f) { const [a] = spanToIdx(text, f.s, f.s); const [, b] = f.e >= f.s ? spanToIdx(text, f.s, f.e) : [a, a]; return text.slice(0, a) + f.replacement + text.slice(b); }
+function renderKeepScroll() {
+  const boxes = [...document.querySelectorAll(".codebox, .inset")].map(b => b.scrollTop);
+  render();
+  [...document.querySelectorAll(".codebox, .inset")].forEach((b, i) => b.scrollTop = boxes[i] || 0);
+}
+// Drag the window by its title bar.
+document.addEventListener("mousedown", e => {
+  if (!e.target.closest(".titlebar") || e.target.closest(".close") || e.target.closest(".modal")) return;
+  const win = document.getElementById("win"); const scale = document.getElementById("stage").getBoundingClientRect().width / 1920;
+  const sx = e.clientX, sy = e.clientY, ox = parseFloat(win.style.left), oy = parseFloat(win.style.top);
+  const move = m => { state.pos = { x: ox + (m.clientX - sx) / scale, y: oy + (m.clientY - sy) / scale }; win.style.left = state.pos.x + "px"; win.style.top = state.pos.y + "px"; };
+  const up = () => { removeEventListener("mousemove", move); removeEventListener("mouseup", up); };
+  addEventListener("mousemove", move); addEventListener("mouseup", up);
+});
+document.querySelector(".actionbar").innerHTML = "<span></span>".repeat(12);
+loadSample(0, "HEAL_MO");
+</script>
+</body>
+</html>
