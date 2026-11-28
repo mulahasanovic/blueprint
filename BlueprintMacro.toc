@@ -30,6 +30,8 @@ UI\ExplainText.lua
 UI\MacroList.lua
 UI\MacroBar.lua
 UI\MacroStore.lua
+UI\IconList.lua
+UI\IconPicker.lua
 UI\TextNav.lua
 UI\History.lua
 UI\MainFrame.lua

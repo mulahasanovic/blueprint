@@ -48,10 +48,16 @@ local function create(kind, parent, template, fallback, name)
     return CreateFrame(kind, name, parent, fallback)
 end
 
+-- Sizes a button to its text (at least 90 wide).
+local function fit(b)
+    b:SetWidth(math.max(90, b:GetTextWidth() + 30))
+end
+
 local function button(parent, text, onClick)
     local b = CreateFrame("Button", nil, parent, "UIPanelButtonTemplate")
     b:SetText(text)
-    b:SetSize(math.max(90, b:GetTextWidth() + 30), 22)
+    b:SetHeight(22)
+    fit(b)
     b:SetScript("OnClick", onClick)
     return b
 end
@@ -153,7 +159,8 @@ end
 
 -- Puts a stored macro into the window (from the grid, after Save, or for Revert).
 function widgets.load(entry)
-    UI.open = { tab = entry.tab, name = entry.name, body = entry.body or "" }
+    UI.open = { tab = entry.tab, name = entry.name, body = entry.body or "", icon = entry.icon }
+    UI.pendingIcon = nil
     widgets.macroBar.selected = entry.name
     widgets.nameBox:SetText(entry.name)
     widgets.edit:SetText(entry.body or "")
@@ -164,6 +171,7 @@ end
 
 function widgets.newMacro()
     UI.open = nil
+    UI.pendingIcon = nil
     widgets.macroBar.selected = nil
     widgets.macroBar:refresh()
     widgets.nameBox:SetText("")
@@ -178,9 +186,11 @@ function widgets.saveMacro()
     local open = UI.open
     local tab = open and open.tab or widgets.macroBar.tab
     local result = UI.MacroStore.save({ tab = tab, original = open and open.name,
-        name = widgets.nameBox:GetText(), body = widgets.edit:GetText() })
+        name = widgets.nameBox:GetText(), body = widgets.edit:GetText(), icon = UI.pendingIcon })
     if result.status == "saved" then
-        UI.open = { tab = tab, name = result.name, body = widgets.edit:GetText() }
+        local icon = UI.pendingIcon or (open and open.icon) or UI.MacroStore.QUESTION_MARK
+        UI.open = { tab = tab, name = result.name, body = widgets.edit:GetText(), icon = icon }
+        UI.pendingIcon = nil
         widgets.macroBar.tab, widgets.macroBar.selected = tab, result.name
         widgets.macroBar:refresh()
         tell(L.UI_SAVED:format(result.name))
@@ -211,14 +221,17 @@ function widgets.deleteMacro()
     if not widgets.confirmDelete then
         widgets.confirmDelete = true
         widgets.delete:SetText(L.UI_DELETE_CONFIRM)
+        fit(widgets.delete) -- the longer text must stay inside the button (found in game)
         C_Timer.After(4, function()
             widgets.confirmDelete = false
             widgets.delete:SetText(L.UI_DELETE)
+            fit(widgets.delete)
         end)
         return
     end
     widgets.confirmDelete = false
     widgets.delete:SetText(L.UI_DELETE)
+    fit(widgets.delete)
     local result = UI.MacroStore.delete(open.tab, open.name)
     if result.status == "deleted" then
         widgets.newMacro()
@@ -230,6 +243,23 @@ function widgets.deleteMacro()
     end
 end
 
+-- The icons of the spells and items this macro uses, in order, for the picker's suggestions.
+local function macroIcons()
+    local out = {}
+    ns.Macro.Parser.walk(doc.result, function(n)
+        local found = n.type == "action" and doc.report.resolved[n]
+        if found and found.icon then
+            out[#out + 1] = found.icon
+        end
+    end)
+    return out
+end
+
+function widgets.chooseIcon()
+    local current = UI.pendingIcon or (UI.open and UI.open.icon) or UI.MacroStore.QUESTION_MARK
+    widgets.iconPicker:open(current, macroIcons())
+end
+
 -- Title, unsaved marker and which buttons are available.
 function widgets.updateActions()
     if not (widgets.nameBox and doc and doc.text) then
@@ -237,7 +267,10 @@ function widgets.updateActions()
     end
     local open = UI.open
     local name = widgets.nameBox:GetText()
-    local dirty = (open and (doc.text ~= open.body or name ~= open.name)) or (not open and doc.text ~= "")
+    local dirty = (open and (doc.text ~= open.body or name ~= open.name or UI.pendingIcon ~= nil))
+        or (not open and doc.text ~= "")
+    local icon = UI.pendingIcon or (open and open.icon) or UI.MacroStore.QUESTION_MARK
+    widgets.iconButton.tex:SetTexture(UI.IconList.texture(icon))
     local shown = (name ~= "" and name) or (open and open.name) or L.ADDON_TITLE
     local title = (name ~= "" or open) and L.UI_TITLE_OPEN:format(shown) or L.ADDON_TITLE
     setTitle((dirty and "* " or "") .. title)
@@ -454,8 +487,23 @@ local function build()
     nameBox:SetScript("OnEscapePressed", nameBox.ClearFocus)
     nameBox:SetScript("OnTextChanged", function() widgets.updateActions() end)
     widgets.nameBox = nameBox
+    -- The macro's icon: click to choose another (#38).
+    local iconButton = CreateFrame("Button", nil, frame)
+    iconButton:SetSize(26, 26)
+    iconButton:SetPoint("LEFT", nameBox, "RIGHT", 8, 0)
+    iconButton.tex = iconButton:CreateTexture(nil, "ARTWORK")
+    iconButton.tex:SetAllPoints()
+    iconButton:SetHighlightTexture("Interface\\Buttons\\ButtonHilight-Square", "ADD")
+    iconButton:SetScript("OnClick", function() widgets.chooseIcon() end)
+    iconButton:SetScript("OnEnter", function(self)
+        GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
+        GameTooltip:SetText(L.UI_ICON_BUTTON)
+        GameTooltip:Show()
+    end)
+    iconButton:SetScript("OnLeave", function() GameTooltip:Hide() end)
+    widgets.iconButton = iconButton
     local new = button(frame, L.UI_NEW, function() widgets.newMacro() end)
-    new:SetPoint("LEFT", nameBox, "RIGHT", 10, 0)
+    new:SetPoint("LEFT", iconButton, "RIGHT", 10, 0)
     local save = button(frame, L.UI_SAVE, function() widgets.saveMacro() end)
     save:SetPoint("LEFT", new, "RIGHT", 4, 0)
     local revert = button(frame, L.UI_REVERT, function() widgets.revertMacro() end)
@@ -553,6 +601,11 @@ local function build()
     -- taints Blizzard's chain: in game it raised "blocked from an action only available to the
     -- Blizzard UI".
     table.insert(UISpecialFrames, FRAME_NAME)
+
+    widgets.iconPicker = UI.IconPicker.build(frame, function(icon)
+        UI.pendingIcon = icon
+        widgets.updateActions()
+    end)
 
     panes = UI.Panes.new(PANE_IDS)
     doc = UI.Document.new(ns.Lookups)

@@ -747,3 +747,16 @@ add({
         .. "Click Run.",
     run = windowState,
 })
+
+---------------------------------------------------------------- name and icon (#38)
+
+add({
+    id = "ui.icon", ticket = "#38", kind = "guided",
+    question = "Does the icon button open the picker, with the question mark and this macro's spells first, "
+        .. "and does Save keep the chosen icon?",
+    steps = "Click New, name it BPM_ICON, text /cast <one of your spells>. Click the icon next to the name: "
+        .. "the question mark comes first, then your spell's icon, then all icons (scroll down a long way: it "
+        .. "should stay smooth). Pick one, Use icon, Save. The grid and /macro show it. Delete BPM_ICON "
+        .. "afterwards. Click Run.",
+    run = windowState,
+})
