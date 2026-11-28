@@ -86,11 +86,16 @@ none.
 - Conditions about you, not a unit (`combat`, `mod`, `stance`), simply have no `{unit}` placeholder.
 - `{args}` is filled with the argument values joined by "or" (`stance:1/2` → "you're in form 1 or 2").
   Optional `ARG_<canonical>_<value>` keys give nicer words (`ARG_mod_shift` → "Shift"); otherwise the
-  literal value is used. A bare `mod` with no argument has its own key (`COND_mod_ANY`).
+  literal value is used.
+- A conditional whose value is **optional** (`mod`, `form`, `group`, …) has four keys: `COND_<c>` and
+  `COND_NO_<c>` for the bare form (`[mod]`: "you're holding a modifier key"), and `COND_<c>_ARGS` and
+  `COND_NO_<c>_ARGS` for the form with a value (`[mod:shift]`: "you're holding {args}"). A conditional
+  whose value is required has `{args}` in its two keys; one that takes none has no `{args}`.
 - Several conditions in one group are joined with the list templates (AND).
 - An **unknown condition** appears inline: "if `mouseover` (not a real condition, so always true)".
   Negated: "(not a real condition, so `no…` is always false)".
-- A test checks that every canonical name in `Conditionals.lua` has both `COND_` keys in enUS.
+- A test checks that every canonical name in `Conditionals.lua` has its `COND_` keys in enUS, with
+  `{unit}` exactly on the conditions about a unit, and `{args}` exactly where a value is given.
 
 ## Commands
 
@@ -137,6 +142,12 @@ Each known command has a sentence template, `EXPLAIN_CMD_<cmd>`.
 
 ## Locale
 
+- Verb phrases (`EXPLAIN_CMD_cast` = "casts {value}") start lowercase, because they sit inside sentence
+  templates (`EXPLAIN_OTHERWISE_IF` = "Otherwise, {action} if {conditions}."). The Explainer capitalises the
+  first letter of every sentence.
+- `Validator.CODES` lists every diagnostic code; each has a `DIAG_<code>` message. Variants:
+  `DIAG_unknownCondition_NO`, `DIAG_badArg_none`, `DIAG_badArg_missing`, and `DIAG_DID_YOU_MEAN`, which is
+  appended when a diagnostic has a suggestion.
 - Whole-sentence templates with **named placeholders**, filled by a tiny formatter in `Macro/`:
   `L.EXPLAIN_CAST_ON_IF = "Casts {action} on {unit} if {conditions}."`. Never build sentences by
   joining fragments in English order.

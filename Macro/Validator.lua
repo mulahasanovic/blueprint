@@ -6,6 +6,20 @@ local Macro = ns.Macro
 local Validator = {}
 Macro.Validator = Validator
 
+-- Every diagnostic code the Parser and the Validator can report (docs/spec/validator.md → Catalogue).
+-- The Explainer needs a DIAG_<code> string for each.
+Validator.CODES = {
+    "overLimit",
+    "noSpaceAfterCommand", "indentedLine", "unknownCommand", "missingHash", "luaComment", "chatLine",
+    "metaCase", "unknownMeta", "duplicateShow", "showtooltipMismatch",
+    "unclosedGroup", "textBeforeGroup", "groupAfterAction", "unknownCondition", "conditionCase", "spacedNo",
+    "unitWithoutAt", "spacedTargetEq", "removedCondition", "badArg", "duplicateTarget", "duplicateCondition",
+    "contradiction", "partyUnitRange",
+    "unreachableClause", "emptyClause", "trailingSemicolon", "strayBracket", "spellUnknown", "itemNotFound",
+    "rank", "spacedRank", "badSlot",
+    "resetCase", "resetUnknownWord", "resetNumber", "emptyStep",
+}
+
 local sub, find, lower = string.sub, string.find, string.lower
 
 ---------------------------------------------------------------- data

@@ -289,3 +289,22 @@ describe("Validator: no double reports", function()
         assert.are.same({ "groupAfterAction" }, codeSet("/cast X [combat]"))
     end)
 end)
+
+describe("Validator.CODES", function()
+    it("lists every code the Parser and Validator report, once", function()
+        local listed = {}
+        for _, code in ipairs(Validator.CODES) do
+            assert.is_nil(listed[code], "listed twice: " .. code)
+            listed[code] = true
+        end
+        assert.are.equal(38, #Validator.CODES)
+        for _, entry in ipairs(dofile("tests/fixtures/index.lua")) do
+            local f = assert(io.open("tests/fixtures/macros/" .. entry.id .. ".macro", "rb"))
+            local text = f:read("*a")
+            f:close()
+            for _, d in ipairs(validate(text).diagnostics) do
+                assert.is_true(listed[d.code] == true, "not in CODES: " .. d.code)
+            end
+        end
+    end)
+end)
