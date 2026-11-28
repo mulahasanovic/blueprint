@@ -734,7 +734,8 @@ add({
 add({
     id = "ui.delete", ticket = "#33", kind = "guided",
     question = "Does Delete ask in a popup first, and then remove the macro?",
-    steps = "Open a BPM_ test macro and click Delete: a popup asks \"Delete the macro …?\". No (or Escape) "
+    steps = "Open a BPM_ test macro and click Delete: a small popup (not the whole window) asks \"Delete "
+        .. "the macro …?\". No (or Escape) "
         .. "keeps it. Delete again, Yes: it is gone from the grid and /macro. Click Run.",
     run = windowState,
 })
@@ -829,9 +830,12 @@ add({
 add({
     id = "ui.typing", ticket = "#33", kind = "guided",
     question = "Does clicking anywhere in the code area start typing, Tab move from the name to the code "
-        .. "(Shift+Tab back), and Ctrl+S save?",
+        .. "(Shift+Tab back), Ctrl+S save, and Ctrl+Backspace stay on its own line?",
     steps = "Click the empty part of the code area, below the text: the cursor appears at the end. Click the "
         .. "name, press Tab: you are in the code. Shift+Tab: back in the name. Change something and press "
-        .. "Ctrl+S: it saves. Click Run.",
+        .. "Ctrl+S: it saves. Then type \"/cast A\" on line 1 and \"/cast B\" on line 2, put the cursor at "
+        .. "the start of line 2 and press Ctrl+Backspace: only the line break goes (the lines join); Ctrl+Z "
+        .. "brings it back. At the end of \"/cast B\", Ctrl+Backspace deletes only \"B\". Ctrl+Left and "
+        .. "Ctrl+Right stop at each line's start and end. Click Run.",
     run = windowState,
 })

@@ -11,26 +11,47 @@ local MACRO = "#showtooltip\n/castsequence reset=5,target Sinister Strike, Sinis
 
 describe("UI.TextNav", function()
     -- Like any text editor, with no macro rules (user, after the in-game pass): words are separated
-    -- only by spaces, tabs and line breaks; punctuation belongs to the word around it.
-    it("jumps right to the start of the next word, across line breaks", function()
+    -- only by spaces and tabs; punctuation belongs to the word around it. A line break is a stop of
+    -- its own (user: Ctrl+Backspace deleted the word on the line above).
+    it("jumps right to the start of the next word, stopping at the end of a line", function()
         local N = loadUI().TextNav
         local stops, pos = {}, 0
         for _ = 1, 6 do
             pos = N.wordRight(MACRO, pos)
             stops[#stops + 1] = pos
         end
-        -- #showtooltip|\n /castsequence |reset=5,target |Sinister |Strike, |Sinister ...
-        assert.are.same({ 13, 27, 42, 51, 59, 68 }, stops)
+        -- #showtooltip| \n|/castsequence |reset=5,target |Sinister |Strike, ...
+        assert.are.same({ 12, 13, 27, 42, 51, 59 }, stops)
         assert.are.equal(#MACRO, N.wordRight(MACRO, #MACRO - 2))
+        assert.are.equal(5, N.wordRight("abc  \ndef", 0)) -- spaces before the break, then stop
     end)
 
-    it("jumps left to the start of the word, across line breaks", function()
+    it("jumps left to the start of the word, stopping at the start of a line", function()
         local N = loadUI().TextNav
         assert.are.equal(27, N.wordLeft(MACRO, 42))  -- back to "reset=5,target"
         assert.are.equal(27, N.wordLeft(MACRO, 35))  -- from inside it, to its start
-        assert.are.equal(13, N.wordLeft(MACRO, 27))  -- "/castsequence"
-        assert.are.equal(0, N.wordLeft(MACRO, 13))   -- over the line break, to "#showtooltip"
+        assert.are.equal(13, N.wordLeft(MACRO, 27))  -- "/castsequence", the start of line 2
+        assert.are.equal(12, N.wordLeft(MACRO, 13))  -- over the line break only
+        assert.are.equal(0, N.wordLeft(MACRO, 12))   -- "#showtooltip"
         assert.are.equal(0, N.wordLeft(MACRO, 0))
+    end)
+
+    it("deletes the word before the caret, and only the line break at the start of a line", function()
+        local N = loadUI().TextNav
+        local text = "#showtooltip\n/cast Gouge"
+        assert.are.same({ "#showtooltip\n/cast ", 19 }, { N.deleteWordLeft(text, 24) })
+        assert.are.same({ "#showtooltip\nGouge", 13 }, { N.deleteWordLeft(text, 19) })
+        assert.are.same({ "#showtooltip/cast Gouge", 12 }, { N.deleteWordLeft(text, 13) })
+        assert.are.same({ text, 0 }, { N.deleteWordLeft(text, 0) })
+    end)
+
+    it("deletes the word after the caret, and only the line break at the end of a line", function()
+        local N = loadUI().TextNav
+        local text = "#showtooltip\n/cast Gouge"
+        assert.are.same({ "\n/cast Gouge", 0 }, { N.deleteWordRight(text, 0) })
+        assert.are.same({ "#showtooltip/cast Gouge", 12 }, { N.deleteWordRight(text, 12) })
+        assert.are.same({ "#showtooltip\nGouge", 13 }, { N.deleteWordRight(text, 13) })
+        assert.are.same({ text, #text }, { N.deleteWordRight(text, #text) })
     end)
 
     it("treats multi-byte letters as part of words and never lands inside one", function()

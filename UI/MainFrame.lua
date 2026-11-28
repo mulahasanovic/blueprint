@@ -132,7 +132,9 @@ local function buildCodePane(pane)
     end)
     edit:SetScript("OnTextChanged", function(self, userInput)
         widgets.caret = self:GetCursorPosition() -- a paste with Ctrl held moves it too
-        if userInput then -- typing and pasting; undo, redo and opening a macro use SetText
+        -- Typing and pasting; undo, redo and opening a macro use SetText. WoW's own word delete is
+        -- left out: ours replaces it as one step (onCodeKey).
+        if userInput and not widgets.wordDelete then
             widgets.history:record(self:GetText(), self:GetCursorPosition(), GetTime())
         end
         doc:setText(self:GetText())
@@ -148,10 +150,13 @@ local function buildCodePane(pane)
     end)
     edit:SetScript("OnKeyUp", function(_, key)
         local apply = widgets.pendingCaret
-        if apply and (key == "LEFT" or key == "RIGHT") then
+        if apply and key == widgets.pendingKey then
             widgets.pendingCaret = nil
             apply()
-            C_Timer.After(0, apply)
+            C_Timer.After(0, function()
+                apply()
+                widgets.wordDelete = nil
+            end)
         end
     end)
     -- Our own copy of the caret for word jumps: clicks, typing and plain arrows update it; WoW's own
@@ -188,11 +193,14 @@ local function buildCodePane(pane)
 end
 
 -- Typing shortcuts WoW's EditBox lacks (found in game): Ctrl+Left/Right jump by word,
--- Ctrl+Shift+Left/Right select by word, Ctrl+Z undo, Ctrl+Y or Ctrl+Shift+Z redo.
+-- Ctrl+Shift+Left/Right select by word, Ctrl+Backspace/Delete delete a word, Ctrl+Z undo,
+-- Ctrl+Y or Ctrl+Shift+Z redo.
 -- The key arrives before WoW's own handling, so the cursor is set on the next frame.
 function widgets.onCodeKey(edit, key)
     local ctrl, shift = IsControlKeyDown(), IsShiftKeyDown()
     local arrow = key == "LEFT" or key == "RIGHT"
+    local selected = widgets.selectAnchor -- a word selection made with Ctrl+Shift+arrows
+    widgets.wordDelete = nil
     if not (ctrl and shift and arrow) then
         widgets.selectAnchor = nil
     end
@@ -224,7 +232,34 @@ function widgets.onCodeKey(edit, key)
         end
         -- WoW may apply its own Ctrl+arrow move late, on key-up (found in game: the caret still
         -- stuck on some characters), so our position is applied now and again after the key-up.
-        widgets.pendingCaret = apply
+        widgets.pendingCaret, widgets.pendingKey = apply, key
+        C_Timer.After(0, apply)
+    elseif key == "BACKSPACE" or key == "DELETE" then
+        -- WoW's own word delete crosses line breaks (found in game), so ours replaces its result,
+        -- computed from the text as it was when the key went down; again after the key-up, like the
+        -- jumps above. One undoable step, through replaceText.
+        local text = edit:GetText()
+        local pos = math.min(widgets.caret or edit:GetCursorPosition(), #text)
+        local N = UI.TextNav
+        local result, cursor
+        if selected and selected ~= pos then -- a selection goes as a whole
+            local from, to = math.min(selected, pos), math.max(selected, pos)
+            result, cursor = text:sub(1, from) .. text:sub(to + 1), from
+        elseif key == "BACKSPACE" then
+            result, cursor = N.deleteWordLeft(text, pos)
+        else
+            result, cursor = N.deleteWordRight(text, pos)
+        end
+        local function apply()
+            if edit:GetText() ~= result then
+                widgets.replaceText(result, cursor)
+            else
+                edit:SetCursorPosition(cursor)
+                widgets.caret = cursor
+            end
+        end
+        widgets.wordDelete = true
+        widgets.pendingCaret, widgets.pendingKey = apply, key
         C_Timer.After(0, apply)
     elseif key == "Z" or key == "Y" then
         local state
