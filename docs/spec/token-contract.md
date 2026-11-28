@@ -44,7 +44,7 @@ Nothing else is normalised in the Lexer: case, curly quotes and aliases are hand
 | | `raw` | The rest of a line in raw mode. |
 | | `newline` | `\r\n`, `\n` or a lone `\r`, one token each. |
 | | `ws` | A run of spaces and tabs. Adjacent whitespace is always one token. |
-| | `bad` | A byte that fits nowhere (for example a stray `]`). |
+| | `bad` | Reserved for a byte that fits nowhere. Kept so the Lexer stays total; no current rule emits it. |
 | | `link` | A chat hyperlink, `\|c…\|H…\|h[…]\|h\|r` or bare `\|H…\|h[…]\|h`, as one token. |
 | Groups | `lbracket`, `rbracket` | `[` and `]`. |
 | | `comma` | `,` inside a group (AND). |
@@ -81,11 +81,14 @@ A line with neither `/` nor `#` first is one `chat` token: the game sends it as 
   "condition after the spell".
 - **An unclosed group runs to the end of the line.** It doesn't stop at `;`. The Parser reports
   "missing `]`" at the `[`.
-- **A stray `]`** outside a group is `bad`.
+- **A stray `]`** outside a group is ordinary Action text, because the client keeps it in the
+  value (`nocombat] a; b` → `"nocombat] a"`, in-game run 1). The Validator warns about it.
 - **Conditions:** `cond` [`ws`] [`colon` [`ws`] `arg` (`argSep` `arg`)*]. An `arg` ends at `/`, `,`,
   `]` or the end of the line. Whitespace at either end of an `arg` is split off as `ws`.
 - **Target override:** `at` or `targetEq`, optional `ws`, then `unit`. `target =focus` is not a
   `targetEq` and falls through as `cond "target"`. The Validator catches it.
+- **Text before a group** (`a [nocombat] b`) is lexed as an `action` like any other. The client
+  ignores it (`→ b`, in-game run 1), so the Parser marks it as ignored text.
 - **Action:** everything after the last group up to `;`, end of line, or `,` in list mode. Leading
   `!`s become one `bang`. Whitespace at either end is `ws`. Forms like `0 1`, `13` and `item:123`
   stay a plain `action`. The Parser classifies them.
@@ -123,8 +126,20 @@ Asserted on every fixture in `tests/fixtures/` and on random strings built from
 4. `lex` never throws, for any byte string, including invalid UTF-8. `lex("")` is `{}`.
 5. Adjacent `ws` tokens are always merged.
 
+## Checked in game (#5, run 1, client 1.60.1 build 71139)
+
+These match the rules above, and the Parser and Validator depend on them:
+
+- An **unclosed `[`** makes the whole command return nothing, later clauses included.
+- **Unknown conditionals evaluate true**, and negated unknown ones (`nofake`) evaluate false. So a typo
+  silently always matches.
+- **Conditionals are case-sensitive.** `Help` is not `help`, so it's unknown and true.
+- **`target = player`** (with spaces) is not a Target override. `[@ player]` is.
+- An **item link's `[Name]`** is read as a Condition group, which the `link` kind prevents.
+
 ## Open, waiting on #5
 
 - Whether the C client trims leading whitespace before a line runs (affects the `  /cast` row).
-- Case sensitivity of conditionals and of `#showtooltip`. The Lexer keeps the original case
-  either way. Only Validator messages depend on it.
+- Whitespace inside brackets and around `,` and `:`, re-tested in run 2. The Lexer keeps it either
+  way. Only Parser and Validator rules depend on it.
+- Case sensitivity of `#showtooltip`.
