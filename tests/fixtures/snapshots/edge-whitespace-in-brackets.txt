@@ -1,0 +1,17 @@
+== tokens
+command "/cast" cmd=cast
+ws " "
+lbracket "["
+ws " "
+cond "combat"
+ws " "
+comma ","
+ws " "
+cond "mod"
+colon ":"
+ws " "
+arg "shift"
+ws " "
+rbracket "]"
+ws " "
+action "X"

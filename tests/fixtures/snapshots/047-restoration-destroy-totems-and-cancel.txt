@@ -1,0 +1,24 @@
+== tokens
+command "/click" cmd=click
+ws " "
+action "TotemFrameTotem1 RightButton"
+newline "\n"
+command "/click" cmd=click
+ws " "
+action "TotemFrameTotem2 RightButton"
+newline "\n"
+command "/click" cmd=click
+ws " "
+action "TotemFrameTotem3 RightButton"
+newline "\n"
+command "/click" cmd=click
+ws " "
+action "TotemFrameTotem4 RightButton"
+newline "\n"
+command "/cancelaura" cmd=cancelaura
+ws " "
+action "bron's call to action"
+newline "\n"
+command "/cancelaura" cmd=cancelaura
+ws " "
+action "slow fall"

@@ -1,0 +1,26 @@
+== tokens
+meta "#showtooltip" cmd=showtooltip
+ws " "
+action "Provoke"
+newline "\n"
+command "/tar" cmd=target
+ws " "
+lbracket "["
+cond "mod"
+colon ":"
+arg "shift"
+rbracket "]"
+ws " "
+action "Black Ox Statue"
+newline "\n"
+command "/cast" cmd=cast
+ws " "
+action "Provoke"
+newline "\n"
+command "/targetlasttarget" cmd=targetlasttarget
+ws " "
+lbracket "["
+cond "mod"
+colon ":"
+arg "shift"
+rbracket "]"

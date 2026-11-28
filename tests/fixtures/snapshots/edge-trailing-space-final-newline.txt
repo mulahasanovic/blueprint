@@ -1,0 +1,6 @@
+== tokens
+command "/cast" cmd=cast
+ws " "
+action "X"
+ws " "
+newline "\n"

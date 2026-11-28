@@ -1,0 +1,18 @@
+== tokens
+meta "#showtooltip" cmd=showtooltip
+ws " "
+action "Eruption"
+newline "\n"
+command "/cast" cmd=cast
+ws " "
+lbracket "["
+cond "nostance"
+colon ":"
+arg "1"
+rbracket "]"
+ws " "
+action "Black Attunement"
+newline "\n"
+command "/cast" cmd=cast
+ws " "
+action "Eruption"

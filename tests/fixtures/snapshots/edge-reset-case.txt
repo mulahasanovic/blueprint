@@ -1,0 +1,7 @@
+== tokens
+command "/castsequence" cmd=castsequence
+ws " "
+action "Reset=10 A"
+stepSep ","
+ws " "
+action "B"

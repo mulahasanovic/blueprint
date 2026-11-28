@@ -1,0 +1,10 @@
+== tokens
+chat "showtooltip"
+newline "\n"
+command "/cast" cmd=cast
+ws " "
+action "The Hunt"
+newline "\n"
+command "/cqs" cmd=cancelqueuedspell
+newline "\n"
+command "/stopcasting" cmd=stopcasting

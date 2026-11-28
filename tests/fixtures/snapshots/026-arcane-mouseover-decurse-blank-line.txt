@@ -1,0 +1,18 @@
+== tokens
+meta "#showtooltip" cmd=showtooltip
+newline "\n"
+newline "\n"
+command "/cast" cmd=cast
+ws " "
+lbracket "["
+targetEq "target="
+unit "mouseover"
+comma ","
+cond "help"
+comma ","
+cond "nodead"
+rbracket "]"
+lbracket "["
+rbracket "]"
+ws " "
+action "Remove Curse"

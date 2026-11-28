@@ -1,0 +1,12 @@
+== tokens
+meta "#showtooltip" cmd=showtooltip
+newline "\n"
+command "/stopcasting" cmd=stopcasting
+newline "\n"
+command "/cast" cmd=cast
+ws " "
+action "Ice Block"
+newline "\n"
+command "/cancelaura" cmd=cancelaura
+ws " "
+action "Ice Block"

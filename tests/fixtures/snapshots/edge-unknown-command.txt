@@ -1,0 +1,4 @@
+== tokens
+command "/foo"
+ws " "
+raw "[combat] X"

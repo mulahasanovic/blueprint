@@ -1,0 +1,12 @@
+== tokens
+meta "#"
+ws " "
+raw "note"
+newline "\n"
+meta "#foo"
+ws " "
+raw "bar"
+newline "\n"
+command "/cast" cmd=cast
+ws " "
+action "X"

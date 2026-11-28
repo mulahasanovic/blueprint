@@ -1,0 +1,16 @@
+== tokens
+meta "#showtooltip" cmd=showtooltip
+ws " "
+action "Blur"
+newline "\n"
+command "/stopcasting" cmd=stopcasting
+newline "\n"
+command "/castsequence" cmd=castsequence
+ws " "
+resetKey "reset="
+resetValue "2"
+ws " "
+action "Blur"
+stepSep ","
+ws " "
+action "null"

@@ -1,0 +1,16 @@
+== tokens
+command "/cast" cmd=cast
+ws " "
+lbracket "["
+at "@"
+unit "mouseover"
+comma ","
+ws " "
+cond "help"
+rbracket "]"
+ws " "
+lbracket "["
+ws " "
+rbracket "]"
+ws " "
+action "Flash of Light"

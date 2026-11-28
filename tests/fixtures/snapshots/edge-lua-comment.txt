@@ -1,0 +1,6 @@
+== tokens
+chat "-- heal"
+newline "\n"
+command "/cast" cmd=cast
+ws " "
+action "X"

@@ -1,0 +1,8 @@
+== tokens
+command "/cast" cmd=cast
+ws " "
+action "A"
+newline "\r"
+command "/cast" cmd=cast
+ws " "
+action "B"

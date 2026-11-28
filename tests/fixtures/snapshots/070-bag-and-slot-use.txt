@@ -1,0 +1,8 @@
+== tokens
+command "/cast" cmd=cast
+ws " "
+action "Feed Pet"
+newline "\n"
+command "/use" cmd=use
+ws " "
+action "0 1"

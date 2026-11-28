@@ -1,0 +1,24 @@
+== tokens
+meta "#showtooltip" cmd=showtooltip
+ws " "
+action "spatial paradox"
+newline "\n"
+command "/cast" cmd=cast
+ws " "
+lbracket "["
+at "@"
+unit "mouseover"
+comma ","
+cond "exists"
+comma ","
+cond "help"
+rbracket "]"
+ws " "
+lbracket "["
+rbracket "]"
+ws " "
+action "spatial paradox"
+newline "\n"
+command "/cast" cmd=cast
+ws " "
+action "time spiral"

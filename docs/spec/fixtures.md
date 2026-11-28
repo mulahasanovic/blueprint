@@ -79,7 +79,8 @@ lbracket "["
 ...
 ```
 
-- `tokens`: one `kind "text"` per line, with `\r`, `\n`, `\t` and non-printing bytes escaped.
+- `tokens`: one `kind "text"` per line, with `\`, `"`, `\r`, `\n`, `\t` and other control bytes escaped,
+  plus ` cmd=<name>` on command and meta tokens the profile knows.
 - `diagnostics`: `s-e severity code` plus `args` as `key=value`, in report order.
 - `explanation`: per line, its summary, clause sentences and notes, using the sentences' `text`.
 - `meaning`: a compact dump of `Compiler.meaningKey`.

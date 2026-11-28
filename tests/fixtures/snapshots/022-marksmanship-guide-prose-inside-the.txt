@@ -1,0 +1,14 @@
+== tokens
+meta "#showtooltip" cmd=showtooltip
+newline "\n"
+command "/cast" cmd=cast
+ws " "
+action "trueshot"
+newline "\n"
+command "/use" cmd=use
+ws " "
+action "Berserking"
+newline "\n"
+command "/use" cmd=use
+ws " "
+action "13 or 14 (Trinket slots)"

@@ -1,0 +1,11 @@
+== tokens
+meta "#showtooltip" cmd=showtooltip
+newline "\n"
+command "/use" cmd=use
+ws " "
+lbracket "["
+targetEq "target="
+unit "mouseover"
+rbracket "]"
+ws " "
+action "Soulstone"

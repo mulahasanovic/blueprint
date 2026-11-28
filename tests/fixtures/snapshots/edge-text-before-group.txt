@@ -1,0 +1,10 @@
+== tokens
+command "/cast" cmd=cast
+ws " "
+action "a"
+ws " "
+lbracket "["
+cond "nocombat"
+rbracket "]"
+ws " "
+action "b"

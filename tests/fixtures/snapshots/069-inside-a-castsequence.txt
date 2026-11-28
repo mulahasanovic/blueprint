@@ -1,0 +1,8 @@
+== tokens
+command "/castsequence" cmd=castsequence
+ws " "
+action "Steady Shot"
+stepSep ","
+ws " "
+bang "!"
+action "Auto Shot"

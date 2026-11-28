@@ -1,0 +1,23 @@
+== tokens
+meta "#showtooltip" cmd=showtooltip
+newline "\n"
+command "/castsequence" cmd=castsequence
+ws " "
+resetKey "reset="
+resetValue "45"
+ws " "
+action "Seraphim"
+stepSep ","
+action "Avenging Wrath"
+stepSep ","
+action "Unchained Aspirant's Badge of Ferocity"
+stepSep ","
+action "Divine Toll(Kyrian)"
+stepSep ","
+action "@player Final Reckoning"
+stepSep ","
+action "Final Verdict"
+stepSep ","
+action "Wake of Ashes"
+stepSep ","
+action "Final Verdict"

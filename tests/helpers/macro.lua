@@ -10,6 +10,7 @@ M.FILES = {
     "Macro/Commands.lua",
     "Macro/Conditionals.lua",
     "Macro/Profiles/Forever.lua",
+    "Macro/Lexer.lua",
 }
 
 function M.load(paths)

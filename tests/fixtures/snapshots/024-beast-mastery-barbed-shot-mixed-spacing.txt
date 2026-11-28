@@ -1,0 +1,19 @@
+== tokens
+meta "#showtooltip" cmd=showtooltip
+newline "\n"
+command "/cast" cmd=cast
+ws " "
+lbracket "["
+at "@"
+unit "mouseover"
+comma ","
+cond "exists"
+comma ","
+ws " "
+cond "harm"
+rbracket "]"
+ws " "
+action "Barbed Shot"
+semicolon ";"
+ws " "
+action "Barbed Shot"

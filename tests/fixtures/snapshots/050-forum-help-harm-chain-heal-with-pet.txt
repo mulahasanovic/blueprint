@@ -1,0 +1,37 @@
+== tokens
+ws "    "
+meta "#showtooltip" cmd=showtooltip
+newline "\n"
+ws "    "
+command "/targetenemy" cmd=targetenemy
+ws " "
+lbracket "["
+cond "noexists"
+rbracket "]"
+lbracket "["
+cond "dead"
+rbracket "]"
+lbracket "["
+cond "noharm"
+rbracket "]"
+newline "\n"
+ws "    "
+command "/startattack" cmd=startattack
+newline "\n"
+ws "    "
+command "/use" cmd=use
+ws " "
+lbracket "["
+cond "help"
+comma ","
+at "@"
+unit "mouseover"
+rbracket "]"
+ws " "
+action "Chain Heal"
+semicolon ";"
+ws " "
+action "Chain Lightning"
+newline "\n"
+ws "    "
+command "/petattack" cmd=petattack

@@ -1,0 +1,14 @@
+== tokens
+meta "#showtooltip" cmd=showtooltip
+ws " "
+action "Aimed Shot"
+newline "\n"
+command "/cast" cmd=cast
+ws " "
+lbracket "["
+cond "nochanneling"
+colon ":"
+arg "rapid fire"
+rbracket "]"
+ws " "
+action "Aimed Shot"

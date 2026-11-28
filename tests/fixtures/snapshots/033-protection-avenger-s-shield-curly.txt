@@ -1,0 +1,20 @@
+== tokens
+meta "#showtooltip" cmd=showtooltip
+ws " "
+action "Avenger's Shield"
+newline "\n"
+command "/cast" cmd=cast
+ws " "
+lbracket "["
+at "@"
+unit "focus"
+comma ","
+cond "exists"
+comma ","
+cond "harm"
+rbracket "]"
+ws " "
+action "Avenger's Shield"
+semicolon ";"
+ws " "
+action "Avenger’s Shield"

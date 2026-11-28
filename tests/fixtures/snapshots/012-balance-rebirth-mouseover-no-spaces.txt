@@ -1,0 +1,16 @@
+== tokens
+meta "#showtooltip" cmd=showtooltip
+ws " "
+action "Rebirth"
+newline "\n"
+command "/cast" cmd=cast
+ws " "
+lbracket "["
+at "@"
+unit "mouseover"
+comma ","
+cond "help"
+rbracket "]"
+action "Rebirth"
+semicolon ";"
+action "Rebirth"

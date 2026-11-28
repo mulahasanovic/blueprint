@@ -1,0 +1,15 @@
+== tokens
+meta "#showtooltip" cmd=showtooltip
+ws " "
+lbracket "["
+cond "mod"
+rbracket "]"
+ws " "
+action "0 16"
+semicolon ";"
+ws " "
+action "17"
+newline "\n"
+command "/equipslot" cmd=equipslot
+ws " "
+action "17 0 16"

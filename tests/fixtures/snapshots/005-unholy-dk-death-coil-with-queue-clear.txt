@@ -1,0 +1,27 @@
+== tokens
+meta "#showtooltip" cmd=showtooltip
+ws " "
+action "Death Coil"
+newline "\n"
+command "/cqs" cmd=cancelqueuedspell
+newline "\n"
+command "/cast" cmd=cast
+ws " "
+lbracket "["
+at "@"
+unit "mouseover"
+comma ","
+cond "exists"
+comma ","
+cond "harm"
+rbracket "]"
+lbracket "["
+at "@"
+unit "target"
+comma ","
+cond "exists"
+comma ","
+cond "harm"
+rbracket "]"
+ws " "
+action "Death Coil"

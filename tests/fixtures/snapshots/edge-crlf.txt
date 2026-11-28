@@ -1,0 +1,7 @@
+== tokens
+meta "#showtooltip" cmd=showtooltip
+newline "\r\n"
+command "/cast" cmd=cast
+ws " "
+action "X"
+newline "\r\n"

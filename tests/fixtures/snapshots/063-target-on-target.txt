@@ -1,0 +1,13 @@
+== tokens
+command "/target" cmd=target
+ws " "
+lbracket "["
+targetEq "target="
+unit "focustarget"
+comma ","
+ws " "
+cond "harm"
+comma ","
+ws " "
+cond "nodead"
+rbracket "]"

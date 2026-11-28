@@ -1,0 +1,30 @@
+== tokens
+meta "#showtooltip" cmd=showtooltip
+newline "\n"
+command "/cast" cmd=cast
+ws " "
+action "“Ability Name”"
+newline "\n"
+command "/use" cmd=use
+ws " "
+lbracket "["
+at "@"
+unit "pettarget"
+rbracket "]"
+action "Claw"
+newline "\n"
+command "/use" cmd=use
+ws " "
+lbracket "["
+at "@"
+unit "pettarget"
+rbracket "]"
+action "Bite"
+newline "\n"
+command "/use" cmd=use
+ws " "
+lbracket "["
+at "@"
+unit "pettarget"
+rbracket "]"
+action "Smack"

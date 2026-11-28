@@ -1,0 +1,25 @@
+== tokens
+meta "#showtooltip" cmd=showtooltip
+newline "\n"
+command "/stopmacro" cmd=stopmacro
+ws " "
+lbracket "["
+cond "channeling"
+colon ":"
+arg "Void Ray"
+rbracket "]"
+newline "\n"
+command "/cast" cmd=cast
+ws " "
+lbracket "["
+at "@"
+unit "mouseover"
+comma ","
+cond "exists"
+comma ","
+cond "harm"
+rbracket "]"
+lbracket "["
+rbracket "]"
+ws " "
+action "Reap"

@@ -1,0 +1,18 @@
+== tokens
+command "/use" cmd=use
+ws " "
+lbracket "["
+cond "nomod"
+rbracket "]"
+ws " "
+action "Disenchant"
+semicolon ";"
+ws " "
+lbracket "["
+cond "mod"
+colon ":"
+arg "alt"
+rbracket "]"
+ws " "
+action "Milling"
+semicolon ";"

@@ -1,0 +1,16 @@
+== tokens
+meta "#showtooltip" cmd=showtooltip
+ws " "
+action "Combustion"
+newline "\n"
+command "/cast" cmd=cast
+ws " "
+action "Berserking (or Blood Fury)"
+newline "\n"
+command "/use" cmd=use
+ws " "
+action "14"
+newline "\n"
+command "/cast" cmd=cast
+ws " "
+action "Combustion"

@@ -1,0 +1,15 @@
+== tokens
+command "/cast" cmd=cast
+ws " "
+lbracket "["
+cond "stance"
+colon ":"
+arg "1"
+argSep "/"
+arg "2"
+rbracket "]"
+ws " "
+action "Shield Bash"
+semicolon ";"
+ws " "
+action "Defensive Stance"

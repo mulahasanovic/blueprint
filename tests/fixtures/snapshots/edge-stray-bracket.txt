@@ -1,0 +1,7 @@
+== tokens
+command "/cast" cmd=cast
+ws " "
+action "nocombat] a"
+semicolon ";"
+ws " "
+action "b"

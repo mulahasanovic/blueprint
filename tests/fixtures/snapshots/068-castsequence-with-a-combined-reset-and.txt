@@ -1,0 +1,13 @@
+== tokens
+command "/castsequence" cmd=castsequence
+ws " "
+resetKey "reset="
+resetValue "10/shift"
+ws " "
+action "Spell 1"
+stepSep ","
+ws " "
+action "Other Spell"
+stepSep ","
+ws " "
+action "Some Item"

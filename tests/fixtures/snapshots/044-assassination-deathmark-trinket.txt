@@ -1,0 +1,8 @@
+== tokens
+command "/use" cmd=use
+ws " "
+action "Deathmark"
+newline "\n"
+command "/use" cmd=use
+ws " "
+action "13"

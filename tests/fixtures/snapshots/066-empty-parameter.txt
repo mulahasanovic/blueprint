@@ -1,0 +1,11 @@
+== tokens
+command "/petattack" cmd=petattack
+ws " "
+lbracket "["
+at "@"
+unit "focus"
+comma ","
+ws " "
+cond "harm"
+rbracket "]"
+semicolon ";"

@@ -1,0 +1,20 @@
+== tokens
+meta "#showtooltip" cmd=showtooltip
+ws " "
+action "Detox"
+newline "\n"
+command "/cast" cmd=cast
+ws " "
+lbracket "["
+targetEq "target="
+unit "mouseover"
+comma ","
+cond "help"
+comma ","
+cond "nodead"
+rbracket "]"
+lbracket "["
+rbracket "]"
+action "Detox"
+semicolon ";"
+action "Detox"

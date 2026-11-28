@@ -1,0 +1,12 @@
+== tokens
+command "/cast" cmd=cast
+ws " "
+lbracket "["
+at "@"
+unit "focus"
+comma ","
+at "@"
+unit "player"
+rbracket "]"
+ws " "
+action "X"

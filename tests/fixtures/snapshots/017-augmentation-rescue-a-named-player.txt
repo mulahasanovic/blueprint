@@ -1,0 +1,13 @@
+== tokens
+meta "#showtooltip" cmd=showtooltip
+newline "\n"
+command "/stopcasting" cmd=stopcasting
+newline "\n"
+command "/cast" cmd=cast
+ws " "
+lbracket "["
+at "@"
+unit "PlayerName-Realm"
+rbracket "]"
+ws " "
+action "Rescue"

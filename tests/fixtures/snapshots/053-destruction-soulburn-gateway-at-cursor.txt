@@ -1,0 +1,17 @@
+== tokens
+meta "#showtooltip" cmd=showtooltip
+ws " "
+action "Demonic Gateway"
+newline "\n"
+command "/cast" cmd=cast
+ws " "
+action "Soulburn"
+newline "\n"
+command "/cast" cmd=cast
+ws " "
+lbracket "["
+at "@"
+unit "cursor"
+rbracket "]"
+ws " "
+action "Demonic Gateway"

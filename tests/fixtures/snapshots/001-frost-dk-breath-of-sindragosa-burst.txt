@@ -1,0 +1,35 @@
+== tokens
+meta "#showtooltip" cmd=showtooltip
+newline "\n"
+command "/cast" cmd=cast
+ws " "
+bang "!"
+action "Breath of Sindragosa"
+newline "\n"
+command "/cast" cmd=cast
+ws " "
+action "Ancestral Call"
+newline "\n"
+command "/use" cmd=use
+ws " "
+action "13"
+newline "\n"
+command "/cast" cmd=cast
+ws " "
+action "Blood Fury"
+newline "\n"
+command "/cast" cmd=cast
+ws " "
+action "Berserking"
+newline "\n"
+command "/cast" cmd=cast
+ws " "
+action "Pillar of Frost"
+newline "\n"
+command "/cast" cmd=cast
+ws " "
+action "Frostwyrm's Fury"
+newline "\n"
+command "/cast" cmd=cast
+ws " "
+action "Raise Dead"

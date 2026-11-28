@@ -1,0 +1,21 @@
+== tokens
+command "/focus" cmd=focus
+ws " "
+lbracket "["
+at "@"
+unit "mouseover"
+rbracket "]"
+newline "\n"
+command "/tm" cmd=targetmarker
+ws " "
+lbracket "["
+at "@"
+unit "mouseover"
+comma ","
+cond "exists"
+rbracket "]"
+ws " "
+lbracket "["
+rbracket "]"
+ws " "
+action "3"

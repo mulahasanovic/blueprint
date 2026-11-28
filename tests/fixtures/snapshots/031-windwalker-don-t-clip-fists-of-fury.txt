@@ -1,0 +1,16 @@
+== tokens
+meta "#showtooltip" cmd=showtooltip
+ws " "
+action "Tiger Palm"
+newline "\n"
+command "/stopmacro" cmd=stopmacro
+ws " "
+lbracket "["
+cond "channeling"
+colon ":"
+arg "Fists of Fury"
+rbracket "]"
+newline "\n"
+command "/cast" cmd=cast
+ws " "
+action "Tiger Palm"

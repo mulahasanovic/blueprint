@@ -1,0 +1,19 @@
+== tokens
+meta "#showtooltip" cmd=showtooltip
+newline "\n"
+command "/castsequence" cmd=castsequence
+ws " "
+lbracket "["
+cond "mod"
+rbracket "]"
+ws " "
+action "Sunfire"
+semicolon ";"
+ws " "
+resetKey "reset="
+resetValue "target"
+ws " "
+action "Moonfire"
+stepSep ","
+ws " "
+action "Sunfire"

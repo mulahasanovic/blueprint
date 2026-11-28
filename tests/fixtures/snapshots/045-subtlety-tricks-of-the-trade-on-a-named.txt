@@ -1,0 +1,13 @@
+== tokens
+meta "#showtooltip" cmd=showtooltip
+newline "\n"
+command "/cast" cmd=cast
+ws " "
+lbracket "["
+at "@"
+unit "NAME"
+rbracket "]"
+lbracket "["
+rbracket "]"
+ws " "
+action "Tricks of the Trade"
