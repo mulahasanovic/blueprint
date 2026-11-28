@@ -12,3 +12,6 @@ ignore:
   - CLAUDE.md
   - CONTEXT.md
   - HANDOFF.md
+  - cliff.toml
+  - cliff-player.toml
+  - RELEASE_NOTES.md

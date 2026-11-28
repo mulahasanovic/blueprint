@@ -176,11 +176,13 @@ the player), separators `; ,`, comments/meta lines.
   will notice the change, add a footer line written for them:
   `Player: You can now paste item links.` Release changelogs are generated from these, so
   keep both honest.
-- **Releases**: one branch (`main`) with SemVer tags (`vX.Y.Z`, `vX.Y.Z-beta.N` for betas). A
-  release PR writes `CHANGELOG.md` (players, from `Player:` footers) and
-  `docs/CHANGELOG-dev.md` (developers, every commit). A tag publishes a **GitHub Release**
-  (betas as pre-releases). Not set up yet. Uploading to CurseForge/Wago/WoWInterface and the
-  website are parked: don't add them.
+- **Releases**: one branch (`main`) with SemVer tags (`vX.Y.Z`, `vX.Y.Z-beta.N` for betas).
+  `scripts/release.sh prepare X.Y.Z` opens a release PR that writes `CHANGELOG.md` (players, from
+  `Player:` lines) and `docs/CHANGELOG-dev.md` (developers, every commit); after merging,
+  `scripts/release.sh tag X.Y.Z` pushes the user's signed tag, and the Release workflow publishes a
+  **GitHub Release** (alphas and betas as pre-releases, notes generated). Details:
+  `docs/releasing.md`. Uploading to CurseForge/Wago/WoWInterface and the website are parked: don't
+  add them.
 
 ## Prior art to study (don't copy code without checking licences)
 

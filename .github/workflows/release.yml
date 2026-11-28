@@ -1,0 +1,54 @@
+name: Release
+
+# A signed tag vX.Y.Z (scripts/release.sh tag) builds the zip and publishes a GitHub Release.
+# Alphas and betas (vX.Y.Z-alpha.N, -beta.N) become pre-releases. Stores are parked: GitHub only.
+# Third-party actions are pinned to a commit SHA (CLAUDE.md → Conventions).
+on:
+  push:
+    tags:
+      - "v*"
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          fetch-depth: 0
+
+      # The release notes: this version's section of the committed CHANGELOG.md (written by the
+      # release PR), or, for an alpha or beta without one, generated now from "Player:" lines since
+      # the last full release. Nothing generated here is committed.
+      - name: Find committed notes
+        id: notes
+        run: |
+          tag="${GITHUB_REF_NAME}"
+          if [ -f CHANGELOG.md ] && grep -q "^## ${tag} " CHANGELOG.md; then
+            awk -v t="## ${tag} " 'index($0, t) == 1 { p = 1; print; next } p && /^## / { exit } p' \
+              CHANGELOG.md > RELEASE_NOTES.md
+            echo "committed=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "committed=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Generate notes for a pre-release
+        if: steps.notes.outputs.committed == 'false'
+        uses: orhun/git-cliff-action@a9a95522b26fe6403f7bb24031f21fb573d0f5ff # v4.9.1
+        with:
+          config: cliff-player.toml
+          args: --unreleased --tag ${{ github.ref_name }}
+        env:
+          OUTPUT: RELEASE_NOTES.md
+
+      - name: Use the notes as the package's changelog
+        run: |
+          cp RELEASE_NOTES.md CHANGELOG.md
+          printf '\nmanual-changelog:\n  filename: CHANGELOG.md\n  markup-type: markdown\n' >> .pkgmeta
+          cat CHANGELOG.md
+
+      - uses: BigWigsMods/packager@01e8631a69c69d7654c788d152630d5fed9e3812 # v2
+        env:
+          GITHUB_OAUTH: ${{ secrets.GITHUB_TOKEN }}

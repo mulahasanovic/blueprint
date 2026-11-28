@@ -1,0 +1,34 @@
+# Developer changelog: every Conventional Commit, grouped by type (docs/CHANGELOG-dev.md).
+# Run through scripts/release.sh. The player changelog uses cliff-player.toml.
+[changelog]
+header = ""
+body = """
+{% if version %}## {{ version }} ({{ timestamp | date(format="%Y-%m-%d") }}){% else %}## Unreleased{% endif %}
+{% for group, commits in commits | group_by(attribute="group") %}
+### {{ group | striptags | trim }}
+{% for commit in commits %}
+- {% if commit.scope %}**{{ commit.scope }}:** {% endif %}{{ commit.message | upper_first }} ({{ commit.id | truncate(length=7, end="") }})\
+{% endfor %}
+{% endfor %}
+"""
+footer = ""
+trim = true
+
+[git]
+conventional_commits = true
+filter_unconventional = true  # the changelog baseline only covers Conventional Commits
+split_commits = false
+protect_breaking_commits = true
+tag_pattern = "v[0-9].*"
+ignore_tags = "alpha|beta"     # final notes cover the whole cycle, pre-releases included
+sort_commits = "oldest"
+commit_parsers = [
+    { message = "^feat", group = "<!-- 1 -->Features" },
+    { message = "^fix", group = "<!-- 2 -->Fixes" },
+    { message = "^docs", group = "<!-- 3 -->Docs" },
+    { message = "^test", group = "<!-- 4 -->Tests" },
+    { message = "^refactor", group = "<!-- 5 -->Refactoring" },
+    { message = "^ci", group = "<!-- 6 -->CI" },
+    { message = "^chore\\(release\\)", skip = true },
+    { message = "^chore", group = "<!-- 7 -->Chores" },
+]
