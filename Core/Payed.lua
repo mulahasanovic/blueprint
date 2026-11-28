@@ -1,6 +1,8 @@
--- An easter egg (user's idea): /payed, a misspelt /played, says what this character's play time
--- would cost as a subscription: the hours as 30-day months nonstop, at a basic monthly price.
--- Only reads the played time and prints a line; nothing else.
+-- JUST A JOKE. This is an easter egg, not a feature, and nothing else depends on it.
+-- /payed (a misspelt /played) pretends your play time was billed by the hour: the hours as 30-day
+-- months nonstop, at a basic monthly price. The number is deliberately silly. It isn't what you
+-- actually paid, it isn't real billing data, and nothing is sent anywhere. It only reads the played
+-- time and prints one line. Safe to delete this file and its TOC line if the joke gets old.
 local _, ns = ...
 local L = ns.L
 
