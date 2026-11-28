@@ -13,6 +13,11 @@ Core\DB.lua
 Core\Combat.lua
 Core\Slash.lua
 
+Macro\Utf8.lua
+Macro\Commands.lua
+Macro\Conditionals.lua
+Macro\Profiles\Forever.lua
+
 #@debug@
 Debug\Report.lua
 Debug\Spells.lua
