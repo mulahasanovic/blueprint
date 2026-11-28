@@ -1,0 +1,122 @@
+# Round-trip policy (Macro/Compiler.lua)
+
+Decided in [#8](https://github.com/mulahasanovic/blueprint/issues/8), 2026-11-28. Part of the M1
+spec ([#1](https://github.com/mulahasanovic/blueprint/issues/1)). Terms follow `CONTEXT.md`. Builds
+on the AST spec (`docs/spec/ast.md`), where text is the source of truth and the AST is a read-only
+result of `parse(text)`.
+
+## Two guarantees
+
+1. **Lossless.** Parsing never changes the text. `table.concat` of the token texts equals the input,
+   byte for byte, for every fixture. Untouched text is never regenerated, so spacing, alias choice
+   and case survive any number of graph edits.
+2. **Same meaning.** Anything that rewrites existing text (Tidy, Shorten) produces text with the
+   same meaning key (below) as the input. Asserted on every fixture.
+
+Text written by a graph edit is new text: it follows the house style, and only the spans the edit
+touches change.
+
+## Meaning key
+
+`Compiler.meaningKey(result)` returns a plain value built from the AST that two macros share exactly
+when they mean the same thing to the client, as far as the allowed transforms are concerned. Tests
+compare keys with `assert.same`.
+
+| Included | Ignored |
+|---|---|
+| Lines in order, with their kind | Whitespace between tokens (indentation at the start of a line is the exception) |
+| Command `cmd`, or the typed `word` when unknown (`/cast[nocombat]` is unknown, so it keeps its text) | Alias spelling: `modifier` and `mod` give the same key |
+| Clauses and groups in order | `@` vs `target=` |
+| Each Condition: `canonical` (or typed `name` when unknown, case kept), `negated`, args (literal) | Line endings (`\r\n` vs `\n`) |
+| Every Target override's unit, in order | Trailing whitespace on a line |
+| Actions: literal `name` (case kept), `bang` count, `rank`, `kind` | |
+| Sequences: `reset` value, steps | |
+| Ignored text, trailing groups, `closed` | |
+| Raw and chat text, exactly | |
+| Whether a line is indented (`line.spans.indent`) | |
+
+Spell names count case and all, because the client matches them exactly. Conditions that are
+unknown keep their typed case, because `Help` (unknown, always true) and `help` differ.
+
+## When text is normalised
+
+Never automatically. Pasted macros stay exactly as pasted, so the user can compare them with the
+guide they came from.
+
+- **Tidy** and **Shorten** are explicit commands. Each shows a diff of the change before it applies.
+- A graph edit that would take the macro over 255 characters is blocked with the usual counter
+  message, which offers Shorten (with its preview).
+- Validator fixes (`fix` on a Diagnostic) are separate edits the user picks one at a time.
+
+## House style
+
+Used for text that graph edits write, and by Tidy.
+
+```
+/cast [@focus,mod:shift,nodead][] Spell; Other Spell
+/castsequence reset=5 A, B, C
+```
+
+- One space after the command word.
+- No spaces inside brackets, or around `,` and `:`.
+- A group the editor creates puts its Target override first, as `@unit`.
+- Condition names are canonical (`mod`, not `modifier`), with `no` attached (`nodead`).
+- One space after `]` before the Action. `; ` between clauses. `, ` between Sequence steps.
+- Lines end in `\n`.
+
+## Tidy
+
+Applies the house style to the whole macro, keeping the meaning key.
+
+**Changes:**
+- whitespace, to the house style;
+- condition aliases to canonical names, and `target=` to `@`;
+- `\r\n` to `\n`, and trailing whitespace removed.
+
+**Never touches** (each of these would change the meaning key, so the Validator offers it as a
+fix instead):
+- the case of a condition (`Help` → `help` would turn an always-true unknown into a real test);
+- spell and item names;
+- the order of conditions, Target overrides, groups or clauses;
+- raw, chat and unknown lines;
+- leading indentation, and a missing space after the command word.
+
+## Shorten
+
+Tidy, plus changes that only save characters:
+
+- the shortest spelling of each condition (an alias, where one is shorter than the canonical name);
+- no space after `]` before the Action, no space after `;`, and `,` without a space between
+  Sequence steps.
+
+The compact separators wait for #5 to confirm that the client ignores that whitespace (`/use
+[help]Flash Heal`). Until then Shorten applies only what run 2 confirmed (whitespace inside brackets
+and around `,` and `:`) and the alias changes.
+
+Shorten makes no structural change. Dropping an unreachable clause, a duplicate condition or a
+redundant `[]` changes the meaning key; those are Validator fixes.
+
+## API
+
+```lua
+local key   = Compiler.meaningKey(result)            -- result from Parser.parse
+local edits = Compiler.tidy(result)                  -- array of { s, e, replacement }
+local edits = Compiler.shorten(result)               -- array of { s, e, replacement }
+local text  = Compiler.apply(text, edits)            -- applies non-overlapping edits
+local n     = Compiler.charCount(text)               -- UTF-8 characters, for the 255 limit
+```
+
+Tidy and Shorten return edits rather than new text, so the UI can show them as a diff and the
+Explainer can describe them. Edit builders for graph changes (add a condition, reorder clauses, …)
+also return edits in house style. Their list grows with the canvas (M4) and is not fixed here.
+
+## Tests
+
+On every fixture in `tests/fixtures/`:
+
+1. `table.concat` of the token texts equals the input (lossless).
+2. `meaningKey(parse(apply(t, tidy(parse(t)))))` equals `meaningKey(parse(t))`.
+3. The same for `shorten`, and `charCount` of the shortened text is never greater.
+4. Tidy is idempotent: tidying tidied text returns no edits. The same for Shorten.
+
+The fixture and snapshot format is its own ticket.

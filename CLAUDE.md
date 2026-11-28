@@ -82,7 +82,8 @@ contains a clean `BlueprintMacro/` folder.
                    list / raw), meta flag. Other tickets add fields.
     Utf8.lua       pure UTF-8 helpers (character count for the 255 limit); no strlenutf8
     Parser.lua     tokens → AST (lines → commands → clauses → conditions + action)
-    Compiler.lua   graph/AST → macro text (shortest valid form, char count)
+    Compiler.lua   text edits for graph changes (house style), Tidy, Shorten, meaningKey,
+                   char count. Spec: docs/spec/round-trip.md
     Explainer.lua  AST → plain-English sentences. Takes the locale table L as an argument
                    (Macro/ never reads ns.L itself), so tests can pass enUS directly.
     Validator.lua  unknown spells, unreachable branches, over-length, unsupported commands
@@ -121,10 +122,12 @@ A macro is a declarative priority list, not a program. The graph mirrors that:
 - **Meta nodes**: `#showtooltip`, `#show`.
 - No loops, variables or arbitrary Lua. If the macro can't express it, the graph doesn't offer it.
 
-Round-trip requirement: `compile(parse(text))` must produce text with the same meaning as the
-input, and ideally the same text. Keep a corpus of real macros in `tests/fixtures/` (class guides,
-odd spacing, aliases like `mod:shift` / `modifier:shift`, `nomod`, `@` vs `target=`) and test
-round-trips against all of them.
+Round-trip: text is the source of truth and the AST is rebuilt from it after every change
+(`docs/spec/ast.md`). Parsing is **lossless**: untouched text keeps its exact bytes through any
+number of graph edits. Text is only rewritten by explicit Tidy or Shorten (with a diff preview),
+and those must keep `Compiler.meaningKey` the same (`docs/spec/round-trip.md`). Keep a corpus of
+real macros in `tests/fixtures/` (class guides, odd spacing, aliases like `mod:shift` /
+`modifier:shift`, `nomod`, `@` vs `target=`) and test both guarantees against all of them.
 
 ### Syntax colouring (Code view)
 
