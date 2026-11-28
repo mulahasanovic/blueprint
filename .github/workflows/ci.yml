@@ -21,6 +21,8 @@ jobs:
         run: luacheck .
       - name: Test
         run: busted
+      - name: Locale keys
+        run: lua scripts/check-locale.lua
 
   # Builds the zip without uploading anything, so TOC and .pkgmeta mistakes show up before a tag.
   package:

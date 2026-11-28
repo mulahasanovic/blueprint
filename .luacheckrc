@@ -1,7 +1,7 @@
 std = "lua51"
 max_line_length = 120
 codes = true
-exclude_files = { "Libs/", ".release/", ".lua/", ".luarocks/", ".install/", ".claude/" }
+exclude_files = { "Libs/", ".release/", ".lua/", ".luarocks/", ".install/", ".claude/", "tests/data/" }
 
 -- Written by the add-on.
 globals = {
