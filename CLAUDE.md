@@ -46,7 +46,10 @@ people **understand** macros. We don't automate rotations.
   and a `macrotext` attribute, bound **directly to a key** (`SetOverrideBindingClick`) and
   configured out of combat. Confirm this still works on Forever before building it.
 - **No editing in combat.** `CreateMacro` / `EditMacro` / secure attribute changes are blocked
-  during combat lockdown. Queue changes and apply them on `PLAYER_REGEN_ENABLED`, and tell the user.
+  during combat lockdown. Queue changes with `ns.RunOutOfCombat(key, fn, label)` (one entry per key,
+  the latest request wins) and tell the user. Check `InCombatLockdown()` right before every
+  protected call (`CreateMacro`, `EditMacro`, `SetAttribute`, `SetOverrideBindingClick`), even on
+  paths that look combat-free. Dev builds report `ADDON_ACTION_BLOCKED`.
 - **Macro slots are limited** (account and character). Read
   `Constants.MacroConsts.MAX_ACCOUNT_MACROS` and `.MAX_CHARACTER_MACROS` (that's where the
   Forever UI source defines them). Don't hard-code them.
@@ -136,10 +139,29 @@ the player), separators `; ,`, comments/meta lines.
   and slash commands (`/bpm`, `/blueprintmacro`).
 - `luacheck` clean, with a `.luacheckrc` listing WoW globals.
 - Small files, one responsibility each. UI never reaches into the Parser/Compiler internals.
-- SavedVariables schema is versioned with migrations from day one.
-- Every user-visible string goes through the locale table.
+- Detect Forever with `WOW_PROJECT_ID == WOW_PROJECT_CAMELOT`. Build numbers change.
+- SavedVariables schema is versioned with migrations from day one. Defaults live in code and are
+  applied after migrations, filling missing keys only; migrations never read the defaults. Every
+  migration has a busted spec: old-schema fixture in, expected table out, safe to run twice.
+- Every user-visible string goes through the locale table. `Locales/enUS.lua` defines every key
+  and loads first; other locales only override keys. Dev builds report a missing key once.
+- **Errors:** every event handler and queued callback runs through `securecallfunction` (that's
+  what `ns.On` and `ns.RunOutOfCombat` do), so one error never stops the others. Internal errors go
+  to `ns.Error(msg)` (the error handler, so BugSack sees them); messages for players go through
+  `ns.Print(L.X)`.
+- **Taint:** leave Blizzard functions, frames and globals as they are. If a hook is needed, use
+  `hooksecurefunc` / `HookScript`.
+- **Secret values (Midnight):** treat anything read during combat as possibly secret. Guard
+  comparisons, arithmetic and table keys with `issecretvalue`, and keep secrets out of
+  SavedVariables.
+- **Tests outside `Macro/`** load add-on files with `loadfile(path)(addonName, ns)` inside a busted
+  `insulate` block, on top of the shared WoW stub in `tests/helpers/wow.lua`.
 - Don't add libraries until they're needed. If you do, use LibStub-based Ace3 pieces only
-  (e.g. AceDB), embedded under `Libs/`.
+  (e.g. AceDB), pulled into `Libs/` through `.pkgmeta` `externals`, not committed.
+- CI pins third-party actions to a commit SHA, and builds the package without uploading.
+- **Building settings, the add-on compartment, TOC metadata, the bare `/bpm` window, bursty event
+  refreshes or canvas widgets:** follow rules 13–18 in `docs/research/addon-patterns.md` →
+  *Candidate rules*.
 - **Commits follow Conventional Commits**: `type(area): summary`, with type `feat`, `fix`,
   `docs`, `refactor`, `test`, `chore` or `ci`, e.g. `feat(lexer): add link token`. If players
   will notice the change, add a footer line written for them:
