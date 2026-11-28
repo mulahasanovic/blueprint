@@ -29,6 +29,8 @@ UI\Document.lua
 UI\ExplainText.lua
 UI\MacroList.lua
 UI\MacroBar.lua
+UI\TextNav.lua
+UI\History.lua
 UI\MainFrame.lua
 
 #@debug@

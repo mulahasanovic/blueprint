@@ -684,3 +684,16 @@ add({
         .. "should follow each change without reopening. Click Run.",
     run = windowState,
 })
+
+---------------------------------------------------------------- typing shortcuts in the code box
+
+add({
+    id = "ui.keys", ticket = "#29", kind = "guided",
+    question = "Do Ctrl+Left/Right jump word by word, Ctrl+Shift+Left/Right select by word, "
+        .. "and Ctrl+Z / Ctrl+Y undo and redo?",
+    steps = "Paste: #showtooltip, a line break, then /castsequence reset=5,target Sinister Strike, Sinister Strike, "
+        .. "Eviscerate. Put the cursor at the end. Ctrl+Left repeatedly: it should stop at each word, comma, = "
+        .. "and the line break, never jumping to the start. Ctrl+Shift+Left selects word by word. Type a word, "
+        .. "then Ctrl+Z (it goes) and Ctrl+Y (it comes back). Click Run and note anything odd.",
+    run = windowState,
+})

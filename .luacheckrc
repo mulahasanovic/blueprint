@@ -19,6 +19,7 @@ read_globals = {
     "C_AddOns",
     "C_Timer",
     "GameTooltip",
+    "GetTime",
     "PanelTemplates_DeselectTab",
     "PanelTemplates_SelectTab",
     "PanelTemplates_TabResize",

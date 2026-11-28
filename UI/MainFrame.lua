@@ -64,13 +64,20 @@ local function buildCodePane(pane)
     edit:SetScript("OnEditFocusLost", function()
         widgets.pinned = false
     end)
-    edit:SetScript("OnTextChanged", function(self)
+    edit:SetScript("OnTextChanged", function(self, userInput)
+        if userInput then -- typing and pasting; undo, redo and opening a macro use SetText
+            widgets.history:record(self:GetText(), self:GetCursorPosition(), GetTime())
+        end
         doc:setText(self:GetText())
         widgets.hint:SetShown(self:GetText() == "")
     end)
     scroll:SetScrollChild(edit)
     scroll:SetScript("OnSizeChanged", function(_, w)
         edit:SetWidth(w)
+    end)
+    widgets.history = UI.History.new("")
+    edit:SetScript("OnKeyDown", function(self, key)
+        widgets.onCodeKey(self, key)
     end)
     -- Clicking anywhere in the pane focuses the box.
     pane:EnableMouse(true)
@@ -80,6 +87,48 @@ local function buildCodePane(pane)
     hint:SetPoint("TOPLEFT", 10, -10)
     hint:SetText(L.UI_PASTE_HINT)
     widgets.hint, widgets.edit = hint, edit
+end
+
+-- Typing shortcuts WoW's EditBox lacks (found in game): Ctrl+Left/Right jump by word,
+-- Ctrl+Shift+Left/Right select by word, Ctrl+Z undo, Ctrl+Y or Ctrl+Shift+Z redo.
+-- The key arrives before WoW's own handling, so the cursor is set on the next frame.
+function widgets.onCodeKey(edit, key)
+    local ctrl, shift = IsControlKeyDown(), IsShiftKeyDown()
+    local arrow = key == "LEFT" or key == "RIGHT"
+    if not (ctrl and shift and arrow) then
+        widgets.selectAnchor = nil
+    end
+    if not ctrl then
+        return
+    end
+    if arrow then
+        local text, pos = edit:GetText(), edit:GetCursorPosition()
+        local target = key == "LEFT" and UI.TextNav.wordLeft(text, pos) or UI.TextNav.wordRight(text, pos)
+        local anchor
+        if shift then
+            widgets.selectAnchor = widgets.selectAnchor or pos
+            anchor = widgets.selectAnchor
+        end
+        C_Timer.After(0, function()
+            edit:SetCursorPosition(target)
+            if anchor then
+                edit:HighlightText(math.min(anchor, target), math.max(anchor, target))
+            end
+        end)
+    elseif key == "Z" or key == "Y" then
+        local state
+        if key == "Y" or shift then
+            state = widgets.history:redo()
+        else
+            state = widgets.history:undo()
+        end
+        if state then
+            C_Timer.After(0, function()
+                edit:SetText(state.text)
+                edit:SetCursorPosition(state.cursor)
+            end)
+        end
+    end
 end
 
 -- Highlights bytes s..e of the code box (AST spans are 1-based inclusive; HighlightText takes
@@ -276,6 +325,7 @@ local function build()
         UI.open = { tab = entry.tab, name = entry.name }
         setTitle(L.UI_TITLE_OPEN:format(entry.name))
         widgets.edit:SetText(entry.body or "")
+        widgets.history = UI.History.new(entry.body or "") -- each macro starts a fresh history
     end)
 
     -- Save, Save as new (#33) and the counter.
