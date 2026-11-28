@@ -10,26 +10,27 @@ end
 local MACRO = "#showtooltip\n/castsequence reset=5,target Sinister Strike, Sinister Strike, Eviscerate"
 
 describe("UI.TextNav", function()
-    it("jumps right to the start of the next word, stopping at punctuation and line breaks", function()
+    -- Like any text editor, with no macro rules (user, after the in-game pass): words are separated
+    -- only by spaces, tabs and line breaks; punctuation belongs to the word around it.
+    it("jumps right to the start of the next word, across line breaks", function()
         local N = loadUI().TextNav
         local stops, pos = {}, 0
-        for _ = 1, 9 do
+        for _ = 1, 6 do
             pos = N.wordRight(MACRO, pos)
             stops[#stops + 1] = pos
         end
-        -- #|showtooltip|\n|/|castsequence |reset|=|5|,
-        assert.are.same({ 1, 12, 13, 14, 27, 32, 33, 34, 35 }, stops)
+        -- #showtooltip|\n /castsequence |reset=5,target |Sinister |Strike, |Sinister ...
+        assert.are.same({ 13, 27, 42, 51, 59, 68 }, stops)
+        assert.are.equal(#MACRO, N.wordRight(MACRO, #MACRO - 2))
     end)
 
-    it("jumps left to the start of the previous word, never past the line before in one step", function()
+    it("jumps left to the start of the word, across line breaks", function()
         local N = loadUI().TextNav
-        local nl = MACRO:find("\n", 1, true)          -- byte 13
-        assert.are.equal(nl, N.wordLeft(MACRO, nl + 1)) -- from just after "/" ... back to the line start
-        assert.are.equal(nl - 1, N.wordLeft(MACRO, nl)) -- from the line start back to before the \n
-        assert.are.equal(1, N.wordLeft(MACRO, nl - 1))  -- then to "showtooltip"
-        assert.are.equal(0, N.wordLeft(MACRO, 1))
+        assert.are.equal(27, N.wordLeft(MACRO, 42))  -- back to "reset=5,target"
+        assert.are.equal(27, N.wordLeft(MACRO, 35))  -- from inside it, to its start
+        assert.are.equal(13, N.wordLeft(MACRO, 27))  -- "/castsequence"
+        assert.are.equal(0, N.wordLeft(MACRO, 13))   -- over the line break, to "#showtooltip"
         assert.are.equal(0, N.wordLeft(MACRO, 0))
-        assert.are.equal(#MACRO, N.wordRight(MACRO, #MACRO))
     end)
 
     it("treats multi-byte letters as part of words and never lands inside one", function()
