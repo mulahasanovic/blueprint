@@ -1,7 +1,7 @@
 std = "lua51"
 max_line_length = 120
 codes = true
-exclude_files = { "Libs/", ".release/", ".lua/", ".luarocks/", ".install/" }
+exclude_files = { "Libs/", ".release/", ".lua/", ".luarocks/", ".install/", ".claude/" }
 
 -- Written by the add-on.
 globals = {
@@ -54,4 +54,5 @@ read_globals = {
 -- Macro/ must stay pure Lua 5.1: no WoW globals at all.
 files["Macro/"] = { read_globals = {} }
 
-files["tests/"] = { std = "+busted" }
+-- The WoW stub (tests/helpers/wow.lua) sets WoW globals on purpose, inside insulate blocks.
+files["tests/"] = { std = "+busted", ignore = { "122" } }
