@@ -34,3 +34,4 @@ rbracket "]"
 action "Charge"
 semicolon ";"
 action "Charge"
+== diagnostics

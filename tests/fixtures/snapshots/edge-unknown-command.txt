@@ -2,3 +2,5 @@
 command "/foo"
 ws " "
 raw "[combat] X"
+== diagnostics
+1-4 warning unknownCommand word="/foo"

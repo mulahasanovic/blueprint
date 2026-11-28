@@ -11,3 +11,4 @@ action "Other Spell"
 stepSep ","
 ws " "
 action "Some Item"
+== diagnostics

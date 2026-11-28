@@ -2,3 +2,5 @@
 command "/cast[nocombat]"
 ws " "
 raw "X"
+== diagnostics
+1-15 error noSpaceAfterCommand command="/cast" fix=6-5:" "

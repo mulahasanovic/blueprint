@@ -35,3 +35,4 @@ ws " "
 action "Rescue"
 newline "\n"
 command "/stopspelltarget" cmd=stopspelltarget
+== diagnostics

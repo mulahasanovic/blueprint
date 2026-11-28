@@ -31,3 +31,4 @@ cond "harm"
 rbracket "]"
 ws " "
 action "Heilige Pein"
+== diagnostics

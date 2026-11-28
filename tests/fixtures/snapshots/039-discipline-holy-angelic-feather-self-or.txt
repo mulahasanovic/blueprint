@@ -27,3 +27,4 @@ arg "alt"
 rbracket "]"
 ws " "
 action "Angelic Feather"
+== diagnostics

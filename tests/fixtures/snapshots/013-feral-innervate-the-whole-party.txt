@@ -45,3 +45,5 @@ unit "party5"
 rbracket "]"
 ws " "
 action "innervate"
+== diagnostics
+126-131 info partyUnitRange unit="party5"

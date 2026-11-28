@@ -4,3 +4,5 @@ newline "\n"
 command "/cast" cmd=cast
 ws " "
 action "X"
+== diagnostics
+1-7 info luaComment fix=1-2:"#"

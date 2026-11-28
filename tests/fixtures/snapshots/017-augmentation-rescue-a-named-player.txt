@@ -11,3 +11,4 @@ unit "PlayerName-Realm"
 rbracket "]"
 ws " "
 action "Rescue"
+== diagnostics

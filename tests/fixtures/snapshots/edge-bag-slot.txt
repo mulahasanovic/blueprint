@@ -2,3 +2,4 @@
 command "/use" cmd=use
 ws " "
 action "0 1"
+== diagnostics

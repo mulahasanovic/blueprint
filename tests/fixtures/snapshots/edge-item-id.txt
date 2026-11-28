@@ -2,3 +2,4 @@
 command "/use" cmd=use
 ws " "
 action "item:5512"
+== diagnostics

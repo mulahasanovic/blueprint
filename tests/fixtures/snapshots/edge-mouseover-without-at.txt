@@ -8,3 +8,5 @@ cond "harm"
 rbracket "]"
 ws " "
 action "X"
+== diagnostics
+8-16 warning unitWithoutAt unit="mouseover" fix=8-7:"@"

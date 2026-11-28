@@ -7,3 +7,5 @@ ws " "
 cond "X;"
 ws " "
 cond "Y"
+== diagnostics
+7-7 error unclosedGroup

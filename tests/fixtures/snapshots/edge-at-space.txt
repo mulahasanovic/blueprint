@@ -8,3 +8,4 @@ unit "focus"
 rbracket "]"
 ws " "
 action "X"
+== diagnostics

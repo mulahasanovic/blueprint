@@ -8,3 +8,5 @@ cond "nocombat"
 rbracket "]"
 ws " "
 action "b"
+== diagnostics
+7-7 warning textBeforeGroup text="a" fix=7-8:""

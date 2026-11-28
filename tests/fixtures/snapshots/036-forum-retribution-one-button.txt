@@ -21,3 +21,4 @@ stepSep ","
 action "Wake of Ashes"
 stepSep ","
 action "Final Verdict"
+== diagnostics

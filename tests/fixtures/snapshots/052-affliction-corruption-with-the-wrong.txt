@@ -16,3 +16,5 @@ cond "exists"
 rbracket "]"
 ws " "
 action "Corruption"
+== diagnostics
+14-18 info showtooltipMismatch name="Agony"

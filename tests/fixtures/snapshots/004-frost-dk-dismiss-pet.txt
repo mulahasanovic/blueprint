@@ -2,3 +2,4 @@
 command "/script" cmd=script
 ws " "
 raw "PetDismiss()"
+== diagnostics

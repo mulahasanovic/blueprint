@@ -8,3 +8,5 @@ newline "\n"
 command "/cqs" cmd=cancelqueuedspell
 newline "\n"
 command "/stopcasting" cmd=stopcasting
+== diagnostics
+1-11 warning missingHash word="showtooltip" fix=1-0:"#"

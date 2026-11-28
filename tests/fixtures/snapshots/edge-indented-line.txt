@@ -3,3 +3,5 @@ ws "  "
 command "/cast" cmd=cast
 ws " "
 action "X"
+== diagnostics
+1-2 error indentedLine fix=1-2:""

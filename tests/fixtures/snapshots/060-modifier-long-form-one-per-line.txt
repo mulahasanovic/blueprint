@@ -28,3 +28,4 @@ arg "alt"
 rbracket "]"
 ws " "
 action "Smelting"
+== diagnostics

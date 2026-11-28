@@ -11,3 +11,4 @@ action "B"
 stepSep ","
 ws " "
 action "C"
+== diagnostics

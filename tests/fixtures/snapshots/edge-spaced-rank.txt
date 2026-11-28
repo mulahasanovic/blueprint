@@ -2,3 +2,6 @@
 command "/cast" cmd=cast
 ws " "
 action "Smite (Rank 2)"
+== diagnostics
+12-12 warning spacedRank name="Smite" fix=12-12:""
+13-20 info rank rank="Rank 2" fix=12-20:""

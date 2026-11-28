@@ -23,3 +23,6 @@ semicolon ";"
 ws " "
 action "Travel Form"
 semicolon ";"
+== diagnostics
+18-29 warning textBeforeGroup text="Travel Form," fix=18-30:""
+86-86 info trailingSemicolon fix=86-86:""

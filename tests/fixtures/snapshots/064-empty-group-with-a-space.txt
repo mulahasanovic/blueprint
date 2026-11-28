@@ -14,3 +14,4 @@ ws " "
 rbracket "]"
 ws " "
 action "Flash of Light"
+== diagnostics

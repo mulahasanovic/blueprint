@@ -39,3 +39,4 @@ unit "focus"
 rbracket "]"
 ws " "
 action "Polymorph"
+== diagnostics

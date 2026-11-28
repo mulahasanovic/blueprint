@@ -17,3 +17,4 @@ lbracket "["
 rbracket "]"
 ws " "
 action "Shadowstep"
+== diagnostics

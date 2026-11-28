@@ -6,3 +6,4 @@ targetEq "target="
 unit "mouseover"
 rbracket "]"
 action "(spell)"
+== diagnostics

@@ -7,3 +7,4 @@ unit "Name"
 rbracket "]"
 ws " "
 action "innervate"
+== diagnostics

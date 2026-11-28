@@ -31,3 +31,4 @@ cond "help"
 rbracket "]"
 ws " "
 action "Revive"
+== diagnostics

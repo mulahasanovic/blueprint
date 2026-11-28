@@ -16,3 +16,5 @@ rbracket "]"
 ws " "
 action "Milling"
 semicolon ";"
+== diagnostics
+43-43 info trailingSemicolon fix=43-43:""

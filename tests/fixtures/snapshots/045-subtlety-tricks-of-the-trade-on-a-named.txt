@@ -11,3 +11,4 @@ lbracket "["
 rbracket "]"
 ws " "
 action "Tricks of the Trade"
+== diagnostics

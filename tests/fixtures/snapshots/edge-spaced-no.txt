@@ -8,3 +8,5 @@ cond "combat"
 rbracket "]"
 ws " "
 action "X"
+== diagnostics
+8-16 warning spacedNo name="combat" fix=10-10:""

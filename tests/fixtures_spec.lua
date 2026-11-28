@@ -22,8 +22,44 @@ local function tokensSection(tokens)
     return table.concat(lines, "\n")
 end
 
+local function argsText(args)
+    local keys = {}
+    for k in pairs(args) do
+        keys[#keys + 1] = k
+    end
+    table.sort(keys)
+    local parts = {}
+    for _, k in ipairs(keys) do
+        parts[#parts + 1] = k .. "=" .. snapshot.quote(tostring(args[k]))
+    end
+    return table.concat(parts, " ")
+end
+
+local function diagnosticsSection(report)
+    local lines = { "== diagnostics" }
+    for _, d in ipairs(report.diagnostics) do
+        local line = d.s .. "-" .. d.e .. " " .. d.severity .. " " .. d.code
+        local args = argsText(d.args)
+        if args ~= "" then
+            line = line .. " " .. args
+        end
+        if d.fix then
+            line = line .. " fix=" .. d.fix.s .. "-" .. d.fix.e .. ":" .. snapshot.quote(d.fix.replacement)
+        end
+        lines[#lines + 1] = line
+    end
+    return table.concat(lines, "\n")
+end
+
+-- Fixtures run without lookups, and with the enUS table for the Explainer (docs/spec/fixtures.md).
+local function analyse(text)
+    local result = Macro.Parser.parse(text)
+    return result, Macro.Validator.validate(result)
+end
+
 local function render(text)
-    local sections = { tokensSection(Macro.Lexer.lex(text)) }
+    local _, report = analyse(text)
+    local sections = { tokensSection(Macro.Lexer.lex(text)), diagnosticsSection(report) }
     return table.concat(sections, "\n") .. "\n"
 end
 
@@ -57,6 +93,15 @@ describe("fixtures", function()
                 local ok, result = pcall(Macro.Parser.parse, text) -- 3. the Parser doesn't throw
                 assert.is_true(ok, tostring(result))
                 tree.assertWellFormed(result)
+                local okV, report = pcall(Macro.Validator.validate, result) -- 3. nor the Validator
+                assert.is_true(okV, tostring(report))
+                local found = {}
+                for _, d in ipairs(report.diagnostics) do
+                    found[d.code] = true
+                end
+                for _, code in ipairs(entry.expect and entry.expect.codes or {}) do -- 5. expected codes
+                    assert.is_true(found[code] == true, entry.id .. " should report " .. code)
+                end
                 assert.are.equal(expected or actual, actual) -- 6. snapshot
             end)
         end

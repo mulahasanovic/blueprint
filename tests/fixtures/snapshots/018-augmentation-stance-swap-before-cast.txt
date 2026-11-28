@@ -16,3 +16,4 @@ newline "\n"
 command "/cast" cmd=cast
 ws " "
 action "Eruption"
+== diagnostics

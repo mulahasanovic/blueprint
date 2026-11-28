@@ -12,3 +12,4 @@ arg "rapid fire"
 rbracket "]"
 ws " "
 action "Aimed Shot"
+== diagnostics

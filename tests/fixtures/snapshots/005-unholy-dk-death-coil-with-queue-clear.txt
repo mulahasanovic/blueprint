@@ -25,3 +25,4 @@ cond "harm"
 rbracket "]"
 ws " "
 action "Death Coil"
+== diagnostics

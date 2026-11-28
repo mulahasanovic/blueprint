@@ -21,3 +21,5 @@ action "Arcane Blast"
 stepSep ","
 ws " "
 action "Arcane Barrage"
+== diagnostics
+36-46 warning resetUnknownWord word="nocombat"

@@ -18,3 +18,4 @@ action "Avenger's Shield"
 semicolon ";"
 ws " "
 action "Avenger’s Shield"
+== diagnostics

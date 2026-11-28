@@ -10,3 +10,6 @@ newline "\n"
 command "/cast" cmd=cast
 ws " "
 action "X"
+== diagnostics
+1-1 info unknownMeta word="#"
+8-11 info unknownMeta word="#foo"

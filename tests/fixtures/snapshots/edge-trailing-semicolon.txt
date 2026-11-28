@@ -3,3 +3,5 @@ command "/cast" cmd=cast
 ws " "
 action "X"
 semicolon ";"
+== diagnostics
+8-8 info trailingSemicolon fix=8-8:""

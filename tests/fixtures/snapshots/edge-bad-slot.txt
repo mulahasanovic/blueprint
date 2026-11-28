@@ -2,3 +2,5 @@
 command "/cast" cmd=cast
 ws " "
 action "20554"
+== diagnostics
+7-11 warning badSlot slot="20554"

@@ -6,3 +6,4 @@ stepSep ","
 ws " "
 bang "!"
 action "Auto Shot"
+== diagnostics

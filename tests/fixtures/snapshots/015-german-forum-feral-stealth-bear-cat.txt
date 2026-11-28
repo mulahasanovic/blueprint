@@ -61,3 +61,4 @@ arg "3"
 rbracket "]"
 ws " "
 action "Schleichen"
+== diagnostics

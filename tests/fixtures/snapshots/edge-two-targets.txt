@@ -10,3 +10,5 @@ unit "player"
 rbracket "]"
 ws " "
 action "X"
+== diagnostics
+8-13 warning duplicateTarget unit="focus" fix=8-14:""

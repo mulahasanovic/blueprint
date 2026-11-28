@@ -13,3 +13,4 @@ newline "\n"
 command "/equipslot" cmd=equipslot
 ws " "
 action "17 0 16"
+== diagnostics

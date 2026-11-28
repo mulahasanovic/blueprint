@@ -6,3 +6,5 @@ cond "Help"
 rbracket "]"
 ws " "
 action "X"
+== diagnostics
+8-11 warning conditionCase name="Help" fix=8-11:"help"

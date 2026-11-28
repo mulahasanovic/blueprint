@@ -5,3 +5,6 @@ action "nocombat] a"
 semicolon ";"
 ws " "
 action "b"
+== diagnostics
+7-17 warning strayBracket text="nocombat] a"
+20-20 warning unreachableClause fix=18-20:""

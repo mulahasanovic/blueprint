@@ -12,6 +12,7 @@ M.FILES = {
     "Macro/Profiles/Forever.lua",
     "Macro/Lexer.lua",
     "Macro/Parser.lua",
+    "Macro/Validator.lua",
 }
 
 function M.load(paths)

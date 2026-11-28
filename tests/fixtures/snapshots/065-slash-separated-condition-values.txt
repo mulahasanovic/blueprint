@@ -13,3 +13,4 @@ action "Shield Bash"
 semicolon ";"
 ws " "
 action "Defensive Stance"
+== diagnostics

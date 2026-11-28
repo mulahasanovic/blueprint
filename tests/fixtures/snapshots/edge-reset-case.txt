@@ -5,3 +5,5 @@ action "Reset=10 A"
 stepSep ","
 ws " "
 action "B"
+== diagnostics
+15-20 warning resetCase text="Reset=" fix=15-20:"reset="

@@ -4,3 +4,4 @@ ws " "
 action "X"
 ws " "
 newline "\n"
+== diagnostics

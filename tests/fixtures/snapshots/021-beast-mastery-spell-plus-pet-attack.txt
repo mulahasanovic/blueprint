@@ -28,3 +28,4 @@ at "@"
 unit "pettarget"
 rbracket "]"
 action "Smack"
+== diagnostics

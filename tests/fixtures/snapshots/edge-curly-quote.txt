@@ -2,3 +2,4 @@
 command "/cast" cmd=cast
 ws " "
 action "Frostwyrm’s Fury"
+== diagnostics

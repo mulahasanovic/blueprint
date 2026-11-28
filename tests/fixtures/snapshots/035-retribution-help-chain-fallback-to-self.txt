@@ -22,3 +22,4 @@ unit "player"
 rbracket "]"
 ws " "
 action "Lay on Hands"
+== diagnostics

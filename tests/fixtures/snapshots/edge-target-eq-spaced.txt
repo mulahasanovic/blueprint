@@ -10,3 +10,5 @@ cond "focus"
 rbracket "]"
 ws " "
 action "X"
+== diagnostics
+8-21 warning spacedTargetEq unit="focus" fix=8-21:"@focus"

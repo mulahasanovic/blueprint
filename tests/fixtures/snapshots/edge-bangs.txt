@@ -3,3 +3,4 @@ command "/cast" cmd=cast
 ws " "
 bang "!!"
 action "Stealth"
+== diagnostics

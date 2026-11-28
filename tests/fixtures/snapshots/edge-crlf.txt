@@ -5,3 +5,4 @@ command "/cast" cmd=cast
 ws " "
 action "X"
 newline "\r\n"
+== diagnostics

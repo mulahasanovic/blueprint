@@ -9,3 +9,4 @@ unit "mouseover"
 rbracket "]"
 ws " "
 action "Soulstone"
+== diagnostics

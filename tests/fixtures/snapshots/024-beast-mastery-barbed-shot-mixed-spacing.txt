@@ -17,3 +17,4 @@ action "Barbed Shot"
 semicolon ";"
 ws " "
 action "Barbed Shot"
+== diagnostics

@@ -6,3 +6,5 @@ ws " "
 lbracket "["
 cond "combat"
 rbracket "]"
+== diagnostics
+7-7 error groupAfterAction text="X"

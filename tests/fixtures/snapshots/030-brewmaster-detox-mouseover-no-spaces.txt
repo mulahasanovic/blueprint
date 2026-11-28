@@ -18,3 +18,5 @@ rbracket "]"
 action "Detox"
 semicolon ";"
 action "Detox"
+== diagnostics
+64-68 warning unreachableClause fix=63-68:""

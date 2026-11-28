@@ -16,3 +16,4 @@ lbracket "["
 rbracket "]"
 ws " "
 action "Remove Curse"
+== diagnostics

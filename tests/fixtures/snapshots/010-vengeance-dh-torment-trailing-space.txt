@@ -17,3 +17,4 @@ lbracket "["
 rbracket "]"
 action "Torment"
 ws " "
+== diagnostics

@@ -2,3 +2,4 @@
 command "/use" cmd=use
 ws " "
 link "|cffffffff|Hitem:5512::::::::80:::::|h[Healthstone]|h|r"
+== diagnostics

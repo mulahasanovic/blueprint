@@ -9,3 +9,5 @@ ws " "
 cond "harm"
 rbracket "]"
 semicolon ";"
+== diagnostics
+26-26 info trailingSemicolon fix=26-26:""

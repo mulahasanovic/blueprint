@@ -31,3 +31,4 @@ ws " "
 lbracket "["
 cond "harm"
 rbracket "]"
+== diagnostics

@@ -4,3 +4,5 @@ newline "\n"
 command "/cast" cmd=cast
 ws " "
 action "X"
+== diagnostics
+1-11 warning missingHash word="showtooltip" fix=1-0:"#"

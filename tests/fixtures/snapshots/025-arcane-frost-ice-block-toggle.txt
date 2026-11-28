@@ -10,3 +10,4 @@ newline "\n"
 command "/cancelaura" cmd=cancelaura
 ws " "
 action "Ice Block"
+== diagnostics

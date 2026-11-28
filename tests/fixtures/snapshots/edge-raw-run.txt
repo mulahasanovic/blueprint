@@ -2,3 +2,4 @@
 command "/run" cmd=run
 ws " "
 raw "print(\"a;b,c\") -- [x]"
+== diagnostics

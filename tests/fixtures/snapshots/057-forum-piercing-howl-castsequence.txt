@@ -40,3 +40,4 @@ action "Hamstring"
 stepSep ","
 ws " "
 action "Hamstring"
+== diagnostics

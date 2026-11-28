@@ -49,3 +49,7 @@ unit "player"
 rbracket "]"
 ws " "
 action "Machtwort: Schild"
+== diagnostics
+1-4 error indentedLine fix=1-4:""
+18-21 error indentedLine fix=18-21:""
+35-38 error indentedLine fix=35-38:""

@@ -17,3 +17,4 @@ action "Moonfire"
 stepSep ","
 ws " "
 action "Sunfire"
+== diagnostics

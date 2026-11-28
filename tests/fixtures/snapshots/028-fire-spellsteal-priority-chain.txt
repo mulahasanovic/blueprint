@@ -26,3 +26,4 @@ action "Spellsteal"
 semicolon ";"
 ws " "
 action "Spellsteal"
+== diagnostics

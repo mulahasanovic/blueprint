@@ -8,3 +8,4 @@ arg "shift"
 rbracket "]"
 ws " "
 action "X"
+== diagnostics

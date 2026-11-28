@@ -12,3 +12,5 @@ rbracket "]"
 ws " "
 action "Avenger's Shield"
 semicolon ";"
+== diagnostics
+62-62 info trailingSemicolon fix=62-62:""

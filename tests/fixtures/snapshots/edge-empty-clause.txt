@@ -7,3 +7,5 @@ rbracket "]"
 semicolon ";"
 ws " "
 action "X"
+== diagnostics
+7-14 info emptyClause

@@ -1,0 +1,291 @@
+local Macro = require("tests.helpers.macro").load()
+local Parser, Validator = Macro.Parser, Macro.Validator
+
+local function validate(text, ctx)
+    local result = Parser.parse(text)
+    return Validator.validate(result, ctx), result
+end
+
+-- "code s-e" for every diagnostic, in report order.
+local function codes(text, ctx)
+    local out = {}
+    for _, d in ipairs(validate(text, ctx).diagnostics) do
+        out[#out + 1] = d.code .. " " .. d.s .. "-" .. d.e
+    end
+    return out
+end
+
+-- Just the codes, for tests that don't care where.
+local function codeSet(text, ctx)
+    local out = {}
+    for _, d in ipairs(validate(text, ctx).diagnostics) do
+        out[#out + 1] = d.code
+    end
+    return out
+end
+
+local function find(text, code, ctx)
+    for _, d in ipairs(validate(text, ctx).diagnostics) do
+        if d.code == code then
+            return d
+        end
+    end
+end
+
+describe("Validator: report", function()
+    it("returns diagnostics, resolved and analysis, and nothing for a clean macro", function()
+        local report = validate("#showtooltip\n/cast [@mouseover,help,nodead][] Flash Heal")
+        assert.are.same({}, report.diagnostics)
+        assert.is_table(report.resolved)
+        assert.is_table(report.analysis)
+    end)
+
+    it("includes the Parser's diagnostics, sorted by position", function()
+        assert.are.same({ "textBeforeGroup 7-7", "unknownCondition 10-13" }, codes("/cast a [fake] b"))
+    end)
+
+    it("never throws on random input", function()
+        math.randomseed(42)
+        local pieces = { "[", "]", "@", ";", ",", "/", ":", "!", "#", " ", "\n", "a", "no", "mod", "help",
+            "/cast ", "/castsequence ", "#showtooltip ", "reset=", "target=", "(Rank 2)", "13", "party9", "--" }
+        for _ = 1, 1000 do
+            local parts = {}
+            for k = 1, math.random(0, 16) do
+                parts[k] = pieces[math.random(#pieces)]
+            end
+            local input = table.concat(parts)
+            local ok, err = pcall(Validator.validate, Parser.parse(input), {
+                lookup = { spell = function() return nil end, item = function() return nil end } })
+            assert.is_true(ok, ("%q"):format(input) .. ": " .. tostring(err))
+        end
+    end)
+end)
+
+describe("Validator: overLimit", function()
+    it("is an error over 255 characters, counted as characters", function()
+        assert.are.same({}, codes("/cast " .. ("ж"):rep(249)))     -- 255 characters, 504 bytes
+        local d = find("/cast " .. ("ж"):rep(250), "overLimit")    -- 256 characters
+        assert.are.equal("error", d.severity)
+        assert.are.same({ count = 256, limit = 255 }, d.args)
+        assert.are.equal(6 + 249 * 2 + 1, d.s)                     -- the first character over the limit
+    end)
+end)
+
+describe("Validator: inert commands", function()
+    it("reports only syntax diagnostics on a command with an unclosed group", function()
+        assert.are.same({ "unclosedGroup 7-7" }, codes("/cast [fake X; Y"))
+        local report, result = validate("/cast [fake X")
+        assert.is_true(report.analysis[result.lines[1].command].inert)
+    end)
+end)
+
+describe("Validator: lines and commands", function()
+    it("flags a missing space after a known command, with a fix that inserts it", function()
+        local d = find("/cast[nocombat] X", "noSpaceAfterCommand")
+        assert.are.equal("error", d.severity)
+        assert.are.same({ s = 6, e = 5, replacement = " " }, d.fix)
+        assert.are.same({ "noSpaceAfterCommand 1-15" }, codes("/cast[nocombat] X"))
+    end)
+
+    it("warns about unknown commands, which may come from an add-on", function()
+        assert.are.same({ "unknownCommand 1-4" }, codes("/foo [combat] X"))
+    end)
+
+    it("flags an indented line, which the game sends as chat (run 3)", function()
+        local d = find("  /cast X", "indentedLine")
+        assert.are.equal("error", d.severity)
+        assert.are.same({ s = 1, e = 2, replacement = "" }, d.fix)
+    end)
+
+    it("explains plain lines: a missing #, a -- note, or chat", function()
+        assert.are.same({ s = 1, e = 0, replacement = "#" }, find("showtooltip\n/cast X", "missingHash").fix)
+        local dash = find("-- heal\n/cast X", "luaComment")
+        assert.are.equal("info", dash.severity)
+        assert.are.same({ s = 1, e = 2, replacement = "#" }, dash.fix)
+        assert.are.same({ "chatLine 1-5" }, codes("hello"))
+    end)
+
+    it("errors on a meta command in the wrong case and notes unknown meta words", function()
+        local d = find("#Showtooltip\n/cast X", "metaCase")
+        assert.are.equal("error", d.severity)
+        assert.are.same({ s = 1, e = 12, replacement = "#showtooltip" }, d.fix)
+        assert.are.same({ "unknownMeta 1-1", "unknownMeta 8-11" }, codes("# note\n#foo\n/cast X"))
+    end)
+
+    it("warns about a second #show or #showtooltip, which the game ignores", function()
+        assert.are.same({ "duplicateShow 14-31" }, codes("#showtooltip\n#showtooltip Smite\n/cast Smite"))
+    end)
+
+    it("notes a #showtooltip spell that no command casts", function()
+        assert.are.same({ "showtooltipMismatch 14-18" }, codes("#showtooltip Smite\n/cast Heal"))
+        assert.are.same({}, codes("#showtooltip Smite\n/cast [combat] Heal; Smite"))
+    end)
+end)
+
+describe("Validator: groups and conditions", function()
+    it("warns about unknown conditions and suggests the one close known name", function()
+        local d = find("/cast [comabt] X", "unknownCondition")
+        assert.are.same({ name = "comabt", negated = false, suggestion = "combat" }, d.args)
+        assert.are.same({ s = 8, e = 13, replacement = "combat" }, d.fix)
+        assert.is_nil(find("/cast [xyzzy] X", "unknownCondition").fix)
+        assert.are.same({ 10, 13 }, { find("/cast [nofake] X", "unknownCondition").s,
+            find("/cast [nofake] X", "unknownCondition").e })
+    end)
+
+    it("gives one specific code per common mistake instead of unknownCondition", function()
+        assert.are.same({ "conditionCase" }, codeSet("/cast [Help] X"))
+        assert.are.same({ s = 8, e = 11, replacement = "help" }, find("/cast [Help] X", "conditionCase").fix)
+        assert.are.same({ "spacedNo" }, codeSet("/cast [no combat] X"))
+        assert.are.same({ s = 10, e = 10, replacement = "" }, find("/cast [no combat] X", "spacedNo").fix)
+        assert.are.same({ "unitWithoutAt" }, codeSet("/cast [mouseover,harm] X"))
+        assert.are.same({ s = 8, e = 7, replacement = "@" }, find("/cast [mouseover] X", "unitWithoutAt").fix)
+        assert.are.same({ "spacedTargetEq" }, codeSet("/cast [target = focus] X"))
+        assert.are.same({ s = 8, e = 21, replacement = "@focus" },
+            find("/cast [target = focus] X", "spacedTargetEq").fix)
+        assert.are.same({ "removedCondition" }, codeSet("/cast [talent:2/1] X"))
+    end)
+
+    it("checks arguments against what each conditional takes", function()
+        assert.are.same({ "badArg" }, codeSet("/cast [mod:shiftt] X"))
+        assert.are.same({ "badArg" }, codeSet("/cast [stance:x] X"))
+        assert.are.same({ "badArg" }, codeSet("/cast [spec] X"))     -- spec needs a number
+        assert.are.same({ "badArg" }, codeSet("/cast [combat:1] X")) -- combat takes none
+        assert.are.same({}, codeSet("/cast [mod:shift/ctrlalt,mod:SELFCAST,form:0/1,group:raid] X"))
+    end)
+
+    it("warns about an ignored Target override and notes party5", function()
+        local d = find("/cast [@focus,@player] X", "duplicateTarget")
+        assert.are.same({ unit = "focus" }, d.args)
+        assert.are.same({ s = 8, e = 14, replacement = "" }, d.fix)
+        assert.are.same({ "partyUnitRange" }, codeSet("/cast [@party5] X"))
+        assert.are.same({}, codeSet("/cast [@party4] X"))
+    end)
+
+    it("notes a repeated condition and warns about a contradiction", function()
+        local dup = find("/cast [combat,combat] X", "duplicateCondition")
+        assert.are.same({ s = 14, e = 20, replacement = "" }, dup.fix)
+        assert.are.same({ "contradiction" }, codeSet("/cast [combat,nocombat] X; Y"))
+    end)
+end)
+
+describe("Validator: clauses and actions", function()
+    it("warns about clauses after an unconditional one, with a fix that removes them", function()
+        local d = find("/cast [] X; Y", "unreachableClause")
+        assert.are.same({ 13, 13 }, { d.s, d.e })
+        assert.are.same({ s = 11, e = 13, replacement = "" }, d.fix)
+        assert.are.same({ "unreachableClause" }, codeSet("/cast X; Y"))
+        assert.are.same({ "unknownCondition", "unreachableClause" }, codeSet("/cast [fake] X; Y")) -- always true
+        assert.are.same({ "unknownCondition" }, codeSet("/cast [nofake] X; Y"))  -- negated unknown never is
+    end)
+
+    it("notes an empty clause as a do-nothing idiom, and a trailing ; on its own", function()
+        assert.are.same({ "emptyClause 7-14" }, codes("/cast [combat]; X"))
+        assert.are.same({ "trailingSemicolon 8-8" }, codes("/cast X;"))
+        assert.are.same({ s = 8, e = 8, replacement = "" }, find("/cast X;", "trailingSemicolon").fix)
+    end)
+
+    it("warns about a stray ], a spaced rank and a bad slot, and notes a rank", function()
+        assert.are.same({ "strayBracket" }, codeSet("/cast nocombat] X"))
+        assert.are.same({ "rank 12-19" }, codes("/cast Smite(Rank 2)"))
+        assert.are.same({ s = 12, e = 19, replacement = "" }, find("/cast Smite(Rank 2)", "rank").fix)
+        assert.are.same({ "spacedRank 12-12", "rank 13-20" }, codes("/cast Smite (Rank 2)"))
+        assert.are.same({ "badSlot" }, codeSet("/cast 20554"))
+        assert.are.same({ "badSlot" }, codeSet("/use 0"))
+        assert.are.same({}, codeSet("/use 13"))
+    end)
+end)
+
+describe("Validator: sequences", function()
+    it("warns about Reset= in the wrong case, with a fix that lowercases it", function()
+        local d = find("/castsequence Reset=10 A, B", "resetCase")
+        assert.are.same({ s = 15, e = 20, replacement = "reset=" }, d.fix)
+    end)
+
+    it("checks reset words and numbers", function()
+        assert.are.same({}, codeSet("/castsequence reset=5/target/combat A, B"))
+        assert.are.same({ "resetUnknownWord" }, codeSet("/castsequence reset=10/nocombat A, B"))
+        assert.are.same({ "resetNumber" }, codeSet("/castsequence reset=1.5 A, B"))
+        assert.are.same({ "resetNumber" }, codeSet("/castsequence reset=5/10 A, B"))
+    end)
+
+    it("warns about an empty step", function()
+        assert.are.same({ "emptyStep" }, codeSet("/castsequence A,,B"))
+    end)
+end)
+
+describe("Validator: analysis facts", function()
+    it("marks unknown conditions always true, or always false when negated", function()
+        local report, result = validate("/cast [fake,nofake2] X")
+        local g = result.lines[1].command.clauses[1].groups[1]
+        assert.is_true(report.analysis[g.conditions[1]].alwaysTrue)
+        assert.is_true(report.analysis[g.conditions[2]].alwaysFalse)
+        assert.is_true(report.analysis[g].neverMatches)
+    end)
+
+    it("marks groups that always match, unconditional and unreachable clauses, and do-nothing ones", function()
+        local report, result = validate("/cast [combat]; [] X; Y")
+        local cs = result.lines[1].command.clauses
+        assert.is_true(report.analysis[cs[1]].doesNothing)
+        assert.is_true(report.analysis[cs[2].groups[1]].alwaysMatches)
+        assert.is_true(report.analysis[cs[2]].unconditional)
+        assert.is_true(report.analysis[cs[3]].unreachable)
+        assert.is_true(report.analysis[cs[3]].unconditional)
+    end)
+end)
+
+describe("Validator: lookups", function()
+    local book = {
+        spell = function(name)
+            local known = { ["Flash Heal"] = { id = 2061, known = true, icon = 135907 } }
+            return known[name]
+        end,
+        item = function(text)
+            local items = { Healthstone = { id = 5512, icon = 538745 }, ["item:5512"] = { id = 5512, icon = 538745 } }
+            return items[text]
+        end,
+    }
+
+    it("resolves Actions into the side table and leaves the tree untouched", function()
+        local report, result = validate("/cast Flash Heal\n/use Healthstone\n/use item:5512", { lookup = book })
+        local a1 = result.lines[1].command.clauses[1].action
+        local a2 = result.lines[2].command.clauses[1].action
+        local a3 = result.lines[3].command.clauses[1].action
+        assert.are.same({ id = 2061, known = true, icon = 135907 }, report.resolved[a1])
+        assert.are.same({ id = 5512, icon = 538745 }, report.resolved[a2])
+        assert.are.equal(5512, report.resolved[a3].id)
+        assert.is_nil(a1.known) -- resolved data never goes into the AST
+        assert.are.same({}, report.diagnostics)
+    end)
+
+    it("warns about names the lookups can't find", function()
+        assert.are.same({ "spellUnknown 7-15" }, codes("/cast Flsh Heal", { lookup = book }))
+        assert.are.same({ "itemNotFound 6-12" }, codes("/use Nothing", { lookup = book }))
+        assert.are.same({ "itemNotFound 6-13" }, codes("/use item:123", { lookup = book }))
+        assert.are.same({}, codes("/castsequence Flash Heal, Flash Heal", { lookup = book }))
+        assert.are.same({}, codes("/target Flsh Heal", { lookup = book })) -- not a spell command
+    end)
+
+    it("skips the checks a missing lookup would need", function()
+        assert.are.same({}, codes("/cast Flsh Heal"))
+        assert.are.same({}, codes("/use Nothing"))
+    end)
+end)
+
+describe("Validator: commands that need no value", function()
+    it("doesn't call an empty clause a do-nothing on /focus, /stopmacro, /startattack and friends", function()
+        assert.are.same({}, codes("/focus [@mouseover]"))
+        assert.are.same({}, codes("/stopmacro [channeling:Void Ray]"))
+        assert.are.same({}, codes("/startattack [harm]"))
+        assert.are.same({ "emptyClause 7-14" }, codes("/cast [combat]; X"))
+    end)
+end)
+
+describe("Validator: no double reports", function()
+    it("doesn't read a chat link's [Name] as a stray ]", function()
+        assert.are.same({}, codes("/use |cffffffff|Hitem:5512::::::::80:::::|h[Healthstone]|h|r"))
+    end)
+
+    it("reports a spell before its group once, as groupAfterAction", function()
+        assert.are.same({ "groupAfterAction" }, codeSet("/cast X [combat]"))
+    end)
+end)

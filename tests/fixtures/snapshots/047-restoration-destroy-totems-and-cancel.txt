@@ -22,3 +22,4 @@ newline "\n"
 command "/cancelaura" cmd=cancelaura
 ws " "
 action "slow fall"
+== diagnostics

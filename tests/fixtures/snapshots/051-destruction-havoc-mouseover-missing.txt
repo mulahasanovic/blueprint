@@ -19,3 +19,5 @@ cond "harm"
 rbracket "]"
 ws " "
 action "Havoc"
+== diagnostics
+27-35 warning unitWithoutAt unit="mouseover" fix=27-26:"@"
