@@ -301,6 +301,64 @@ function widgets.updateActions()
     widgets.save:SetEnabled(not doc.over and (dirty or not open))
     widgets.revert:SetEnabled(open ~= nil and dirty)
     widgets.delete:SetEnabled(open ~= nil)
+    widgets.saveDraft(dirty)
+end
+
+---------------------------------------------------------------- drafts and window settings (#34)
+
+local function draftKey()
+    return UI.Drafts.key(UnitName("player"), GetRealmName())
+end
+
+-- Unsaved work is kept per character; a clean macro leaves no draft.
+function widgets.saveDraft(dirty)
+    if not ns.db or widgets.restoring then
+        return
+    end
+    if not dirty then
+        ns.db.drafts[draftKey()] = nil
+        return
+    end
+    local open = UI.open
+    UI.Drafts.save(ns.db, draftKey(), { text = doc.text, icon = UI.pendingIcon,
+        open = open and { tab = open.tab, name = open.name } or nil, name = widgets.nameBox:GetText() })
+end
+
+-- Brings back this character's draft when the window is first built after /reload or login.
+local function restoreDraft()
+    local r = ns.db and UI.Drafts.resolve(UI.Drafts.load(ns.db, draftKey()), UI.MacroList.find)
+    if not r then
+        return
+    end
+    widgets.restoring = true
+    if r.open then
+        widgets.load(r.open)
+    end
+    widgets.edit:SetText(r.text)
+    if r.name then
+        widgets.nameBox:SetText(r.name)
+    end
+    widgets.history = UI.History.new(r.text)
+    UI.pendingIcon = r.icon
+    widgets.restoring = false
+    widgets.updateActions()
+end
+
+local function saveWindow()
+    if not ns.db then
+        return
+    end
+    local point, _, relPoint, x, y = frame:GetPoint()
+    local w = ns.db.window
+    w.point, w.relPoint, w.x, w.y = point, relPoint, x, y
+end
+
+local function restoreWindow()
+    local w = ns.db and ns.db.window
+    if w and w.point then
+        frame:ClearAllPoints()
+        frame:SetPoint(w.point, UIParent, w.relPoint or w.point, w.x or 0, w.y or 0)
+    end
 end
 
 ---------------------------------------------------------------- problems (#31)
@@ -564,7 +622,10 @@ local function build()
     frame:SetClampedToScreen(true)
     frame:RegisterForDrag("LeftButton")
     frame:SetScript("OnDragStart", frame.StartMoving)
-    frame:SetScript("OnDragStop", frame.StopMovingOrSizing)
+    frame:SetScript("OnDragStop", function(self)
+        self:StopMovingOrSizing()
+        saveWindow()
+    end)
     if frame.CloseButton then
         -- The template's handler goes through HideUIPanel, which can refuse in combat (#26).
         frame.CloseButton:SetScript("OnClick", function() frame:Hide() end)
@@ -652,6 +713,9 @@ local function build()
         t:SetHitRectInsets(0, -(label:GetStringWidth() + 4), 0, 0)
         t:SetScript("OnClick", function(self)
             if panes:toggle(id) then
+                if ns.db then
+                    ns.db.window.panes = panes:state()
+                end
                 layoutPanes()
             else
                 self:SetChecked(true)
@@ -712,11 +776,13 @@ local function build()
         widgets.updateActions()
     end)
 
-    panes = UI.Panes.new(PANE_IDS)
+    panes = UI.Panes.new(PANE_IDS, ns.db and ns.db.window.panes)
     doc = UI.Document.new(ns.Lookups)
     doc:onChange(refresh)
     doc:setText("")
     layoutPanes()
+    restoreWindow()
+    restoreDraft()
     frame:Hide()
 end
 

@@ -802,3 +802,15 @@ add({
         .. "texts and counts. Use shortened text: the counter drops and Save works again. Click Run.",
     run = windowState,
 })
+
+---------------------------------------------------------------- drafts and window position (#34)
+
+add({
+    id = "ui.drafts", ticket = "#34", kind = "guided",
+    question = "Do unsaved text, the open macro and the window position survive /reload and a logout?",
+    steps = "Open one of your macros, change its text without saving (the title shows *), and drag the window "
+        .. "somewhere new. /reload, then /bpm: the same macro, your unsaved text, the * and the position should "
+        .. "all be back. Log out and in on the same character: same again. On another character the draft "
+        .. "should not appear. Revert or Save afterwards. Click Run.",
+    run = windowState,
+})

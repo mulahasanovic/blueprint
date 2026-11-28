@@ -2,13 +2,39 @@ local addonName, ns = ...
 local L = ns.L
 
 -- SavedVariables schema. Bump CURRENT and add migrations[CURRENT] for every change.
-local CURRENT = 1
+-- Migrations restructure old data and never read DEFAULTS; defaults fill missing keys afterwards,
+-- so a new default reaches every user (CLAUDE.md → SavedVariables).
+local CURRENT = 2
 
 local migrations = {
     [1] = function(db)
         db.debug = db.debug or { results = {} }
     end,
+    -- 2 (#34): drafts per character and window settings. Both are new keys, which the defaults add;
+    -- nothing old needs reshaping.
+    [2] = function() end,
 }
+
+local DEFAULTS = {
+    drafts = {}, -- ["Name-Realm"] = { text, open = { tab, name }, icon }
+    window = {}, -- point, x, y, panes
+}
+
+-- Fills keys that are missing (recursively for tables), never overwriting saved values.
+local function applyDefaults(db, defaults)
+    for key, value in pairs(defaults) do
+        if db[key] == nil then
+            if type(value) == "table" then
+                db[key] = {}
+                applyDefaults(db[key], value)
+            else
+                db[key] = value
+            end
+        elseif type(value) == "table" and type(db[key]) == "table" then
+            applyDefaults(db[key], value)
+        end
+    end
+end
 
 ns.SCHEMA_VERSION = CURRENT
 
@@ -32,6 +58,8 @@ local function onLoaded(event, name)
     BlueprintMacroDB = BlueprintMacroDB or {}
     if not migrate(BlueprintMacroDB) then
         ns.Print(L.DB_NEWER)
+    else
+        applyDefaults(BlueprintMacroDB, DEFAULTS)
     end
     ns.db = BlueprintMacroDB
 end

@@ -36,6 +36,7 @@ UI\IconPicker.lua
 UI\ShortenPreview.lua
 UI\TextNav.lua
 UI\History.lua
+UI\Drafts.lua
 UI\MainFrame.lua
 
 #@debug@

@@ -13,7 +13,8 @@ describe("Core/DB", function()
             local env, ns = setup()
             _G.BlueprintMacroDB = nil
             env.fire("ADDON_LOADED", wow.ADDON_NAME)
-            assert.are.same({ schemaVersion = ns.SCHEMA_VERSION, debug = { results = {} } }, ns.db)
+            assert.are.same({ schemaVersion = ns.SCHEMA_VERSION, debug = { results = {} }, drafts = {}, window = {} },
+                ns.db)
         end)
     end)
 
@@ -36,7 +37,7 @@ describe("Core/DB", function()
             _G.BlueprintMacroDB = { debug = { results = results } }
             env.fire("ADDON_LOADED", wow.ADDON_NAME)
             assert.are.equal(results, ns.db.debug.results)
-            assert.are.equal(1, ns.db.schemaVersion)
+            assert.are.equal(ns.SCHEMA_VERSION, ns.db.schemaVersion)
         end)
 
         it("is safe to run twice", function()
@@ -47,7 +48,8 @@ describe("Core/DB", function()
             files[#files + 1] = "Core/DB.lua"
             env.load(files)
             env.fire("ADDON_LOADED", wow.ADDON_NAME)
-            local snapshot = { schemaVersion = first.schemaVersion, debug = first.debug }
+            local snapshot = { schemaVersion = first.schemaVersion, debug = first.debug, drafts = first.drafts,
+                window = first.window }
             first.schemaVersion = 0 -- force the migration to run again on the same data
             local env2 = wow.install()
             env2.load(files)
@@ -64,6 +66,52 @@ describe("Core/DB", function()
             env.fire("ADDON_LOADED", wow.ADDON_NAME)
             assert.are.same({ schemaVersion = 999, future = true }, ns.db)
             assert.are.equal(1, #env.printed)
+        end)
+    end)
+end)
+
+describe("Core/DB schema 2 (#34)", function()
+    insulate("from schema 1", function()
+        it("keeps the debug results and adds drafts and window settings", function()
+            local env, ns = setup()
+            local results = { ["ui.open"] = { status = "yes" } }
+            _G.BlueprintMacroDB = { schemaVersion = 1, debug = { results = results } }
+            env.fire("ADDON_LOADED", wow.ADDON_NAME)
+            assert.are.equal(2, ns.db.schemaVersion)
+            assert.are.equal(results, ns.db.debug.results)
+            assert.are.same({}, ns.db.drafts)
+            assert.are.same({}, ns.db.window)
+        end)
+    end)
+
+    insulate("defaults", function()
+        it("only fill keys that are missing, never overwriting saved values", function()
+            local env, ns = setup()
+            local drafts = { ["Bob-Realm"] = { text = "/cast X" } }
+            _G.BlueprintMacroDB = { schemaVersion = 2, debug = { results = {} }, drafts = drafts,
+                window = { point = "TOPLEFT", x = 10, y = -20 } }
+            env.fire("ADDON_LOADED", wow.ADDON_NAME)
+            assert.are.equal(drafts, ns.db.drafts)
+            assert.are.same({ point = "TOPLEFT", x = 10, y = -20 }, ns.db.window)
+        end)
+    end)
+
+    insulate("running twice", function()
+        it("gives the same table", function()
+            local files = { unpack(wow.CORE) }
+            files[#files + 1] = "Core/DB.lua"
+            local saved = { schemaVersion = 1, debug = { results = {} } }
+            local env = wow.install()
+            _G.BlueprintMacroDB = saved
+            env.load(files)
+            env.fire("ADDON_LOADED", wow.ADDON_NAME)
+            local first = { drafts = saved.drafts, window = saved.window, schemaVersion = saved.schemaVersion }
+            saved.schemaVersion = 1 -- run migration 2 again on the same data
+            local env2 = wow.install()
+            env2.load(files)
+            env2.fire("ADDON_LOADED", wow.ADDON_NAME)
+            assert.are.same(first,
+                { drafts = saved.drafts, window = saved.window, schemaVersion = saved.schemaVersion })
         end)
     end)
 end)
