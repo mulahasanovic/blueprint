@@ -17,6 +17,7 @@ globals = {
 read_globals = {
     "_G",
     "C_AddOns",
+    "C_Item",
     "C_Spell",
     "C_SpellBook",
     "ChatFontNormal",

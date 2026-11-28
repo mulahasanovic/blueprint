@@ -616,3 +616,21 @@ add({
         .. "\"Interface action blocked\". Click Run.",
     run = windowState,
 })
+
+---------------------------------------------------------------- in-game lookups (#28)
+
+add({
+    id = "lookup.real", ticket = "#28", kind = "auto",
+    question = "Do the Validator's lookups find your spells and items in game, with icons?",
+    run = function(ctx)
+        local picks = ns.DebugSpells.Pick()
+        local spell = ns.Lookups.spell(picks.harm1.name)
+        local other = ns.Lookups.spell(C_Spell.GetSpellName(133) or "Fireball") -- another class's spell
+        local stone = ns.Lookups.item("item:6948")                              -- Hearthstone
+        local function show(r)
+            return r and ctx.show(r.id, r.known, r.icon) or "nil"
+        end
+        return picks.harm1.name .. "=" .. show(spell) .. " // Fireball=" .. show(other)
+            .. " // item:6948=" .. show(stone) .. " // typo=" .. show(ns.Lookups.spell("Flsh Heal"))
+    end,
+})

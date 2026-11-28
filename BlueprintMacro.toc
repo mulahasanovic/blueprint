@@ -12,6 +12,7 @@ Core\Events.lua
 Core\DB.lua
 Core\Combat.lua
 Core\Slash.lua
+Core\Lookups.lua
 
 Macro\Utf8.lua
 Macro\Commands.lua
