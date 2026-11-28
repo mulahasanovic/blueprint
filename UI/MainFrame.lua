@@ -258,15 +258,28 @@ function widgets.saveMacro()
     UI.Sound("IG_MAINMENU_OPTION_CHECKBOX_ON")
     local open = UI.open
     local tab = open and open.tab or widgets.macroBar.tab
-    local result = UI.MacroStore.save({ tab = tab, original = open and open.name,
-        name = widgets.nameBox:GetText(), body = widgets.edit:GetText(), icon = UI.pendingIcon })
-    if result.status == "saved" then
-        local icon = UI.pendingIcon or (open and open.icon) or UI.MacroStore.QUESTION_MARK
-        UI.open = { tab = tab, name = result.name, body = widgets.edit:GetText(), icon = icon }
-        UI.pendingIcon = nil
+    local body, icon = widgets.edit:GetText(), UI.pendingIcon or (open and open.icon) or UI.MacroStore.QUESTION_MARK
+    local pendingIcon = UI.pendingIcon
+    -- Marks the window as saved: now, or after combat for a queued save.
+    local function saved(result)
+        UI.open = { tab = tab, name = result.name, body = body, icon = icon }
+        if UI.pendingIcon == pendingIcon then
+            UI.pendingIcon = nil
+        end
         widgets.macroBar.tab, widgets.macroBar.selected = tab, result.name
         widgets.macroBar:refresh()
         tell(L.UI_SAVED:format(result.name))
+        widgets.updateActions()
+    end
+    local result = UI.MacroStore.save({ tab = tab, original = open and open.name,
+        name = widgets.nameBox:GetText(), body = body, icon = pendingIcon }, function(later)
+        if later.status == "saved" then
+            ns.Print(L.UI_SAVED:format(later.name))
+            saved(later)
+        end
+    end)
+    if result.status == "saved" then
+        saved(result)
     elseif result.status == "queued" then
         tell(L.UI_QUEUED)
     else
@@ -306,7 +319,14 @@ function widgets.deleteMacro()
     widgets.confirmDelete = false
     widgets.delete:SetText(L.UI_DELETE)
     fit(widgets.delete)
-    local result = UI.MacroStore.delete(open.tab, open.name)
+    local result = UI.MacroStore.delete(open.tab, open.name, function(later)
+        if later.status == "deleted" then -- queued in combat, done now
+            ns.Print(L.UI_DELETED:format(later.name))
+            if UI.open and UI.open.tab == open.tab and UI.open.name == later.name then
+                widgets.newMacro()
+            end
+        end
+    end)
     if result.status == "deleted" then
         widgets.newMacro()
         tell(L.UI_DELETED:format(result.name))
@@ -378,9 +398,9 @@ end
 local function restoreDraft()
     local r = ns.db and UI.Drafts.resolve(UI.Drafts.load(ns.db, draftKey()), UI.MacroList.find)
     if not r then
+        widgets.restoring = false
         return
     end
-    widgets.restoring = true
     if r.open then
         widgets.load(r.open)
     end
@@ -835,6 +855,9 @@ local function build()
         widgets.updateActions()
     end)
 
+    -- Until the draft is restored, the empty start-up text must not count as "nothing unsaved":
+    -- that wiped every draft on the first /bpm after a reload (found in game).
+    widgets.restoring = true
     panes = UI.Panes.new(PANE_IDS, ns.db and ns.db.window.panes)
     doc = UI.Document.new(ns.Lookups)
     doc:onChange(refresh)

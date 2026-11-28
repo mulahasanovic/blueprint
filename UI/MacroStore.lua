@@ -37,13 +37,17 @@ function MacroStore.checkName(tab, name, original)
     return nil
 end
 
--- Runs fn now, or queues it under key when in combat.
-local function perform(key, label, fn)
+-- Runs fn now, or queues it under key when in combat. onDone(result), if given, hears how queued
+-- work ended once combat is over, so the window can update (found in game: it kept showing *).
+local function perform(key, label, fn, onDone)
     if InCombatLockdown() then
         ns.RunOutOfCombat(key, function()
             local result = fn()
             if result.status == "error" then
                 ns.Print(L["UI_ERR_" .. result.code] or result.code)
+            end
+            if onDone then
+                onDone(result)
             end
         end, label)
         return { status = "queued" }
@@ -53,7 +57,7 @@ end
 
 -- req: { tab, name, body, original? (the open macro's name), icon? }. Returns
 -- { status = "saved", name } | { status = "queued" } | { status = "error", code }.
-function MacroStore.save(req)
+function MacroStore.save(req, onDone)
     local name, body = trim(req.name), req.body or ""
     local nameError = MacroStore.checkName(req.tab, name, req.original)
     if nameError then
@@ -86,11 +90,11 @@ function MacroStore.save(req)
             CreateMacro(name, req.icon or MacroStore.QUESTION_MARK, body, req.tab == "character")
         end
         return { status = "saved", name = name }
-    end)
+    end, onDone)
 end
 
 -- Deletes the macro called name in tab.
-function MacroStore.delete(tab, name)
+function MacroStore.delete(tab, name, onDone)
     if not ns.UI.MacroList.find(tab, name) then
         return { status = "error", code = "macroGone" }
     end
@@ -104,5 +108,5 @@ function MacroStore.delete(tab, name)
         end
         DeleteMacro(entry.index)
         return { status = "deleted", name = name }
-    end)
+    end, onDone)
 end

@@ -146,6 +146,24 @@ describe("UI.MacroStore saving", function()
     end)
 end)
 
+describe("UI.MacroStore after combat", function()
+    insulate("onDone", function()
+        it("reports a queued save's result once combat ends, so the window can update (found in game)", function()
+            local S, store, env = load({ { name = "HEAL", icon = 7, body = "/x" } })
+            local done = {}
+            env.combat = true
+            S.save({ tab = "account", original = "HEAL", name = "HEAL", body = "/new" }, function(r)
+                done[#done + 1] = r
+            end)
+            assert.are.same({}, done)
+            env.combat = false
+            env.fire("PLAYER_REGEN_ENABLED")
+            assert.are.same({ { status = "saved", name = "HEAL" } }, done)
+            assert.are.equal("/new", store.account[1].body)
+        end)
+    end)
+end)
+
 describe("UI.MacroStore deleting", function()
     insulate("delete", function()
         it("deletes the macro found by name, and queues in combat", function()
