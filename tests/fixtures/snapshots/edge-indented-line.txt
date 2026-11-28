@@ -7,3 +7,5 @@ action "X"
 1-2 error indentedLine fix=1-2:""
 == explanation
 1 summary: Says "/cast X" in chat, because of the spaces before /.
+== meaning
+1 {clauses={{action={kind="spell",text="X"},groups={},ignored={}}},command="cast",indent=true,inert=false,kind="command"}

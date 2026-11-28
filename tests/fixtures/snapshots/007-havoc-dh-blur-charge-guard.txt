@@ -18,3 +18,7 @@ action "null"
 == explanation
 1 summary: Shows the tooltip of Blur.
 3.1: Casts the next spell in the sequence: Blur, then null. Starts over after 2 seconds.
+== meaning
+1 {clauses={{action={kind="spell",text="Blur"},groups={},ignored={}}},command="#showtooltip",indent=false,inert=false,kind="meta"}
+2 {clauses={},command="stopcasting",indent=false,inert=false,kind="command"}
+3 {clauses={{groups={},ignored={},sequence={reset="2",steps={{kind="spell",text="Blur"},{kind="spell",text="null"}}}}},command="castsequence",indent=false,inert=false,kind="command"}

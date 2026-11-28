@@ -44,3 +44,6 @@ action "Hamstring"
 == explanation
 1 summary: Shows the tooltip of the first spell this macro casts.
 2.1: Casts the next spell in the sequence: Piercing Howl, then Hamstring, then Hamstring, then Hamstring, then Hamstring, then Hamstring, then Hamstring, then Hamstring, then Hamstring, then Hamstring, then Hamstring, then Hamstring. Starts over after 30 seconds.
+== meaning
+1 {clauses={},command="#showtooltip",indent=false,inert=false,kind="meta"}
+2 {clauses={{groups={},ignored={},sequence={reset="30",steps={{kind="spell",text="Piercing Howl"},{kind="spell",text="Hamstring"},{kind="spell",text="Hamstring"},{kind="spell",text="Hamstring"},{kind="spell",text="Hamstring"},{kind="spell",text="Hamstring"},{kind="spell",text="Hamstring"},{kind="spell",text="Hamstring"},{kind="spell",text="Hamstring"},{kind="spell",text="Hamstring"},{kind="spell",text="Hamstring"},{kind="spell",text="Hamstring"}}}}},command="castsequence",indent=false,inert=false,kind="command"}

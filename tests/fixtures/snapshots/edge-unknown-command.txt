@@ -7,3 +7,5 @@ raw "[combat] X"
 == explanation
 1 summary: Runs /foo, which isn't a built-in command.
 1 note: /foo isn't a built-in command. An add-on may provide it. The next lines still run.
+== meaning
+1 {command="/foo",indent=false,inert=false,kind="command",raw="[combat] X"}

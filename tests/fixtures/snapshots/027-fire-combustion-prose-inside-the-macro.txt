@@ -20,3 +20,8 @@ action "Combustion"
 2.1: Casts Berserking (or Blood Fury).
 3.1: Uses your bottom trinket (slot 14).
 4.1: Casts Combustion.
+== meaning
+1 {clauses={{action={kind="spell",text="Combustion"},groups={},ignored={}}},command="#showtooltip",indent=false,inert=false,kind="meta"}
+2 {clauses={{action={kind="spell",text="Berserking (or Blood Fury)"},groups={},ignored={}}},command="cast",indent=false,inert=false,kind="command"}
+3 {clauses={{action={kind="slot",text="14"},groups={},ignored={}}},command="use",indent=false,inert=false,kind="command"}
+4 {clauses={{action={kind="spell",text="Combustion"},groups={},ignored={}}},command="cast",indent=false,inert=false,kind="command"}

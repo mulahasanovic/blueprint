@@ -18,3 +18,6 @@ semicolon ";"
 1 summary: Shows the tooltip of Avenger's Shield.
 2.1.g1: Casts Avenger's Shield on your focus.
 2 note: This ; at the end adds an empty part that does nothing.
+== meaning
+1 {clauses={{action={kind="spell",text="Avenger's Shield"},groups={},ignored={}}},command="#showtooltip",indent=false,inert=false,kind="meta"}
+2 {clauses={{action={kind="spell",text="Avenger's Shield"},groups={{closed=true,items={{sep="",unit="focus"}}}},ignored={}},{action={kind="empty",text=""},groups={},ignored={}}},command="cast",indent=false,inert=false,kind="command"}

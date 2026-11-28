@@ -20,3 +20,7 @@ action "Demonic Gateway"
 1 summary: Shows the tooltip of Demonic Gateway.
 2.1: Casts Soulburn.
 3.1.g1: Casts Demonic Gateway on the ground under your cursor.
+== meaning
+1 {clauses={{action={kind="spell",text="Demonic Gateway"},groups={},ignored={}}},command="#showtooltip",indent=false,inert=false,kind="meta"}
+2 {clauses={{action={kind="spell",text="Soulburn"},groups={},ignored={}}},command="cast",indent=false,inert=false,kind="command"}
+3 {clauses={{action={kind="spell",text="Demonic Gateway"},groups={{closed=true,items={{sep="",unit="cursor"}}}},ignored={}}},command="cast",indent=false,inert=false,kind="command"}

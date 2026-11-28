@@ -5,3 +5,5 @@ link "|cffffffff|Hitem:5512::::::::80:::::|h[Healthstone]|h|r"
 == diagnostics
 == explanation
 1.1: Uses |cffffffff|Hitem:5512::::::::80:::::|h[Healthstone]|h|r.
+== meaning
+1 {clauses={{action={kind="spell",text="|cffffffff|Hitem:5512::::::::80:::::|h[Healthstone]|h|r"},groups={},ignored={}}},command="use",indent=false,inert=false,kind="command"}

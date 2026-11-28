@@ -11,3 +11,5 @@ rbracket "]"
 == explanation
 1.1.g1: Does nothing if you're in combat.
 1 note: X is ignored because a condition comes after it, so this never casts it. Put the condition first.
+== meaning
+1 {clauses={{action={kind="empty",text=""},groups={{closed=true,items={{args={},colon=false,name="combat",negated=false,sep=""}}}},ignored={"X"}}},command="cast",indent=false,inert=false,kind="command"}

@@ -25,3 +25,6 @@ action "Final Verdict"
 == explanation
 1 summary: Shows the tooltip of the first spell this macro casts.
 2.1: Casts the next spell in the sequence: Seraphim, then Avenging Wrath, then Unchained Aspirant's Badge of Ferocity, then Divine Toll(Kyrian), then @player Final Reckoning, then Final Verdict, then Wake of Ashes, then Final Verdict. Starts over after 45 seconds.
+== meaning
+1 {clauses={},command="#showtooltip",indent=false,inert=false,kind="meta"}
+2 {clauses={{groups={},ignored={},sequence={reset="45",steps={{kind="spell",text="Seraphim"},{kind="spell",text="Avenging Wrath"},{kind="spell",text="Unchained Aspirant's Badge of Ferocity"},{kind="spell",text="Divine Toll(Kyrian)"},{kind="spell",text="@player Final Reckoning"},{kind="spell",text="Final Verdict"},{kind="spell",text="Wake of Ashes"},{kind="spell",text="Final Verdict"}}}}},command="castsequence",indent=false,inert=false,kind="command"}

@@ -10,3 +10,6 @@ action "0 1"
 == explanation
 1.1: Casts Feed Pet.
 2.1: Uses the item in bag 0, slot 1.
+== meaning
+1 {clauses={{action={kind="spell",text="Feed Pet"},groups={},ignored={}}},command="cast",indent=false,inert=false,kind="command"}
+2 {clauses={{action={kind="bagSlot",text="0 1"},groups={},ignored={}}},command="use",indent=false,inert=false,kind="command"}

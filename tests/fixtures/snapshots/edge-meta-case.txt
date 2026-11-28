@@ -9,3 +9,6 @@ action "X"
 == explanation
 1 summary: The game ignores this line: #Showtooltip must be lowercase.
 2.1: Casts X.
+== meaning
+1 {clauses={},command="#Showtooltip",indent=false,inert=false,kind="meta"}
+2 {clauses={{action={kind="spell",text="X"},groups={},ignored={}}},command="cast",indent=false,inert=false,kind="command"}

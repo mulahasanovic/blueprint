@@ -32,3 +32,6 @@ action "Angelic Feather"
 1 summary: Shows the tooltip of Angelic Feather.
 2.1.g1: Casts Angelic Feather on yourself if you aren't holding any modifier key.
 2.2.g1: Otherwise, casts Angelic Feather on the ground under your cursor if you're holding Alt.
+== meaning
+1 {clauses={{action={kind="spell",text="Angelic Feather"},groups={},ignored={}}},command="#showtooltip",indent=false,inert=false,kind="meta"}
+2 {clauses={{action={kind="spell",text="Angelic Feather"},groups={{closed=true,items={{sep="",unit="player"},{args={},colon=false,name="mod",negated=true,sep=","}}}},ignored={}},{action={kind="spell",text="Angelic Feather"},groups={{closed=true,items={{sep="",unit="cursor"},{args={"alt"},colon=true,name="mod",negated=false,sep=","}}}},ignored={}}},command="cast",indent=false,inert=false,kind="command"}

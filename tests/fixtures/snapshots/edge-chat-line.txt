@@ -10,3 +10,6 @@ action "X"
 1 summary: Says "showtooltip" in chat.
 1 note: This line is said in chat. Did you mean #showtooltip?
 2.1: Casts X.
+== meaning
+1 {chat="showtooltip",indent=false,kind="chat"}
+2 {clauses={{action={kind="spell",text="X"},groups={},ignored={}}},command="cast",indent=false,inert=false,kind="command"}

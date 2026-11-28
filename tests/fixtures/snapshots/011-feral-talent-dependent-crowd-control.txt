@@ -29,3 +29,5 @@ action "Mass Entanglement"
 == explanation
 1.1.g1: Casts Ursol's Vortex on the ground under your cursor if you know Ursol's Vortex.
 1.2.g1: Otherwise, casts Mass Entanglement on your mouseover target if you know Mass Entanglement.
+== meaning
+1 {clauses={{action={kind="spell",text="Ursol's Vortex"},groups={{closed=true,items={{args={"Ursol's Vortex"},colon=true,name="known",negated=false,sep=""},{sep=",",unit="cursor"}}}},ignored={}},{action={kind="spell",text="Mass Entanglement"},groups={{closed=true,items={{args={"Mass Entanglement"},colon=true,name="known",negated=false,sep=""},{sep=",",unit="mouseover"}}}},ignored={}}},command="cast",indent=false,inert=false,kind="command"}

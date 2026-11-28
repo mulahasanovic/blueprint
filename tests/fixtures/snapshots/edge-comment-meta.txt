@@ -17,3 +17,7 @@ action "X"
 1 summary: A note. The game ignores it.
 2 summary: A note. The game ignores it.
 3.1: Casts X.
+== meaning
+1 {command="#",indent=false,inert=false,kind="meta",raw="note"}
+2 {command="#foo",indent=false,inert=false,kind="meta",raw="bar"}
+3 {clauses={{action={kind="spell",text="X"},groups={},ignored={}}},command="cast",indent=false,inert=false,kind="command"}

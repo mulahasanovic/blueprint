@@ -14,3 +14,5 @@ rbracket "]"
 == diagnostics
 == explanation
 1.1.g1: Targets your focus's target if it can be attacked and it isn't dead.
+== meaning
+1 {clauses={{action={kind="empty",text=""},groups={{closed=true,items={{sep="",unit="focustarget"},{args={},colon=false,name="harm",negated=false,sep=","},{args={},colon=false,name="dead",negated=true,sep=","}}}},ignored={}}},command="target",indent=false,inert=false,kind="command"}

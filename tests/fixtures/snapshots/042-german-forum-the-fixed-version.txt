@@ -38,3 +38,6 @@ action "Heilige Pein"
 2.1.g2: Otherwise, casts Heilung on your mouseover target if it is friendly.
 2.1.g3: Otherwise, casts Heilung if your target is friendly.
 2.2.g1: Otherwise, casts Heilige Pein if your target can be attacked.
+== meaning
+1 {clauses={{action={kind="spell",text="Heilung"},groups={},ignored={}}},command="#showtooltip",indent=false,inert=false,kind="meta"}
+2 {clauses={{action={kind="spell",text="Heilung"},groups={{closed=true,items={{args={"alt"},colon=true,name="mod",negated=false,sep=""},{sep=",",unit="player"}}},{closed=true,items={{sep="",unit="mouseover"},{args={},colon=false,name="help",negated=false,sep=","}}},{closed=true,items={{args={},colon=false,name="help",negated=false,sep=""}}}},ignored={}},{action={kind="spell",text="Heilige Pein"},groups={{closed=true,items={{args={},colon=false,name="harm",negated=false,sep=""}}}},ignored={}}},command="cast",indent=false,inert=false,kind="command"}

@@ -9,3 +9,7 @@ newline "\r\n"
 == explanation
 1 summary: Shows the tooltip of the first spell this macro casts.
 2.1: Casts X.
+== meaning
+1 {clauses={},command="#showtooltip",indent=false,inert=false,kind="meta"}
+2 {clauses={{action={kind="spell",text="X"},groups={},ignored={}}},command="cast",indent=false,inert=false,kind="command"}
+3 {indent=false,kind="empty"}

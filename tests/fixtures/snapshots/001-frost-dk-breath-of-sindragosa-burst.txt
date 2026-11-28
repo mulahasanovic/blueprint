@@ -44,3 +44,13 @@ action "Raise Dead"
 7.1: Casts Pillar of Frost.
 8.1: Casts Frostwyrm's Fury.
 9.1: Casts Raise Dead.
+== meaning
+1 {clauses={},command="#showtooltip",indent=false,inert=false,kind="meta"}
+2 {clauses={{action={kind="spell",text="!Breath of Sindragosa"},groups={},ignored={}}},command="cast",indent=false,inert=false,kind="command"}
+3 {clauses={{action={kind="spell",text="Ancestral Call"},groups={},ignored={}}},command="cast",indent=false,inert=false,kind="command"}
+4 {clauses={{action={kind="slot",text="13"},groups={},ignored={}}},command="use",indent=false,inert=false,kind="command"}
+5 {clauses={{action={kind="spell",text="Blood Fury"},groups={},ignored={}}},command="cast",indent=false,inert=false,kind="command"}
+6 {clauses={{action={kind="spell",text="Berserking"},groups={},ignored={}}},command="cast",indent=false,inert=false,kind="command"}
+7 {clauses={{action={kind="spell",text="Pillar of Frost"},groups={},ignored={}}},command="cast",indent=false,inert=false,kind="command"}
+8 {clauses={{action={kind="spell",text="Frostwyrm's Fury"},groups={},ignored={}}},command="cast",indent=false,inert=false,kind="command"}
+9 {clauses={{action={kind="spell",text="Raise Dead"},groups={},ignored={}}},command="cast",indent=false,inert=false,kind="command"}

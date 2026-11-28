@@ -28,3 +28,6 @@ action "Hex(Skeletal Hatchling)"
 2.1.g1: Casts Hex(Skeletal Hatchling) on your mouseover target if it exists.
 2.1.g2: Otherwise, casts Hex(Skeletal Hatchling) on your focus if it exists.
 2.1.g3: Otherwise, casts Hex(Skeletal Hatchling) on your target.
+== meaning
+1 {clauses={},command="#showtooltip",indent=false,inert=false,kind="meta"}
+2 {clauses={{action={kind="spell",text="Hex(Skeletal Hatchling)"},groups={{closed=true,items={{sep="",unit="mouseover"},{args={},colon=false,name="exists",negated=false,sep=","}}},{closed=true,items={{sep="",unit="focus"},{args={},colon=false,name="exists",negated=false,sep=","}}},{closed=true,items={{sep="",unit="target"}}}},ignored={}}},command="cast",indent=false,inert=false,kind="command"}

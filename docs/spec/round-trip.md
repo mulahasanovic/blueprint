@@ -35,7 +35,12 @@ compare keys with `assert.same`.
 | Raw and chat text, exactly | |
 | Whether a line is indented (`line.spans.indent`) | |
 
-Spell names count case and all, because the client matches them exactly. Conditions that are
+Spell names count case and all, because the client matches them exactly. Actions count by their
+literal text, so `!`, links and a space before `(Rank N)` are part of the key.
+
+Inside a group, the key also records whether each item follows a `,` or only a space. In-game run 2
+showed `[no combat]` is one unknown name to the client, while the Lexer reads two names, so Tidy and
+Shorten keep a space a space and never turn it into a comma. Conditions that are
 unknown keep their typed case, because `Help` (unknown, always true) and `help` differ.
 
 ## When text is normalised
@@ -101,7 +106,7 @@ redundant `[]` changes the meaning key; those are Validator fixes.
 local key   = Compiler.meaningKey(result)            -- result from Parser.parse
 local edits = Compiler.tidy(result)                  -- array of { s, e, replacement }
 local edits = Compiler.shorten(result)               -- array of { s, e, replacement }
-local text  = Compiler.apply(text, edits)            -- applies non-overlapping edits
+local text  = Compiler.apply(text, edits)            -- applies non-overlapping edits; nil, err if they overlap
 local n     = Compiler.charCount(text)               -- UTF-8 characters, for the 255 limit
 ```
 

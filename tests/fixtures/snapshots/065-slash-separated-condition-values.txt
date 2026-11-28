@@ -17,3 +17,5 @@ action "Defensive Stance"
 == explanation
 1.1.g1: Casts Shield Bash if you're in form 1 or 2.
 1.2: Otherwise, casts Defensive Stance.
+== meaning
+1 {clauses={{action={kind="spell",text="Shield Bash"},groups={{closed=true,items={{args={"1","2"},colon=true,name="form",negated=false,sep=""}}}},ignored={}},{action={kind="spell",text="Defensive Stance"},groups={},ignored={}}},command="cast",indent=false,inert=false,kind="command"}

@@ -30,3 +30,6 @@ action "Emerald Blossom(Green)"
 2.1.g1: Uses Emerald Blossom(Green) on your mouseover target if it is friendly and it isn't dead.
 2.1.g2: Otherwise, uses Emerald Blossom(Green) if your target is friendly and your target isn't dead.
 2.1.g3: Otherwise, uses Emerald Blossom(Green) on yourself.
+== meaning
+1 {clauses={{action={kind="spell",text="Emerald Blossom(Green)"},groups={},ignored={}}},command="#showtooltip",indent=false,inert=false,kind="meta"}
+2 {clauses={{action={kind="spell",text="Emerald Blossom(Green)"},groups={{closed=true,items={{sep="",unit="mouseover"},{args={},colon=false,name="help",negated=false,sep=","},{args={},colon=false,name="dead",negated=true,sep=","}}},{closed=true,items={{args={},colon=false,name="help",negated=false,sep=""},{args={},colon=false,name="dead",negated=true,sep=","}}},{closed=true,items={{sep="",unit="player"}}}},ignored={}}},command="use",indent=false,inert=false,kind="command"}

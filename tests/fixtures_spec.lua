@@ -77,10 +77,55 @@ local function explanationSection(result, report)
     return table.concat(lines, "\n")
 end
 
+-- A compact, deterministic dump of a meaning key: keys sorted, arrays in order.
+local function dump(v)
+    if type(v) == "string" then
+        return snapshot.quote(v)
+    elseif type(v) ~= "table" then
+        return tostring(v)
+    end
+    local parts = {}
+    for i = 1, #v do
+        parts[#parts + 1] = dump(v[i])
+    end
+    local keys = {}
+    for k in pairs(v) do
+        if type(k) ~= "number" then
+            keys[#keys + 1] = k
+        end
+    end
+    table.sort(keys)
+    for _, k in ipairs(keys) do
+        parts[#parts + 1] = k .. "=" .. dump(v[k])
+    end
+    return "{" .. table.concat(parts, ",") .. "}"
+end
+
+local function meaningSection(result)
+    local lines = { "== meaning" }
+    for i, line in ipairs(Macro.Compiler.meaningKey(result).lines) do
+        lines[#lines + 1] = i .. " " .. dump(line)
+    end
+    return table.concat(lines, "\n")
+end
+
+-- Fixture check 4 (docs/spec/round-trip.md → Tests).
+local function assertRoundTrip(text, result)
+    local C, P = Macro.Compiler, Macro.Parser
+    local key = C.meaningKey(result)
+    local tidied = assert(C.apply(text, C.tidy(result)))
+    assert.are.same(key, C.meaningKey(P.parse(tidied)), "Tidy changed the meaning")
+    assert.are.same({}, C.tidy(P.parse(tidied)), "Tidy isn't idempotent")
+    local short = assert(C.apply(text, C.shorten(result)))
+    assert.are.same(key, C.meaningKey(P.parse(short)), "Shorten changed the meaning")
+    assert.is_true(C.charCount(short) <= C.charCount(text), "Shorten made it longer")
+    assert.are.same({}, C.shorten(P.parse(short)), "Shorten isn't idempotent")
+end
+
 local function render(text)
     local result, report = analyse(text)
     local sections = { tokensSection(Macro.Lexer.lex(text)), diagnosticsSection(report),
-        explanationSection(result, report) }
+        explanationSection(result, report), meaningSection(result) }
     return table.concat(sections, "\n") .. "\n"
 end
 
@@ -114,6 +159,7 @@ describe("fixtures", function()
                 local ok, result = pcall(Macro.Parser.parse, text) -- 3. the Parser doesn't throw
                 assert.is_true(ok, tostring(result))
                 tree.assertWellFormed(result)
+                assertRoundTrip(text, result) -- 4. Tidy and Shorten keep the meaning
                 local okV, report = pcall(Macro.Validator.validate, result) -- 3. nor the Validator
                 assert.is_true(okV, tostring(report))
                 local found = {}

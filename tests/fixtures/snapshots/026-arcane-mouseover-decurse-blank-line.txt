@@ -21,3 +21,7 @@ action "Remove Curse"
 1 summary: Shows the tooltip of the first spell this macro casts.
 3.1.g1: Casts Remove Curse on your mouseover target if it is friendly and it isn't dead.
 3.1.g2: Otherwise, casts Remove Curse.
+== meaning
+1 {clauses={},command="#showtooltip",indent=false,inert=false,kind="meta"}
+2 {indent=false,kind="empty"}
+3 {clauses={{action={kind="spell",text="Remove Curse"},groups={{closed=true,items={{sep="",unit="mouseover"},{args={},colon=false,name="help",negated=false,sep=","},{args={},colon=false,name="dead",negated=true,sep=","}}},{closed=true,items={}}},ignored={}}},command="cast",indent=false,inert=false,kind="command"}

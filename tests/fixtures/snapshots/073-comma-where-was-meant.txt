@@ -33,3 +33,5 @@ semicolon ";"
 1.3: Otherwise, casts Travel Form.
 1 note: The game ignores Travel Form, because a condition comes after it.
 1 note: This ; at the end adds an empty part that does nothing.
+== meaning
+1 {clauses={{action={kind="spell",text="Travel Form"},groups={{closed=true,items={{args={},colon=false,name="mod",negated=false,sep=""}}},{closed=true,items={{args={},colon=false,name="swimming",negated=false,sep=""}}}},ignored={"Travel Form,"}},{action={kind="spell",text="Cat Form"},groups={{closed=true,items={{args={},colon=false,name="indoors",negated=false,sep=""}}}},ignored={}},{action={kind="spell",text="Travel Form"},groups={},ignored={}},{action={kind="empty",text=""},groups={},ignored={}}},command="cast",indent=false,inert=false,kind="command"}

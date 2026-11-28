@@ -18,3 +18,6 @@ action "17 0 16"
 1.1.g1: Shows the tooltip of the item in bag 0, slot 16 if you're holding a modifier key.
 1.2: Otherwise, shows the tooltip of your off hand (slot 17).
 2.1: Runs /equipslot with 17 0 16.
+== meaning
+1 {clauses={{action={kind="bagSlot",text="0 16"},groups={{closed=true,items={{args={},colon=false,name="mod",negated=false,sep=""}}}},ignored={}},{action={kind="slot",text="17"},groups={},ignored={}}},command="#showtooltip",indent=false,inert=false,kind="meta"}
+2 {clauses={{action={kind="spell",text="17 0 16"},groups={},ignored={}}},command="equipslot",indent=false,inert=false,kind="command"}

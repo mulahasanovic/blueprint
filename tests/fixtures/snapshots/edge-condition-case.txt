@@ -11,3 +11,5 @@ action "X"
 == explanation
 1.1.g1: Casts X if Help (not a real condition, so always true).
 1 note: Conditions are case-sensitive, so the game doesn't know Help. Use lowercase.
+== meaning
+1 {clauses={{action={kind="spell",text="X"},groups={{closed=true,items={{args={},colon=false,name="Help",negated=false,sep=""}}}},ignored={}}},command="cast",indent=false,inert=false,kind="command"}

@@ -11,3 +11,5 @@ cond "Y"
 7-7 error unclosedGroup
 == explanation
 1 summary: This line does nothing: a [ is missing its ].
+== meaning
+1 {clauses={{action={kind="empty",text=""},groups={{closed=false,items={{args={},colon=false,name="combat",negated=false,sep=""},{args={},colon=false,name="X;",negated=false,sep=" "},{args={},colon=false,name="Y",negated=false,sep=" "}}}},ignored={}}},command="cast",indent=false,inert=true,kind="command"}

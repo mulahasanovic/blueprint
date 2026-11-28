@@ -8,3 +8,5 @@ semicolon ";"
 == explanation
 1.1: Casts X.
 1 note: This ; at the end adds an empty part that does nothing.
+== meaning
+1 {clauses={{action={kind="spell",text="X"},groups={},ignored={}},{action={kind="empty",text=""},groups={},ignored={}}},command="cast",indent=false,inert=false,kind="command"}

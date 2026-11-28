@@ -15,3 +15,7 @@ action "Rescue"
 == explanation
 1 summary: Shows the tooltip of the first spell this macro casts.
 3.1.g1: Casts Rescue on PlayerName-Realm.
+== meaning
+1 {clauses={},command="#showtooltip",indent=false,inert=false,kind="meta"}
+2 {clauses={},command="stopcasting",indent=false,inert=false,kind="command"}
+3 {clauses={{action={kind="spell",text="Rescue"},groups={{closed=true,items={{sep="",unit="PlayerName-Realm"}}}},ignored={}}},command="cast",indent=false,inert=false,kind="command"}

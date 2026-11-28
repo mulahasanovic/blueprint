@@ -5,3 +5,5 @@ raw "local n=UnitName(\"target\") or \"player\" if not InCombatLockdown() then E
 == diagnostics
 == explanation
 1 summary: Runs Lua code (not explained here).
+== meaning
+1 {command="run",indent=false,inert=false,kind="command",raw="local n=UnitName(\"target\") or \"player\" if not InCombatLockdown() then EditMacro(GetMacroIndexByName(\"PI\"),nil,nil,\"#showtooltip\\n/cast [@mouseover,help,nodead][@\"..n..\",exists,nodead][] Power Infusion\\n/use 13\") print(\"PI Updated to \"..n) end"}

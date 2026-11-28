@@ -21,3 +21,5 @@ rbracket "]"
 == explanation
 1.1.g1: Sets your focus to your mouseover target if it isn't dead and it exists.
 1.2.g1: Otherwise, sets your focus to your target if it exists.
+== meaning
+1 {clauses={{action={kind="empty",text=""},groups={{closed=true,items={{sep="",unit="mouseover"},{args={},colon=false,name="dead",negated=true,sep=","},{args={},colon=false,name="exists",negated=false,sep=","}}}},ignored={}},{action={kind="empty",text=""},groups={{closed=true,items={{sep="",unit="target"},{args={},colon=false,name="exists",negated=false,sep=","}}}},ignored={}}},command="focus",indent=false,inert=false,kind="command"}

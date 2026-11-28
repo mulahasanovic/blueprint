@@ -18,3 +18,5 @@ action "Flash of Light"
 == explanation
 1.1.g1: Casts Flash of Light on your mouseover target if it is friendly.
 1.1.g2: Otherwise, casts Flash of Light.
+== meaning
+1 {clauses={{action={kind="spell",text="Flash of Light"},groups={{closed=true,items={{sep="",unit="mouseover"},{args={},colon=false,name="help",negated=false,sep=","}}},{closed=true,items={}}},ignored={}}},command="cast",indent=false,inert=false,kind="command"}

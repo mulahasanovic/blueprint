@@ -9,3 +9,6 @@ action "X"
 == explanation
 1 summary: A note. The game skips it.
 2.1: Casts X.
+== meaning
+1 {chat="-- heal",indent=false,kind="chat"}
+2 {clauses={{action={kind="spell",text="X"},groups={},ignored={}}},command="cast",indent=false,inert=false,kind="command"}

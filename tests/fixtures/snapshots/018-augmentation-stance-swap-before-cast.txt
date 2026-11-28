@@ -21,3 +21,7 @@ action "Eruption"
 1 summary: Shows the tooltip of Eruption.
 2.1.g1: Casts Black Attunement if you aren't in form 1.
 3.1: Casts Eruption.
+== meaning
+1 {clauses={{action={kind="spell",text="Eruption"},groups={},ignored={}}},command="#showtooltip",indent=false,inert=false,kind="meta"}
+2 {clauses={{action={kind="spell",text="Black Attunement"},groups={{closed=true,items={{args={"1"},colon=true,name="form",negated=true,sep=""}}}},ignored={}}},command="cast",indent=false,inert=false,kind="command"}
+3 {clauses={{action={kind="spell",text="Eruption"},groups={},ignored={}}},command="cast",indent=false,inert=false,kind="command"}

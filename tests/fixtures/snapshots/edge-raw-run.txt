@@ -5,3 +5,5 @@ raw "print(\"a;b,c\") -- [x]"
 == diagnostics
 == explanation
 1 summary: Runs Lua code (not explained here).
+== meaning
+1 {command="run",indent=false,inert=false,kind="command",raw="print(\"a;b,c\") -- [x]"}

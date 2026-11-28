@@ -10,3 +10,5 @@ action "B"
 == explanation
 1.1: Casts the next spell in the sequence: Reset=10 A, then B.
 1 note: The game only understands reset= in lowercase, so Reset= is ignored.
+== meaning
+1 {clauses={{groups={},ignored={},sequence={steps={{kind="spell",text="Reset=10 A"},{kind="spell",text="B"}}}}},command="castsequence",indent=false,inert=false,kind="command"}

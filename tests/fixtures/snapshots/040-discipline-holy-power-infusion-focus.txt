@@ -31,3 +31,6 @@ action "Power Infusion"
 2.1.g1: Casts Power Infusion on your focus if it exists, it is friendly, and it isn't dead.
 2.1.g2: Otherwise, casts Power Infusion on your mouseover target if it is friendly and it isn't dead.
 2.1.g3: Otherwise, casts Power Infusion.
+== meaning
+1 {clauses={},command="#showtooltip",indent=false,inert=false,kind="meta"}
+2 {clauses={{action={kind="spell",text="Power Infusion"},groups={{closed=true,items={{sep="",unit="focus"},{args={},colon=false,name="exists",negated=false,sep=","},{args={},colon=false,name="help",negated=false,sep=","},{args={},colon=false,name="dead",negated=true,sep=","}}},{closed=true,items={{sep="",unit="mouseover"},{args={},colon=false,name="help",negated=false,sep=","},{args={},colon=false,name="dead",negated=true,sep=","}}},{closed=true,items={}}},ignored={}}},command="cast",indent=false,inert=false,kind="command"}

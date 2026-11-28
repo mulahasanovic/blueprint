@@ -49,3 +49,6 @@ action "Sunfire"
 2.1.g3: Otherwise, casts the next spell in the sequence: Rejuvenation, then Rejuvenation, then Lifebloom if your target is dead. Starts over when you change target.
 2.1.g4: Otherwise, casts the next spell in the sequence: Rejuvenation, then Rejuvenation, then Lifebloom if your target doesn't exist. Starts over when you change target.
 2.2: Otherwise, casts the next spell in the sequence: Moonfire, then Sunfire. Starts over when you change target.
+== meaning
+1 {clauses={},command="#showtooltip",indent=false,inert=false,kind="meta"}
+2 {clauses={{groups={{closed=true,items={{sep="",unit="mouseover"},{args={},colon=false,name="help",negated=false,sep=","},{args={},colon=false,name="dead",negated=true,sep=","}}},{closed=true,items={{args={},colon=false,name="help",negated=false,sep=""},{args={},colon=false,name="dead",negated=true,sep=","}}},{closed=true,items={{args={},colon=false,name="dead",negated=false,sep=""}}},{closed=true,items={{args={},colon=false,name="exists",negated=true,sep=""}}}},ignored={},sequence={reset="target",steps={{kind="spell",text="Rejuvenation"},{kind="spell",text="Rejuvenation"},{kind="spell",text="Lifebloom"}}}},{groups={},ignored={},sequence={reset="target",steps={{kind="spell",text="Moonfire"},{kind="spell",text="Sunfire"}}}}},command="castsequence",indent=false,inert=false,kind="command"}

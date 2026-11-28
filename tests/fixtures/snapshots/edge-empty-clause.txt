@@ -12,3 +12,5 @@ action "X"
 == explanation
 1.1.g1: Does nothing if you're in combat.
 1.2: Otherwise, casts X.
+== meaning
+1 {clauses={{action={kind="empty",text=""},groups={{closed=true,items={{args={},colon=false,name="combat",negated=false,sep=""}}}},ignored={}},{action={kind="spell",text="X"},groups={},ignored={}}},command="cast",indent=false,inert=false,kind="command"}

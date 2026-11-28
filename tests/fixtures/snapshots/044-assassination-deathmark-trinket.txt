@@ -10,3 +10,6 @@ action "13"
 == explanation
 1.1: Uses Deathmark.
 2.1: Uses your top trinket (slot 13).
+== meaning
+1 {clauses={{action={kind="spell",text="Deathmark"},groups={},ignored={}}},command="use",indent=false,inert=false,kind="command"}
+2 {clauses={{action={kind="slot",text="13"},groups={},ignored={}}},command="use",indent=false,inert=false,kind="command"}

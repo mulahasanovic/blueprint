@@ -37,3 +37,5 @@ action "Revive"
 1.1.g2: Otherwise, casts Rebirth if your target is friendly and you're in combat.
 1.2.g1: Otherwise, casts Revive on your mouseover target if it is friendly.
 1.2.g2: Otherwise, casts Revive if your target is friendly.
+== meaning
+1 {clauses={{action={kind="spell",text="Rebirth"},groups={{closed=true,items={{sep="",unit="mouseover"},{args={},colon=false,name="help",negated=false,sep=","},{args={},colon=false,name="combat",negated=false,sep=","}}},{closed=true,items={{args={},colon=false,name="help",negated=false,sep=""},{args={},colon=false,name="combat",negated=false,sep=","}}}},ignored={}},{action={kind="spell",text="Revive"},groups={{closed=true,items={{sep="",unit="mouseover"},{args={},colon=false,name="help",negated=false,sep=","}}},{closed=true,items={{args={},colon=false,name="help",negated=false,sep=""}}}},ignored={}}},command="cast",indent=false,inert=false,kind="command"}

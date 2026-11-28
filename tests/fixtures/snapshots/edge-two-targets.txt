@@ -15,3 +15,5 @@ action "X"
 == explanation
 1.1.g1: Casts X on yourself.
 1 note: Only the last @ in a group counts, so @focus is ignored.
+== meaning
+1 {clauses={{action={kind="spell",text="X"},groups={{closed=true,items={{sep="",unit="focus"},{sep=",",unit="player"}}}},ignored={}}},command="cast",indent=false,inert=false,kind="command"}

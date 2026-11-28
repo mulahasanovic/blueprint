@@ -47,3 +47,9 @@ command "/petattack" cmd=petattack
 3 summary: Says "/startattack" in chat, because of the spaces before /.
 4 summary: Says "/use [help,@mouseover] Chain Heal; Chain Lightning" in chat, because of the spaces before /.
 5 summary: Says "/petattack" in chat, because of the spaces before /.
+== meaning
+1 {clauses={},command="#showtooltip",indent=true,inert=false,kind="meta"}
+2 {clauses={{action={kind="empty",text=""},groups={{closed=true,items={{args={},colon=false,name="exists",negated=true,sep=""}}},{closed=true,items={{args={},colon=false,name="dead",negated=false,sep=""}}},{closed=true,items={{args={},colon=false,name="harm",negated=true,sep=""}}}},ignored={}}},command="targetenemy",indent=true,inert=false,kind="command"}
+3 {clauses={},command="startattack",indent=true,inert=false,kind="command"}
+4 {clauses={{action={kind="spell",text="Chain Heal"},groups={{closed=true,items={{args={},colon=false,name="help",negated=false,sep=""},{sep=",",unit="mouseover"}}}},ignored={}},{action={kind="spell",text="Chain Lightning"},groups={},ignored={}}},command="use",indent=true,inert=false,kind="command"}
+5 {clauses={},command="petattack",indent=true,inert=false,kind="command"}

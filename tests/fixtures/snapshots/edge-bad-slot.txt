@@ -7,3 +7,5 @@ action "20554"
 == explanation
 1.1: Casts 20554.
 1 note: Slot 20554 doesn't exist: slots go from 1 to 19, and /cast doesn't take spell IDs.
+== meaning
+1 {clauses={{action={kind="slot",text="20554"},groups={},ignored={}}},command="cast",indent=false,inert=false,kind="command"}

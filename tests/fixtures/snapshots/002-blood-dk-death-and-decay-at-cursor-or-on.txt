@@ -29,3 +29,6 @@ action "Death and Decay"
 1 summary: Shows the tooltip of Death and Decay.
 2.1.g1: Casts Death and Decay on the ground under your cursor if you're holding Ctrl.
 2.2.g1: Otherwise, casts Death and Decay on yourself.
+== meaning
+1 {clauses={{action={kind="spell",text="Death and Decay"},groups={},ignored={}}},command="#showtooltip",indent=false,inert=false,kind="meta"}
+2 {clauses={{action={kind="spell",text="Death and Decay"},groups={{closed=true,items={{args={"ctrl"},colon=true,name="mod",negated=false,sep=""},{sep=",",unit="cursor"}}}},ignored={}},{action={kind="spell",text="Death and Decay"},groups={{closed=true,items={{sep="",unit="player"}}}},ignored={}}},command="cast",indent=false,inert=false,kind="command"}

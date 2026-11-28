@@ -35,3 +35,9 @@ action "Smack"
 3.1.g1: Uses Claw on your pet's target.
 4.1.g1: Uses Bite on your pet's target.
 5.1.g1: Uses Smack on your pet's target.
+== meaning
+1 {clauses={},command="#showtooltip",indent=false,inert=false,kind="meta"}
+2 {clauses={{action={kind="spell",text="“Ability Name”"},groups={},ignored={}}},command="cast",indent=false,inert=false,kind="command"}
+3 {clauses={{action={kind="spell",text="Claw"},groups={{closed=true,items={{sep="",unit="pettarget"}}}},ignored={}}},command="use",indent=false,inert=false,kind="command"}
+4 {clauses={{action={kind="spell",text="Bite"},groups={{closed=true,items={{sep="",unit="pettarget"}}}},ignored={}}},command="use",indent=false,inert=false,kind="command"}
+5 {clauses={{action={kind="spell",text="Smack"},groups={{closed=true,items={{sep="",unit="pettarget"}}}},ignored={}}},command="use",indent=false,inert=false,kind="command"}

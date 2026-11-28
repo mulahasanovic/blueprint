@@ -55,3 +55,10 @@ action "innervate"
 5.1.g1: Casts innervate on party member 4.
 6.1.g1: Casts innervate on party member 5.
 6 note: party5 never exists: party members go from party1 to party4.
+== meaning
+1 {clauses={},command="#showtooltip",indent=false,inert=false,kind="meta"}
+2 {clauses={{action={kind="spell",text="innervate"},groups={{closed=true,items={{sep="",unit="party1"}}}},ignored={}}},command="cast",indent=false,inert=false,kind="command"}
+3 {clauses={{action={kind="spell",text="innervate"},groups={{closed=true,items={{sep="",unit="party2"}}}},ignored={}}},command="cast",indent=false,inert=false,kind="command"}
+4 {clauses={{action={kind="spell",text="innervate"},groups={{closed=true,items={{sep="",unit="party3"}}}},ignored={}}},command="cast",indent=false,inert=false,kind="command"}
+5 {clauses={{action={kind="spell",text="innervate"},groups={{closed=true,items={{sep="",unit="party4"}}}},ignored={}}},command="cast",indent=false,inert=false,kind="command"}
+6 {clauses={{action={kind="spell",text="innervate"},groups={{closed=true,items={{sep="",unit="party5"}}}},ignored={}}},command="cast",indent=false,inert=false,kind="command"}

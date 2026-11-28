@@ -5,3 +5,5 @@ action "0 1"
 == diagnostics
 == explanation
 1.1: Uses the item in bag 0, slot 1.
+== meaning
+1 {clauses={{action={kind="bagSlot",text="0 1"},groups={},ignored={}}},command="use",indent=false,inert=false,kind="command"}

@@ -46,3 +46,7 @@ action "Polymorph"
 1.1.g3: Otherwise, sets your focus to your target if you're holding a modifier key.
 2.1.g1: Stops the macro here if your focus doesn't exist.
 3.1.g1: Casts Polymorph on your focus.
+== meaning
+1 {clauses={{action={kind="empty",text=""},groups={{closed=true,items={{sep="",unit="focus"},{args={},colon=false,name="harm",negated=true,sep=","}}},{closed=true,items={{sep="",unit="focus"},{args={},colon=false,name="dead",negated=false,sep=","}}},{closed=true,items={{args={},colon=false,name="mod",negated=false,sep=""}}}},ignored={}}},command="focus",indent=false,inert=false,kind="command"}
+2 {clauses={{action={kind="empty",text=""},groups={{closed=true,items={{sep="",unit="focus"},{args={},colon=false,name="exists",negated=true,sep=","}}}},ignored={}}},command="stopmacro",indent=false,inert=false,kind="command"}
+3 {clauses={{action={kind="spell",text="Polymorph"},groups={{closed=true,items={{sep="",unit="focus"}}}},ignored={}}},command="cast",indent=false,inert=false,kind="command"}

@@ -30,3 +30,10 @@ action "slow fall"
 4.1: Clicks the TotemFrameTotem4 RightButton button.
 5.1: Cancels bron's call to action.
 6.1: Cancels slow fall.
+== meaning
+1 {clauses={{action={kind="spell",text="TotemFrameTotem1 RightButton"},groups={},ignored={}}},command="click",indent=false,inert=false,kind="command"}
+2 {clauses={{action={kind="spell",text="TotemFrameTotem2 RightButton"},groups={},ignored={}}},command="click",indent=false,inert=false,kind="command"}
+3 {clauses={{action={kind="spell",text="TotemFrameTotem3 RightButton"},groups={},ignored={}}},command="click",indent=false,inert=false,kind="command"}
+4 {clauses={{action={kind="spell",text="TotemFrameTotem4 RightButton"},groups={},ignored={}}},command="click",indent=false,inert=false,kind="command"}
+5 {clauses={{action={kind="spell",text="bron's call to action"},groups={},ignored={}}},command="cancelaura",indent=false,inert=false,kind="command"}
+6 {clauses={{action={kind="spell",text="slow fall"},groups={},ignored={}}},command="cancelaura",indent=false,inert=false,kind="command"}

@@ -13,3 +13,5 @@ action "Y"
 == explanation
 1.1.g1: Casts X.
 1.2: Never happens: the part before it always matches first.
+== meaning
+1 {clauses={{action={kind="spell",text="X"},groups={{closed=true,items={}}},ignored={}},{action={kind="spell",text="Y"},groups={},ignored={}}},command="cast",indent=false,inert=false,kind="command"}

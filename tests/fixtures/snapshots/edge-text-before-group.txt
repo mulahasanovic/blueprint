@@ -13,3 +13,5 @@ action "b"
 == explanation
 1.1.g1: Casts b if you're out of combat.
 1 note: The game ignores a because a condition comes after it.
+== meaning
+1 {clauses={{action={kind="spell",text="b"},groups={{closed=true,items={{args={},colon=false,name="combat",negated=true,sep=""}}}},ignored={"a"}}},command="cast",indent=false,inert=false,kind="command"}

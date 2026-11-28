@@ -9,3 +9,5 @@ action "Smite (Rank 2)"
 1.1: Casts Smite.
 1 note: With a space before the rank, the game can't find Smite.
 1 note: The game ignores spell ranks, so (Rank 2) does nothing.
+== meaning
+1 {clauses={{action={kind="spell",text="Smite (Rank 2)"},groups={},ignored={}}},command="cast",indent=false,inert=false,kind="command"}

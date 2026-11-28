@@ -26,3 +26,5 @@ action "Arcane Barrage"
 == explanation
 1.1.g1: Casts the next spell in the sequence: Arcane Blast, then Arcane Blast, then Arcane Blast, then Arcane Blast, then Arcane Barrage if you aren't channeling a spell. Starts over after 10 seconds.
 1 note: nocombat doesn't reset a sequence. The game understands target, combat, shift, ctrl, alt and a number of seconds.
+== meaning
+1 {clauses={{groups={{closed=true,items={{args={},colon=false,name="channeling",negated=true,sep=""}}}},ignored={},sequence={reset="10/nocombat",steps={{kind="spell",text="Arcane Blast"},{kind="spell",text="Arcane Blast"},{kind="spell",text="Arcane Blast"},{kind="spell",text="Arcane Blast"},{kind="spell",text="Arcane Barrage"}}}}},command="castsequence",indent=false,inert=false,kind="command"}

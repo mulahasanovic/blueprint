@@ -11,3 +11,5 @@ action "X"
 == diagnostics
 == explanation
 1.1.g1: Casts X if you aren't holding Shift.
+== meaning
+1 {clauses={{action={kind="spell",text="X"},groups={{closed=true,items={{args={"shift"},colon=true,name="mod",negated=true,sep=""}}}},ignored={}}},command="cast",indent=false,inert=false,kind="command"}

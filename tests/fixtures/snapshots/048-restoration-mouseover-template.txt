@@ -9,3 +9,5 @@ action "(spell)"
 == diagnostics
 == explanation
 1.1.g1: Casts (spell) on your mouseover target.
+== meaning
+1 {clauses={{action={kind="spell",text="(spell)"},groups={{closed=true,items={{sep="",unit="mouseover"}}}},ignored={}}},command="cast",indent=false,inert=false,kind="command"}

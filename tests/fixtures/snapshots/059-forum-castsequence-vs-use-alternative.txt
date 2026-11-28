@@ -22,3 +22,6 @@ action "Sunfire"
 1 summary: Shows the tooltip of the first spell this macro casts.
 2.1.g1: Casts the next spell in the sequence: Sunfire if you're holding a modifier key.
 2.2: Otherwise, casts the next spell in the sequence: Moonfire, then Sunfire. Starts over when you change target.
+== meaning
+1 {clauses={},command="#showtooltip",indent=false,inert=false,kind="meta"}
+2 {clauses={{groups={{closed=true,items={{args={},colon=false,name="mod",negated=false,sep=""}}}},ignored={},sequence={steps={{kind="spell",text="Sunfire"}}}},{groups={},ignored={},sequence={reset="target",steps={{kind="spell",text="Moonfire"},{kind="spell",text="Sunfire"}}}}},command="castsequence",indent=false,inert=false,kind="command"}

@@ -15,3 +15,5 @@ action "X"
 == explanation
 1.1.g1: Casts X if target (not a real condition, so always true), = (not a real condition, so always true), and focus (not a real condition, so always true).
 1 note: Target = with spaces doesn't set the target. Write @focus.
+== meaning
+1 {clauses={{action={kind="spell",text="X"},groups={{closed=true,items={{args={},colon=false,name="target",negated=false,sep=""},{args={},colon=false,name="=",negated=false,sep=" "},{args={},colon=false,name="focus",negated=false,sep=" "}}}},ignored={}}},command="cast",indent=false,inert=false,kind="command"}

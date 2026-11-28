@@ -7,3 +7,5 @@ raw "X"
 == explanation
 1 summary: Runs /cast[nocombat], which isn't a built-in command.
 1 note: Add a space after /cast. Without it the game doesn't recognise the command.
+== meaning
+1 {command="/cast[nocombat]",indent=false,inert=false,kind="command",raw="X"}

@@ -22,3 +22,6 @@ ws " "
 1 summary: Shows the tooltip of Torment.
 2.1.g1: Casts Torment on your mouseover target if it can be attacked and it isn't dead.
 2.1.g2: Otherwise, casts Torment.
+== meaning
+1 {clauses={{action={kind="spell",text="Torment"},groups={},ignored={}}},command="#showtooltip",indent=false,inert=false,kind="meta"}
+2 {clauses={{action={kind="spell",text="Torment"},groups={{closed=true,items={{sep="",unit="mouseover"},{args={},colon=false,name="harm",negated=false,sep=","},{args={},colon=false,name="dead",negated=true,sep=","}}},{closed=true,items={}}},ignored={}}},command="cast",indent=false,inert=false,kind="command"}

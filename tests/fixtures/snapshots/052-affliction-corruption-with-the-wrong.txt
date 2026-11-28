@@ -23,3 +23,6 @@ action "Corruption"
 1 note: The tooltip shows Agony, but no line in this macro casts it.
 2.1.g1: Casts Corruption on your mouseover target if it can be attacked.
 2.1.g2: Otherwise, casts Corruption if your target exists.
+== meaning
+1 {clauses={{action={kind="spell",text="Agony"},groups={},ignored={}}},command="#showtooltip",indent=false,inert=false,kind="meta"}
+2 {clauses={{action={kind="spell",text="Corruption"},groups={{closed=true,items={{sep="",unit="mouseover"},{args={},colon=false,name="harm",negated=false,sep=","}}},{closed=true,items={{args={},colon=false,name="exists",negated=false,sep=""}}}},ignored={}}},command="cast",indent=false,inert=false,kind="command"}

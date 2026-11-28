@@ -24,3 +24,6 @@ action "3"
 1.1.g1: Sets your focus to your mouseover target.
 2.1.g1: Puts marker 3 on your mouseover target if it exists.
 2.1.g2: Otherwise, puts marker 3 on your target.
+== meaning
+1 {clauses={{action={kind="empty",text=""},groups={{closed=true,items={{sep="",unit="mouseover"}}}},ignored={}}},command="focus",indent=false,inert=false,kind="command"}
+2 {clauses={{action={kind="slot",text="3"},groups={{closed=true,items={{sep="",unit="mouseover"},{args={},colon=false,name="exists",negated=false,sep=","}}},{closed=true,items={}}},ignored={}}},command="targetmarker",indent=false,inert=false,kind="command"}

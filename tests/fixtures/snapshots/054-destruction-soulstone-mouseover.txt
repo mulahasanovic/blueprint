@@ -13,3 +13,6 @@ action "Soulstone"
 == explanation
 1 summary: Shows the tooltip of the first spell this macro casts.
 2.1.g1: Uses Soulstone on your mouseover target.
+== meaning
+1 {clauses={},command="#showtooltip",indent=false,inert=false,kind="meta"}
+2 {clauses={{action={kind="spell",text="Soulstone"},groups={{closed=true,items={{sep="",unit="mouseover"}}}},ignored={}}},command="use",indent=false,inert=false,kind="command"}

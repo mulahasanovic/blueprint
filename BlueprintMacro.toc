@@ -21,6 +21,7 @@ Macro\Lexer.lua
 Macro\Parser.lua
 Macro\Validator.lua
 Macro\Explainer.lua
+Macro\Compiler.lua
 
 #@debug@
 Debug\Report.lua

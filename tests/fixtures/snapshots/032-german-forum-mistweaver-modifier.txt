@@ -55,3 +55,7 @@ action "Sheiluns Gabe"
 2.1.g2: Otherwise, casts Beruhigender Nebel if you aren't holding any modifier key.
 3.1.g1: Casts Sheiluns Gabe on your mouseover target if you're holding Alt, it isn't dead, and it exists.
 3.1.g2: Otherwise, casts Sheiluns Gabe if you're holding Alt.
+== meaning
+1 {clauses={},command="#showtooltip",indent=false,inert=false,kind="meta"}
+2 {clauses={{action={kind="spell",text="Beruhigender Nebel"},groups={{closed=true,items={{args={},colon=false,name="mod",negated=true,sep=""},{sep=",",unit="mouseover"},{args={},colon=false,name="dead",negated=true,sep=","},{args={},colon=false,name="exists",negated=false,sep=","}}},{closed=true,items={{args={},colon=false,name="mod",negated=true,sep=""}}}},ignored={}}},command="cast",indent=false,inert=false,kind="command"}
+3 {clauses={{action={kind="spell",text="Sheiluns Gabe"},groups={{closed=true,items={{args={"alt"},colon=true,name="mod",negated=false,sep=""},{sep=",",unit="mouseover"},{args={},colon=false,name="dead",negated=true,sep=","},{args={},colon=false,name="exists",negated=false,sep=","}}},{closed=true,items={{args={"alt"},colon=true,name="mod",negated=false,sep=""}}}},ignored={}}},command="cast",indent=false,inert=false,kind="command"}

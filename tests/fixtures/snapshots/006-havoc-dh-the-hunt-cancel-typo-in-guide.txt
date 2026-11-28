@@ -14,3 +14,8 @@ command "/stopcasting" cmd=stopcasting
 1 summary: Says "showtooltip" in chat.
 1 note: This line is said in chat. Did you mean #showtooltip?
 2.1: Casts The Hunt.
+== meaning
+1 {chat="showtooltip",indent=false,kind="chat"}
+2 {clauses={{action={kind="spell",text="The Hunt"},groups={},ignored={}}},command="cast",indent=false,inert=false,kind="command"}
+3 {clauses={},command="cancelqueuedspell",indent=false,inert=false,kind="command"}
+4 {clauses={},command="stopcasting",indent=false,inert=false,kind="command"}
