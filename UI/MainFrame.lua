@@ -57,6 +57,9 @@ local function buildCodePane(pane)
     edit:SetFontObject(ChatFontNormal)
     edit:SetMaxLetters(0) -- no limit: a long paste must arrive whole so Shorten can help (#26)
     edit:SetScript("OnEscapePressed", edit.ClearFocus)
+    edit:SetScript("OnEditFocusLost", function()
+        widgets.pinned = false
+    end)
     edit:SetScript("OnTextChanged", function(self)
         doc:setText(self:GetText())
         widgets.hint:SetShown(self:GetText() == "")
@@ -75,22 +78,96 @@ local function buildCodePane(pane)
     widgets.hint, widgets.edit = hint, edit
 end
 
+-- Highlights bytes s..e of the code box (AST spans are 1-based inclusive; HighlightText takes
+-- 0-based offsets with an exclusive end, #26).
+local function highlightSpan(span, focus)
+    local edit = widgets.edit
+    if not span then
+        edit:HighlightText(0, 0)
+        return
+    end
+    if focus then
+        edit:SetFocus()
+        edit:SetCursorPosition(span.s - 1)
+    end
+    edit:HighlightText(span.s - 1, span.e)
+end
+
 local function buildExplainPane(pane)
     local scroll = scrolling(pane)
     local child = CreateFrame("Frame", nil, scroll)
     child:SetSize(1, 1)
-    local text = child:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
-    text:SetPoint("TOPLEFT", 4, -2)
-    text:SetJustifyH("LEFT")
-    text:SetJustifyV("TOP")
-    text:SetWordWrap(true)
+    child:SetHyperlinksEnabled(true)
+    child:SetScript("OnHyperlinkEnter", function(_, link)
+        if not widgets.pinned then
+            highlightSpan(UI.ExplainText.span(doc, link))
+        end
+    end)
+    child:SetScript("OnHyperlinkLeave", function()
+        if not widgets.pinned then
+            highlightSpan(nil)
+        end
+    end)
+    child:SetScript("OnHyperlinkClick", function(_, link)
+        local span = UI.ExplainText.span(doc, link)
+        widgets.pinned = span ~= nil
+        highlightSpan(span, true)
+    end)
     scroll:SetScrollChild(child)
     scroll:SetScript("OnSizeChanged", function(_, w)
         child:SetWidth(w)
-        text:SetWidth(w - 8)
-        child:SetHeight(text:GetStringHeight() + 8)
+        widgets.layoutRows()
     end)
-    widgets.explain, widgets.explainChild = text, child
+    widgets.explainScroll, widgets.explainChild, widgets.rows = scroll, child, {}
+end
+
+-- Puts the explanation rows in the pane, reusing FontStrings.
+local function showRows(list)
+    local child, rows = widgets.explainChild, widgets.rows
+    for i, row in ipairs(list) do
+        local fs = rows[i]
+        if not fs then
+            fs = child:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
+            fs:SetJustifyH("LEFT")
+            fs:SetWordWrap(true)
+            rows[i] = fs
+        end
+        fs:SetText(row.text)
+        if row.kind == "summary" then
+            fs:SetTextColor(0.8, 0.8, 0.8)
+        else
+            fs:SetTextColor(1, 1, 1)
+        end
+        fs.line = row.line
+        fs:Show()
+    end
+    for i = #list + 1, #rows do
+        rows[i]:Hide()
+    end
+    widgets.rowCount = #list
+    widgets.layoutRows()
+end
+
+-- Stacks the visible rows, with a little extra space between macro lines.
+function widgets.layoutRows()
+    local child, rows = widgets.explainChild, widgets.rows
+    if not child then
+        return
+    end
+    local width = child:GetWidth() - 8
+    local y, prevLine = -2, nil
+    for i = 1, widgets.rowCount or 0 do
+        local fs = rows[i]
+        if prevLine and fs.line ~= prevLine then
+            y = y - 6
+        end
+        fs:ClearAllPoints()
+        fs:SetPoint("TOPLEFT", child, "TOPLEFT", 4, y)
+        fs:SetWidth(width)
+        y = y - fs:GetStringHeight() - 3
+        prevLine = fs.line
+    end
+    child:SetHeight(-y + 4)
 end
 
 local PANE_BUILDERS = { code = buildCodePane, explain = buildExplainPane }
@@ -119,20 +196,6 @@ end
 
 ---------------------------------------------------------------- showing the document
 
--- Plain text for now; #30 turns this into coloured, linked segments.
-local function explanationText(ex)
-    local out = {}
-    for _, line in ipairs(ex.lines) do
-        if line.summary then
-            out[#out + 1] = line.summary.text
-        end
-        for _, s in ipairs(line.clauses) do
-            out[#out + 1] = s.text
-        end
-    end
-    return table.concat(out, "\n")
-end
-
 local function refresh(d)
     widgets.counter:SetFormattedText(d.over and L.UI_COUNTER_OVER or L.UI_COUNTER, d.count, d.limit)
     if d.over then
@@ -140,8 +203,8 @@ local function refresh(d)
     else
         widgets.counter:SetTextColor(0.7, 0.7, 0.7)
     end
-    widgets.explain:SetText(explanationText(d.explanation))
-    widgets.explainChild:SetHeight(widgets.explain:GetStringHeight() + 8)
+    widgets.pinned = false
+    showRows(UI.ExplainText.rows(d))
     -- Problems: plain messages for now; #31 adds severity, highlighting and fixes.
     local messages = {}
     for _, s in ipairs(d.explanation.diagnostics) do

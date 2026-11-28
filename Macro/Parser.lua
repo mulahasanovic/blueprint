@@ -401,3 +401,16 @@ function Parser.nodeAt(result, offset)
     end
     return path
 end
+
+-- Calls fn(node, parent) for every node, depth first in source order (Line first, parent nil).
+function Parser.walk(result, fn)
+    local function visit(n, parent)
+        fn(n, parent)
+        for _, child in ipairs(children(n)) do
+            visit(child, n)
+        end
+    end
+    for _, line in ipairs(result.lines) do
+        visit(line, nil)
+    end
+end

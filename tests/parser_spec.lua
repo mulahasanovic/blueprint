@@ -279,3 +279,15 @@ describe("Parser on random input", function()
         end
     end)
 end)
+
+describe("Parser.walk", function()
+    it("visits every node once, depth first in source order, with its parent", function()
+        local r = parse("/cast [@focus,help] A; B\nhi")
+        local seen = {}
+        Parser.walk(r, function(n, parent)
+            seen[#seen + 1] = n.id .. "<" .. (parent and parent.id or "-")
+        end)
+        assert.are.same({ "1<-", "1.cmd<1", "1.1<1.cmd", "1.1.g1<1.1", "1.1.g1.c1<1.1.g1", "1.1.g1.t1<1.1.g1",
+            "1.1.a<1.1", "1.2<1.cmd", "1.2.a<1.2", "2<-", "2.chat<2" }, seen)
+    end)
+end)

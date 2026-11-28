@@ -634,3 +634,25 @@ add({
             .. " // item:6948=" .. show(stone) .. " // typo=" .. show(ns.Lookups.spell("Flsh Heal"))
     end,
 })
+
+---------------------------------------------------------------- explanation with links and icons (#30)
+
+add({
+    id = "ui.links", ticket = "#30", kind = "guided",
+    question = "Does hovering a coloured word in What it does highlight its text in the code box, "
+        .. "and clicking it put the cursor there?",
+    steps = "Paste /cast [@mouseover,help,nodead][] Flash Heal; Smite (use one of your heals). Hover your "
+        .. "mouseover target, then is friendly, then the spell name: does the matching text light up in "
+        .. "the code box even though you aren't typing there? Then click a word. Note what you see.",
+    run = windowState,
+})
+
+add({
+    id = "ui.icons", ticket = "#30", kind = "guided",
+    question = "Do your spells show their icon in What it does, and a misspelled one show orange "
+        .. "with no icon?",
+    steps = "Paste two lines: /cast <one of your spells> and /cast Flsh Heal. The first should show the spell's "
+        .. "icon before its gold name; the second should be orange with no icon. Note how the icons look "
+        .. "(size, spacing).",
+    run = windowState,
+})
