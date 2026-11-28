@@ -11,8 +11,9 @@ local ICON = 36       -- the native macro grid's icon size
 local COLUMNS = 15    -- 30 character slots = 2 rows, 120 general slots = 8 rows (user's choice)
 local ROW = 46        -- row height: icon plus room for the slot frame
 local PAD = 8         -- keeps the slot frame (wider than the icon) inside the scroll area
-MacroBar.VISIBLE_HEIGHT = 2 * ROW + 2 * PAD + 6 -- two full rows with room to spare: the Character
--- tab (30 = 2 rows) must not scroll (found in game)
+MacroBar.VISIBLE_HEIGHT = PAD + 2 * ROW -- exactly two rows: no sliver of a third, and the Character
+-- tab (30 = 2 rows) fits without scrolling (found in game)
+MacroBar.SCROLL_INSET = 10 -- room above and below the scroll bar's arrows (found in game)
 
 local function tabButton(parent, onClick)
     local ok, b = pcall(CreateFrame, "Button", nil, parent, "PanelTopTabButtonTemplate")
@@ -57,7 +58,7 @@ function MacroBar.build(parent, onOpen)
     box:SetPoint("TOPLEFT", parent, "TOPLEFT", 0, -32) -- clear of the tabs (found in game)
     box:SetPoint("BOTTOMRIGHT", parent, "BOTTOMRIGHT", 0, 0)
     local scroll = ns.UI.ScrollFrame(box)
-    scroll:SetPoint("TOPLEFT", 4, -4) -- the grid's own padding keeps slot frames clear (found in game)
+    scroll:SetPoint("TOPLEFT", 4, -MacroBar.SCROLL_INSET) -- the grid's padding keeps slot frames clear
     scroll:SetPoint("RIGHT", -28, 0)
     scroll:SetHeight(MacroBar.VISIBLE_HEIGHT)
     scroll:SetScript("OnMouseWheel", function(self, delta) -- scroll whole rows
@@ -147,7 +148,7 @@ function MacroBar.build(parent, onOpen)
                 n = n + 1
             end
         end
-        grid:SetHeight(math.max(1, math.ceil(n / COLUMNS) * ROW + 2 * PAD))
+        grid:SetHeight(math.max(1, PAD + math.ceil(n / COLUMNS) * ROW))
     end
 
     function bar:refresh()

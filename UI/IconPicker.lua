@@ -33,6 +33,8 @@ function IconPicker.build(parent, onPick)
     title:SetText(L.UI_ICON_TITLE)
     local hint = panel:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
     hint:SetPoint("TOPLEFT", title, "BOTTOMLEFT", 0, -4)
+    hint:SetJustifyH("LEFT")
+    hint:SetWordWrap(true)
     hint:SetText(L.UI_ICON_HINT)
 
     -- Filter, like the native picker's dropdown: All icons, Spells, Items.
@@ -62,6 +64,7 @@ function IconPicker.build(parent, onPick)
     end
     search:SetSize(180, 22)
     search:SetPoint("RIGHT", prevFilter, "LEFT", -12, 0)
+    hint:SetPoint("RIGHT", search, "LEFT", -16, 0) -- the search box cut it off (found in game)
     search:SetAutoFocus(false)
     search:HookScript("OnTextChanged", function(self)
         picker.query = self:GetText()
@@ -91,7 +94,7 @@ function IconPicker.build(parent, onPick)
 
     local scroll = ns.UI.ScrollFrame(panel)
     ns.UI.AutoHideScrollBar(scroll)
-    scroll:SetPoint("TOPLEFT", 12, -44)
+    scroll:SetPoint("TOPLEFT", 12, -58) -- below a two-line hint
     scroll:SetPoint("BOTTOMRIGHT", -32, 42)
     picker.none = panel:CreateFontString(nil, "OVERLAY", "GameFontDisable")
     picker.none:SetPoint("CENTER", scroll, "CENTER")
