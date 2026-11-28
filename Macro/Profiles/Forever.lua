@@ -18,6 +18,7 @@ Profiles.forever = {
         dashLineSkipped = true,         -- run 3
         rankIgnored = true,             -- run 3
         resetWorks = true,              -- run 3: reset=3, reset=8, reset=target/combat
+        noFlying = true,                -- no flying except flight paths (player report, run 1 advflyable)
     },
 }
 Profiles.default = Profiles.forever

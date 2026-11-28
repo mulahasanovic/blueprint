@@ -297,7 +297,7 @@ describe("Validator.CODES", function()
             assert.is_nil(listed[code], "listed twice: " .. code)
             listed[code] = true
         end
-        assert.are.equal(38, #Validator.CODES)
+        assert.are.equal(39, #Validator.CODES)
         for _, entry in ipairs(dofile("tests/fixtures/index.lua")) do
             local f = assert(io.open("tests/fixtures/macros/" .. entry.id .. ".macro", "rb"))
             local text = f:read("*a")
@@ -306,5 +306,36 @@ describe("Validator.CODES", function()
                 assert.is_true(listed[d.code] == true, "not in CODES: " .. d.code)
             end
         end
+    end)
+end)
+
+describe("Validator: no flying on Forever", function()
+    it("notes that [flyable] and [advflyable] are never true, and analyses them that way", function()
+        local d = find("/cast [flyable] X; Y", "noFlying")
+        assert.are.equal("info", d.severity)
+        assert.are.same({ name = "flyable", negated = false }, d.args)
+        local report, result = validate("/cast [flyable] X; Y")
+        local c1 = result.lines[1].command.clauses[1]
+        assert.is_true(report.analysis[c1.groups[1].conditions[1]].alwaysFalse)
+        assert.is_true(report.analysis[c1.groups[1]].neverMatches)
+        assert.is_nil(find("/cast [flyable] X; Y", "unreachableClause"))
+    end)
+
+    it("treats [noflyable] as always true, so later clauses never happen", function()
+        assert.are.same({ name = "advflyable", negated = true }, find("/cast [noadvflyable] X", "noFlying").args)
+        assert.is_truthy(find("/cast [noflyable] X; Y", "unreachableClause"))
+    end)
+
+    it("leaves [flying] alone until a flight path is checked in game (#24)", function()
+        assert.is_nil(find("/cast [flying] X", "noFlying"))
+    end)
+
+    it("applies only to a client without flying", function()
+        local profile = {}
+        for k, v in pairs(Macro.Profiles.forever) do
+            profile[k] = v
+        end
+        profile.facts = { unknownConditionTrue = true }
+        assert.is_nil(find("/cast [flyable] X", "noFlying", { profile = profile }))
     end)
 end)

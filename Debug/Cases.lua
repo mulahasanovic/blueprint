@@ -536,3 +536,19 @@ add({
             .. " // " .. ctx.storeAndRead("/run print('BPM inst')", "BPM_S_INST")
     end,
 })
+
+---------------------------------------------------------------- after M1 (2026-11-28)
+-- Forever has no flying apart from flight paths (player report). The Validator treats [flyable] and
+-- [advflyable] as never true; [flying] waits for this check.
+
+add({
+    id = "fly.on_taxi", ticket = "#24", kind = "guided",
+    question = "While riding a flight path, is [flying] true? (And are [flyable] and [advflyable] still false?)",
+    steps = "Take a flight path. While in the air, open /bpm debug, find this case and click Run. "
+        .. "Answer Yes if the result shows flying=y.",
+    run = function(ctx)
+        return "flying " .. ctx.parse("[flying] y; n")
+            .. " // flyable " .. ctx.parse("[flyable] y; n")
+            .. " // advflyable " .. ctx.parse("[advflyable] y; n")
+    end,
+})

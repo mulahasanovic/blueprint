@@ -381,7 +381,7 @@ local NUMBER_ARGS = { count = true, limit = true, slot = true, index = true }
 
 local function diagnosticSentence(run, d, id)
     local key = "DIAG_" .. d.code
-    if d.code == "unknownCondition" and d.args.negated then
+    if (d.code == "unknownCondition" or d.code == "noFlying") and d.args.negated then
         key = key .. "_NO"
     elseif d.code == "badArg" and d.args.reason then
         key = key .. "_" .. d.args.reason

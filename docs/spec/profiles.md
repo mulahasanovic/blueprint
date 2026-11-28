@@ -30,6 +30,7 @@ Profiles.forever = {
         dashLineSkipped = true,        -- run 3
         rankIgnored = true,            -- run 3
         resetWorks = true,             -- run 3
+        noFlying = true,               -- player report: no flying except flight paths
     },
 }
 Profiles.default = Profiles.forever

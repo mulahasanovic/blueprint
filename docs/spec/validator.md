@@ -118,6 +118,7 @@ provided each row gives severity, fix and evidence.
 | `duplicateCondition` | `[combat,combat]` | info | remove the copy | |
 | `contradiction` | `[combat,nocombat]` | warning: "this group never matches" | | |
 | `partyUnitRange` | `@party5` | info: "parties only go up to party4" | | corpus #13 |
+| `noFlying` | `[flyable]`, `[noadvflyable]` | info: "there's no flying on Forever, so this is never true" (with `no`: always true). Analysis follows: `alwaysFalse` / `alwaysTrue`. Only with the profile fact `noFlying`. `[flying]` waits for #24 | | player report, run 1 (`advflyable` false) |
 
 ### Clauses and actions
 
