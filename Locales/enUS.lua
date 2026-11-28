@@ -19,6 +19,8 @@ ns.L = L
 L.ADDON_TITLE = "Blueprint Macro"
 L.VERSION_LINE = "version %s"
 L.UNKNOWN_SUBCOMMAND = "unknown command \"%s\". Try /bpm or /bpm debug."
+-- /payed, the easter egg (Core/Payed.lua): hours, months, monthly price, total.
+L.PAYED_LINE = "%s hours played: %.1f months nonstop. At $%.2f a month, that's $%.2f of subscription."
 L.DEBUG_NOT_INCLUDED = "debug tools aren't included in this build."
 L.DB_NEWER = "your saved settings come from a newer version. They were left untouched."
 L.QUEUED_FOR_COMBAT = "%s will run when you leave combat."

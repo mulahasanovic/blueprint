@@ -10,6 +10,7 @@ globals = {
     UISpecialFrames = { other_fields = true },
     "SLASH_BLUEPRINTMACRO1",
     "SLASH_BLUEPRINTMACRO2",
+    "SLASH_BLUEPRINTPAYED1", -- the /payed easter egg
     SlashCmdList = { other_fields = true },
 }
 
@@ -29,6 +30,7 @@ read_globals = {
     "ChatFontNormal",
     "Constants",
     "CreateFrame",
+    "RequestTimePlayed",
     "GetCurrentKeyBoardFocus",
     "CreateMacro",
     "DeleteMacro",
