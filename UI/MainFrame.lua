@@ -146,6 +146,14 @@ local function buildCodePane(pane)
     edit:SetScript("OnKeyDown", function(self, key)
         widgets.onCodeKey(self, key)
     end)
+    edit:SetScript("OnKeyUp", function(_, key)
+        local apply = widgets.pendingCaret
+        if apply and (key == "LEFT" or key == "RIGHT") then
+            widgets.pendingCaret = nil
+            apply()
+            C_Timer.After(0, apply)
+        end
+    end)
     -- Our own copy of the caret for word jumps: clicks, typing and plain arrows update it; WoW's own
     -- Ctrl+arrow move (with Ctrl held) does not.
     edit:SetScript("OnCursorChanged", function(self)
@@ -187,13 +195,17 @@ function widgets.onCodeKey(edit, key)
             anchor = widgets.selectAnchor
         end
         widgets.caret = target
-        C_Timer.After(0, function()
+        local function apply()
             edit:SetCursorPosition(target)
             widgets.caret = target
             if anchor then
                 edit:HighlightText(math.min(anchor, target), math.max(anchor, target))
             end
-        end)
+        end
+        -- WoW may apply its own Ctrl+arrow move late, on key-up (found in game: the caret still
+        -- stuck on some characters), so our position is applied now and again after the key-up.
+        widgets.pendingCaret = apply
+        C_Timer.After(0, apply)
     elseif key == "Z" or key == "Y" then
         local state
         if key == "Y" or shift then
