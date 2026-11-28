@@ -4,18 +4,31 @@ on:
   push:
   pull_request:
 
+# Third-party actions are pinned to a commit SHA (CLAUDE.md → Conventions). The comment is the
+# tag the SHA came from; bump both together.
 jobs:
   check:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: leafo/gh-actions-lua@v11
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: leafo/gh-actions-lua@8aace3457a2fcf3f3c4e9007ecc6b869ff6d74d6 # v11
         with:
           luaVersion: "5.1.5"
-      - uses: leafo/gh-actions-luarocks@v5
+      - uses: leafo/gh-actions-luarocks@4c082a5fad45388feaeb0798dbd82dbd7dc65bca # v5
       - name: Install tools
         run: luarocks install luacheck && luarocks install busted
       - name: Lint
         run: luacheck .
       - name: Test
         run: busted
+
+  # Builds the zip without uploading anything, so TOC and .pkgmeta mistakes show up before a tag.
+  package:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          fetch-depth: 0
+      - uses: BigWigsMods/packager@01e8631a69c69d7654c788d152630d5fed9e3812 # v2
+        with:
+          args: -d
