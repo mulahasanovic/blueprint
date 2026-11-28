@@ -137,9 +137,17 @@ These match the rules above, and the Parser and Validator depend on them:
 - **`target = player`** (with spaces) is not a Target override. `[@ player]` is.
 - An **item link's `[Name]`** is read as a Condition group, which the `link` kind prevents.
 
+Run 2 (same client, 2026-11-28):
+
+- **Whitespace is ignored** inside brackets (`[ combat ]`), around `,` and around `:`
+  (`mod: shift`, `mod :shift`). The Parser trims it. It is never an error.
+- **`no combat`** (a space after `no`) is one unknown name, so it is true. The Validator should flag it.
+- **`[mouseover]`** without `@` is an unknown conditional (true), not a Target override. That makes
+  `[mouseover,harm]` a common silent mistake.
+- **With two Target overrides in one group, the last one wins** (`[@focus,@player]` → player).
+- A Target override still applies alongside an unknown conditional.
+
 ## Open, waiting on #5
 
 - Whether the C client trims leading whitespace before a line runs (affects the `  /cast` row).
-- Whitespace inside brackets and around `,` and `:`, re-tested in run 2. The Lexer keeps it either
-  way. Only Parser and Validator rules depend on it.
 - Case sensitivity of `#showtooltip`.

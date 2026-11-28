@@ -34,11 +34,12 @@ people **understand** macros. We don't automate rotations.
 
 ## Hard constraints the design must respect
 
-- **255 per macro.** The in-game editor counts 255 UTF-8 *characters* (`letters="255"`), not
-  bytes. Whether `EditMacro` stores 255 characters or 255 bytes is unverified (see the in-game
-  test ticket). Until it's tested, count characters with a UTF-8-aware count (not `#text`) and
-  also warn when the byte length goes over 255. Show a live counter and block saving over the
-  limit, with a clear message.
+- **255 characters per macro.** The in-game editor stops at 255 UTF-8 *characters*
+  (`letters="255"`). Checked in game (run 2): `EditMacro` keeps up to 256 characters and counts
+  characters, not bytes (256 Cyrillic characters = 512 bytes were kept whole). Use 255, so our
+  macros always fit the Blizzard editor. Count with a UTF-8-aware count (not `#text`). Whether
+  the server keeps all of it after a relog is still to be checked. Show a live counter and
+  block saving over the limit, with a clear message.
 - **No macro chaining.** Since 11.0 a macro can't `/click` a button that runs another macro.
   Don't plan an overflow trick built on `/click`.
 - **Longer macros (later milestone, optional):** a secure action button with `type=macro`
