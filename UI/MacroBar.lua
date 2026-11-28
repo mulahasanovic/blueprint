@@ -1,0 +1,149 @@
+-- The top of the main window (#32): General and Character tabs over an icon grid of your macros,
+-- like Blizzard's macro window. Click an icon to open the macro; drag it onto an action bar.
+local _, ns = ...
+local L = ns.L
+ns.UI = ns.UI or {}
+
+local MacroBar = {}
+ns.UI.MacroBar = MacroBar
+
+local ICON, GAP = 32, 4
+
+local function tabButton(parent, onClick)
+    local ok, b = pcall(CreateFrame, "Button", nil, parent, "PanelTopTabButtonTemplate")
+    if not ok then
+        b = CreateFrame("Button", nil, parent, "UIPanelButtonTemplate")
+        b:SetSize(140, 22)
+    end
+    b:SetScript("OnClick", onClick)
+    return b
+end
+
+local function setTabSelected(b, selected)
+    if selected and PanelTemplates_SelectTab then
+        PanelTemplates_SelectTab(b)
+    elseif not selected and PanelTemplates_DeselectTab then
+        PanelTemplates_DeselectTab(b)
+    else
+        b:SetAlpha(selected and 1 or 0.6)
+    end
+end
+
+-- parent: the frame to fill. onOpen(entry) is called when an icon is clicked.
+function MacroBar.build(parent, onOpen)
+    local bar = { tab = "account", buttons = {}, selected = nil }
+
+    local tabs = {}
+    for i, tab in ipairs(ns.UI.MacroList.TABS) do
+        local b = tabButton(parent, function()
+            bar.tab = tab
+            bar:refresh()
+        end)
+        if i == 1 then
+            b:SetPoint("TOPLEFT", parent, "TOPLEFT", 6, 0)
+        else
+            b:SetPoint("LEFT", tabs[i - 1], "RIGHT", 2, 0)
+        end
+        tabs[tab] = b
+        tabs[i] = b
+    end
+
+    local box = CreateFrame("Frame", nil, parent, "InsetFrameTemplate")
+    box:SetPoint("TOPLEFT", parent, "TOPLEFT", 0, -26)
+    box:SetPoint("BOTTOMRIGHT", parent, "BOTTOMRIGHT", 0, 0)
+    local scroll = CreateFrame("ScrollFrame", nil, box, "UIPanelScrollFrameTemplate")
+    scroll:SetPoint("TOPLEFT", 6, -4)
+    scroll:SetPoint("BOTTOMRIGHT", -28, 4)
+    local grid = CreateFrame("Frame", nil, scroll)
+    grid:SetSize(1, 1)
+    scroll:SetScrollChild(grid)
+    scroll:SetScript("OnSizeChanged", function(_, w)
+        grid:SetWidth(w)
+        bar:layout()
+    end)
+
+    local empty = box:CreateFontString(nil, "OVERLAY", "GameFontDisable")
+    empty:SetPoint("CENTER")
+    empty:SetText(L.UI_NO_MACROS)
+
+    local function iconButton()
+        local b = CreateFrame("Button", nil, grid)
+        b:SetSize(ICON, ICON)
+        b.icon = b:CreateTexture(nil, "ARTWORK")
+        b.icon:SetAllPoints()
+        b:SetHighlightTexture("Interface\\Buttons\\ButtonHilight-Square", "ADD")
+        b.selected = b:CreateTexture(nil, "OVERLAY")
+        b.selected:SetTexture("Interface\\Buttons\\CheckButtonHilight")
+        b.selected:SetBlendMode("ADD")
+        b.selected:SetAllPoints()
+        b:RegisterForDrag("LeftButton")
+        b:SetScript("OnClick", function(self)
+            bar.selected = self.entry.name
+            bar:refresh()
+            onOpen(self.entry)
+        end)
+        b:SetScript("OnDragStart", function(self)
+            if InCombatLockdown() then
+                ns.Print(L.UI_DRAG_COMBAT)
+                return
+            end
+            -- Re-find by name: the index may have shifted since the grid was drawn (research #26).
+            local entry = ns.UI.MacroList.find(self.entry.tab, self.entry.name)
+            if entry then
+                PickupMacro(entry.index)
+            end
+        end)
+        b:SetScript("OnEnter", function(self)
+            GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
+            GameTooltip:SetText(self.entry.name)
+            GameTooltip:Show()
+        end)
+        b:SetScript("OnLeave", function()
+            GameTooltip:Hide()
+        end)
+        return b
+    end
+
+    function bar:layout()
+        local perRow = math.max(1, math.floor((grid:GetWidth() + GAP) / (ICON + GAP)))
+        local n = 0
+        for _, b in ipairs(self.buttons) do
+            if b:IsShown() then
+                local col, row = n % perRow, math.floor(n / perRow)
+                b:ClearAllPoints()
+                b:SetPoint("TOPLEFT", grid, "TOPLEFT", col * (ICON + GAP), -row * (ICON + GAP))
+                n = n + 1
+            end
+        end
+        grid:SetHeight(math.max(1, math.ceil(n / perRow) * (ICON + GAP)))
+    end
+
+    function bar:refresh()
+        local ML = ns.UI.MacroList
+        for _, tab in ipairs(ML.TABS) do
+            local slots = ML.slots(tab)
+            local label = tab == "account" and L.UI_TAB_GENERAL or L.UI_TAB_CHARACTER
+            tabs[tab]:SetText(label:format(slots.used, slots.max))
+            if PanelTemplates_TabResize then
+                PanelTemplates_TabResize(tabs[tab], 0)
+            end
+            setTabSelected(tabs[tab], tab == self.tab)
+        end
+        local entries = ML.entries(self.tab)
+        for i, entry in ipairs(entries) do
+            local b = self.buttons[i] or iconButton()
+            self.buttons[i] = b
+            b.entry = entry
+            b.icon:SetTexture(entry.icon)
+            b.selected:SetShown(entry.name == self.selected)
+            b:Show()
+        end
+        for i = #entries + 1, #self.buttons do
+            self.buttons[i]:Hide()
+        end
+        empty:SetShown(#entries == 0)
+        self:layout()
+    end
+
+    return bar
+end

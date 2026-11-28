@@ -656,3 +656,31 @@ add({
         .. "(size, spacing).",
     run = windowState,
 })
+
+---------------------------------------------------------------- your macros (#32)
+
+add({
+    id = "ui.macros", ticket = "#32", kind = "guided",
+    question = "Do the General and Character tabs show your macros as icons, with the right counts, "
+        .. "and does clicking one open it?",
+    steps = "Open the window. Compare the General tab with Blizzard's macro window (/macro): same icons, same "
+        .. "count (n/120)? Hover an icon: its name shows. Click one: its text appears in the code box and its "
+        .. "name in the title. Switch to Character and do the same. Click Run.",
+    run = windowState,
+})
+
+add({
+    id = "ui.drag", ticket = "#32", kind = "guided",
+    question = "Can you drag a macro's icon from our window onto an action bar, and is it refused in combat?",
+    steps = "Out of combat, drag an icon from our window onto an empty action bar slot: it should land there "
+        .. "and work. Then, in combat, try again: you should get a chat message instead. Click Run.",
+    run = windowState,
+})
+
+add({
+    id = "ui.macros_update", ticket = "#32", kind = "guided",
+    question = "When you create or delete a macro in Blizzard's window, does ours update by itself?",
+    steps = "Keep our window open. In /macro, create a new macro, then delete it. Our grid and its count "
+        .. "should follow each change without reopening. Click Run.",
+    run = windowState,
+})

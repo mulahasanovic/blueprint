@@ -7,8 +7,8 @@ local L = ns.L
 ns.UI = ns.UI or {}
 local UI = ns.UI
 
-local WIDTH, HEIGHT = 860, 640
-local MACRO_ROW_HEIGHT = 70
+local WIDTH, HEIGHT = 860, 700
+local MACRO_ROW_HEIGHT = 104 -- tabs plus two rows of icons (#32)
 local PROBLEMS_HEIGHT = 110
 -- Layout v2 (map #25): the code box is always on top; below it, a row of panes. In M2 the row has
 -- one pane, so there are no checkboxes; the M4 graph becomes one more id and brings them back.
@@ -17,6 +17,7 @@ local PANE_IDS = { "explain" }
 local PANE_TITLES = { explain = "UI_PANE_EXPLAIN", graph = "UI_PANE_GRAPH" }
 
 local frame, doc, panes
+local setTitle -- defined with the window
 local widgets = {}
 
 ---------------------------------------------------------------- small helpers
@@ -221,6 +222,27 @@ end
 
 ---------------------------------------------------------------- the window
 
+setTitle = function(text)
+    if frame.SetTitle then
+        frame:SetTitle(text)
+    elseif frame.TitleText then
+        frame.TitleText:SetText(text)
+    end
+end
+
+-- Stored macros change (ours or Blizzard's window): redraw the grid once, on the next frame.
+local refreshQueued = false
+ns.On("UPDATE_MACROS", function()
+    if not (frame and frame:IsShown()) or refreshQueued then
+        return
+    end
+    refreshQueued = true
+    C_Timer.After(0, function()
+        refreshQueued = false
+        widgets.macroBar:refresh()
+    end)
+end)
+
 local function build()
     frame = create("Frame", UIParent, "ButtonFrameTemplate", "BasicFrameTemplateWithInset", FRAME_NAME)
     if ButtonFrameTemplate_HidePortrait and frame.PortraitContainer then
@@ -229,11 +251,7 @@ local function build()
     if frame.Inset then
         frame.Inset:Hide() -- our own regions take the space
     end
-    if frame.SetTitle then
-        frame:SetTitle(L.ADDON_TITLE)
-    elseif frame.TitleText then
-        frame.TitleText:SetText(L.ADDON_TITLE)
-    end
+    setTitle(L.ADDON_TITLE)
     frame:SetSize(WIDTH, HEIGHT)
     frame:SetPoint("CENTER")
     frame:SetToplevel(true)
@@ -248,12 +266,17 @@ local function build()
         frame.CloseButton:SetScript("OnClick", function() frame:Hide() end)
     end
 
-    -- Your macros (#32 fills this row).
+    -- Your macros: General and Character tabs over an icon grid (#32).
     local macroRow = CreateFrame("Frame", nil, frame)
     macroRow:SetPoint("TOPLEFT", 12, -28)
     macroRow:SetPoint("TOPRIGHT", -12, -28)
     macroRow:SetHeight(MACRO_ROW_HEIGHT)
     widgets.macroRow = macroRow
+    widgets.macroBar = UI.MacroBar.build(macroRow, function(entry)
+        UI.open = { tab = entry.tab, name = entry.name }
+        setTitle(L.UI_TITLE_OPEN:format(entry.name))
+        widgets.edit:SetText(entry.body or "")
+    end)
 
     -- Save, Save as new (#33) and the counter.
     local save = button(frame, L.UI_SAVE, function() end)
@@ -361,6 +384,9 @@ function UI.Toggle()
         build()
     end
     frame:SetShown(not frame:IsShown())
+    if frame:IsShown() then
+        widgets.macroBar:refresh()
+    end
 end
 
 -- For the debug harness: what the window holds right now.
@@ -374,5 +400,8 @@ function UI.DebugState()
         text = widgets.edit:GetText(),
         count = doc.count,
         problems = #doc.report.diagnostics,
+        open = UI.open and (UI.open.tab .. ":" .. UI.open.name) or nil,
+        tab = widgets.macroBar.tab,
+        icons = #ns.UI.MacroList.entries(widgets.macroBar.tab),
     }
 end

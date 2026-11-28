@@ -27,6 +27,8 @@ Macro\Compiler.lua
 UI\Panes.lua
 UI\Document.lua
 UI\ExplainText.lua
+UI\MacroList.lua
+UI\MacroBar.lua
 UI\MainFrame.lua
 
 #@debug@

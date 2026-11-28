@@ -34,6 +34,11 @@ L.UI_PASTE_HINT = "Paste or type a macro here."
 L.UI_COUNTER = "%d / %d"
 L.UI_COUNTER_OVER = "%d / %d · too long to save"
 L.UI_PROBLEMS = "Problems (%d)"
+L.UI_TITLE_OPEN = "Blueprint Macro: %s"
+L.UI_TAB_GENERAL = "General (%d/%d)"
+L.UI_TAB_CHARACTER = "Character (%d/%d)"
+L.UI_NO_MACROS = "No macros in this tab yet."
+L.UI_DRAG_COMBAT = "You can't put a macro on your action bars in combat."
 
 -- Debug harness (dev builds only)
 L.DEBUG_TITLE = "Blueprint Macro: in-game tests"
