@@ -84,8 +84,9 @@ contains a clean `BlueprintMacro/` folder.
     Parser.lua     tokens → AST (lines → commands → clauses → conditions + action)
     Compiler.lua   text edits for graph changes (house style), Tidy, Shorten, meaningKey,
                    char count. Spec: docs/spec/round-trip.md
-    Explainer.lua  AST → plain-English sentences. Takes the locale table L as an argument
-                   (Macro/ never reads ns.L itself), so tests can pass enUS directly.
+    Explainer.lua  AST + Validator report → sentences per node (segments for the UI) and
+                   diagnostic messages, in priority order. Takes the locale table L as an
+                   argument (Macro/ never reads ns.L itself). Spec: docs/spec/explainer.md
     Validator.lua  diagnostics (only over-length blocks saving), resolved spell/item IDs and
                    analysis facts for the Explainer. Spec: docs/spec/validator.md
     Conditionals.lua  table of every conditional: name, aliases, args, description, category
