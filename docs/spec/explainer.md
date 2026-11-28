@@ -52,8 +52,8 @@ A **sentence** is `{ id, text, segments }`:
   of the node the segment came from. The UI picks colours and makes segments clickable; `Macro/`
   emits no colour codes.
 
-`summary` is set for lines that have one meaning as a whole: inert commands, raw, chat, meta and
-empty lines, and unknown commands. Command lines with clauses leave it `nil`.
+`summary` is set for lines that have one meaning as a whole: inert commands, indented lines, raw,
+chat, meta and empty lines, and unknown commands. Command lines with clauses leave it `nil`.
 
 ## Priority order
 
@@ -129,7 +129,10 @@ Each known command has a sentence template, `EXPLAIN_CMD_<cmd>`.
 |---|---|---|
 | Inert command | summary, no clause sentences | "This line does nothing: a `[` is missing its `]`." |
 | Ignored text | note | "The game ignores `a`." |
-| Trailing group | note | "The `[combat]` after **X** doesn't apply." (wording revisited when #5 answers) |
+| Spell before a group (`/cast X [combat]`) | clause sentence | "…does nothing", plus the `groupAfterAction` note: "**X** is ignored, so this never casts it." |
+| Indented line | summary | "Says "…" in chat, because of the spaces before `/`." |
+| Meta line in the wrong case | summary | "The game ignores this line: `#showtooltip` must be lowercase." |
+| `--` line | summary | "A note. The game skips it." |
 | Any diagnostic | note | Its `DIAG_<code>` message |
 
 ## Locale

@@ -108,8 +108,8 @@ A line with neither `/` nor `#` first is one `chat` token: the game sends it as 
 | Input | Tokens | Why |
 |---|---|---|
 | `/cast[nocombat] X` | `command "/cast[nocombat]"` (`cmd=nil`), `ws`, `raw` | Mirrors the client, which sees an unknown command. Validator: "add a space after /cast". |
-| `  /cast X` | `ws`, `command`, … as usual | Forgiving until #5 says whether C trims lines. Validator: error, offers to trim. |
-| `#Showtooltip` | `meta` with `cmd="showtooltip"` | Matched case-insensitively. Validator warns about case. |
+| `  /cast X` | `ws`, `command`, … as usual | Lexed as a command so the graph can show it, but the client sends the line as chat (run 3). Validator: error, offers to trim. |
+| `#Showtooltip` | `meta` with `cmd="showtooltip"` | Matched case-insensitively so it can be explained, but the client ignores it (run 3). Validator: error, offers to lowercase. |
 | `# note`, `#foo bar` | `meta` (`cmd=nil`), `ws`, `raw` | The only safe comment form. |
 | `nomod:shift` | `cond "nomod"`, `colon`, `arg "shift"` | `no` is split by the Parser. |
 | `[@ focus]` | `lbracket`, `at`, `ws`, `unit`, `rbracket` | |
@@ -147,7 +147,14 @@ Run 2 (same client, 2026-11-28):
 - **With two Target overrides in one group, the last one wins** (`[@focus,@player]` → player).
 - A Target override still applies alongside an unknown conditional.
 
-## Open, waiting on #5
+Run 3 (same client, 2026-11-28):
 
-- Whether the C client trims leading whitespace before a line runs (affects the `  /cast` row).
-- Case sensitivity of `#showtooltip`.
+- **Leading whitespace is not trimmed.** `  /run …` is sent as chat instead of running.
+- **`#showtooltip` is case-sensitive.** `#Showtooltip` sets no icon. On line 3 (lowercase) it works.
+- **A `--` line is skipped:** nothing is said in chat, and the next line runs.
+- **An unknown command doesn't stop the macro:** the next line still runs.
+- **Text before a group is ignored even when nothing follows the group:** `a [combat]` gives nil
+  out of combat, and `a [nocombat]` gives an empty value.
+- **`mod:ctrlalt`** matches only with Ctrl and Alt held together.
+- **Stored macros gain a trailing `\n` after a relog**, within the 256-character cap (`a|b` →
+  `a|b\n`, 255 characters → 255 + `\n`). Nothing else changes.

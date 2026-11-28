@@ -31,7 +31,7 @@ compare keys with `assert.same`.
 | Every Target override's unit, in order | Trailing whitespace on a line |
 | Actions: literal `name` (case kept), `bang` count, `rank`, `kind` | |
 | Sequences: `reset` value, steps | |
-| Ignored text, trailing groups, `closed` | |
+| Ignored text, `closed` | |
 | Raw and chat text, exactly | |
 | Whether a line is indented (`line.spans.indent`) | |
 

@@ -37,14 +37,14 @@ people **understand** macros. We don't automate rotations.
 - **255 characters per macro.** The in-game editor stops at 255 UTF-8 *characters*
   (`letters="255"`). Checked in game (run 2): `EditMacro` keeps up to 256 characters and counts
   characters, not bytes (256 Cyrillic characters = 512 bytes were kept whole). Use 255, so our
-  macros always fit the Blizzard editor. Count with a UTF-8-aware count (not `#text`). Whether
-  the server keeps all of it after a relog is still to be checked. Show a live counter and
+  macros always fit the Blizzard editor. Count with a UTF-8-aware count (not `#text`). After a relog
+  everything is kept, and the server adds a trailing `\n` (still within 256 characters). Show a live counter and
   block saving over the limit, with a clear message.
 - **No macro chaining.** Since 11.0 a macro can't `/click` a button that runs another macro.
   Don't plan an overflow trick built on `/click`.
-- **Longer macros (later milestone, optional):** a secure action button with `type=macro`
-  and a `macrotext` attribute, bound **directly to a key** (`SetOverrideBindingClick`) and
-  configured out of combat. Confirm this still works on Forever before building it.
+- **No longer macros.** A secure action button's `macrotext` is cut short too: in game (run 3) a
+  317-character `macrotext` ran its first line and never reached its last. Don't plan a
+  "longer than 255" feature on secure buttons.
 - **No editing in combat.** `CreateMacro` / `EditMacro` / secure attribute changes are blocked
   during combat lockdown. Queue changes with `ns.RunOutOfCombat(key, fn, label)` (one entry per key,
   the latest request wins) and tell the user. Check `InCombatLockdown()` right before every
@@ -53,8 +53,8 @@ people **understand** macros. We don't automate rotations.
 - **Macro slots are limited** (account and character). Read
   `Constants.MacroConsts.MAX_ACCOUNT_MACROS` and `.MAX_CHARACTER_MACROS` (that's where the
   Forever UI source defines them). Don't hard-code them.
-- `/castsequence reset=...` has reportedly been broken on retail since TWW. Treat it as
-  "supported, with a warning" until it's tested in game.
+- `/castsequence reset=...` works on Forever: `reset=3`, `reset=8` and `reset=target/combat` were
+  checked in game (run 3), despite reports that it broke on retail.
 - Spell names are localized, and macros reference spells by name. Store the **literal spell
   name** exactly as written, so pasted macros round-trip unchanged. Resolve names to IDs (for
   icons, tooltips and "unknown spell" warnings) through lookup functions passed into `Macro/`.

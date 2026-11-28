@@ -99,7 +99,7 @@ never split on `;` or `,`.
 
 ### Clause
 
-`{ type = "clause", groups, ignored, action, trailing }`. Spans: `semicolon` (the `;` after it, if any).
+`{ type = "clause", groups, ignored, action }`. Spans: `semicolon` (the `;` after it, if any).
 
 - `groups`: Condition groups in source order. Several groups are OR, and the first that matches
   supplies the target. An empty array means the clause always matches; that fact is not stored.
@@ -107,9 +107,11 @@ never split on `;` or `,`.
 - `action`: an Action, or a Sequence in `list` mode. Always present: an empty clause (`a;;b`,
   `/cast [combat]`) has an Action with `kind = "empty"`, so clause *n* in the text is always clause
   *n* in the tree.
-- `trailing`: Condition groups that appear after the Action text (`/cast X [combat]`). The token
-  contract lexes `[` as a group wherever it appears. The Parser reports `groupAfterAction`. What the
-  client does with them is checked on #5; until then the Explainer treats them as not applying.
+- **Text before a group is always Ignored text**, wherever the group is (in-game runs 1 and 3).
+  `/cast a [nocombat] b` → ignored `a`, group `[nocombat]`, Action `b`. `/cast X [combat]` → ignored
+  `X`, group `[combat]`, and an empty Action: the client never casts `X` (`a [combat]` gives nothing,
+  `a [nocombat]` gives an empty value, run 3). The Parser reports `textBeforeGroup` in the first case
+  and `groupAfterAction` in the second.
 
 ### Condition group
 
@@ -205,7 +207,6 @@ keep a selection across a re-parse. Indexes are 1-based.
 | Condition group | clause id + `.g` + n | `2.1.g1` |
 | Condition | group id + `.c` + n | `2.1.g1.c2` |
 | Target override | group id + `.t` + n | `2.1.g1.t1` |
-| Trailing group | clause id + `.x` + n | `2.1.x1` |
 | Ignored text | clause id + `.i` + n | `2.1.i1` |
 | Action | clause id + `.a` | `2.1.a` |
 | Sequence | clause id + `.seq` | `2.1.seq` |
@@ -232,8 +233,8 @@ The Parser emits only these syntax codes. Everything else, and the full list, is
 | Code | At | When |
 |---|---|---|
 | `unclosedGroup` | the `[` | A group has no `]` before the end of the line. |
-| `textBeforeGroup` | the ignored text | Action text appears before a Condition group. |
-| `groupAfterAction` | the trailing group | A Condition group appears after the Action text. |
+| `textBeforeGroup` | the ignored text | Action text appears before a Condition group, and an Action follows the groups. |
+| `groupAfterAction` | the ignored text | Action text appears before a Condition group, and nothing follows the groups (`/cast X [combat]`). |
 
 ## Example
 
@@ -242,7 +243,7 @@ The Parser emits only these syntax codes. Everything else, and the full list, is
 ```lua
 { type = "line", id = "1", kind = "command", command =
   { type = "command", id = "1.cmd", word = "/cast", cmd = "cast", mode = "options", inert = false, clauses = {
-    { type = "clause", id = "1.1", ignored = {}, trailing = {}, spans = { semicolon = {…} },
+    { type = "clause", id = "1.1", ignored = {}, spans = { semicolon = {…} },
       groups = {
         { type = "group", id = "1.1.g1", closed = true,
           targets = { { type = "target", id = "1.1.g1.t1", form = "@", unit = "mouseover" } },
@@ -255,7 +256,7 @@ The Parser emits only these syntax codes. Everything else, and the full list, is
         { type = "group", id = "1.1.g2", closed = true, targets = {}, conditions = {} } },
       action = { type = "action", id = "1.1.a", text = "Flash Heal", name = "Flash Heal",
                  bang = 0, kind = "spell" } },
-    { type = "clause", id = "1.2", groups = {}, ignored = {}, trailing = {},
+    { type = "clause", id = "1.2", groups = {}, ignored = {},
       action = { type = "action", id = "1.2.a", text = "Smite", name = "Smite", bang = 0, kind = "spell" } } } } }
 ```
 
@@ -271,8 +272,9 @@ The Parser emits only these syntax codes. Everything else, and the full list, is
   top-to-bottom layout until then.
 - Other clients (retail, Classic): map fog. The data-table design keeps it open.
 
-## Waiting on #5
+## Checked in game (#5, run 3)
 
-- How the client treats `(Rank N)` (Forever required, retail optional).
-- What the client does with a group after the Action (`/cast X [combat]`).
-- Whether leading whitespace is trimmed (`line.spans.indent`).
+- **`(Rank N)`** is ignored by the client when it follows the name directly (`Sinister Strike(Rank 1)`
+  casts). With a space before it the spell lookup fails.
+- **A group after the Action** makes the Action text ignored text (see *Clause*).
+- **Leading whitespace is not trimmed:** an indented line is sent as chat (`line.spans.indent`).

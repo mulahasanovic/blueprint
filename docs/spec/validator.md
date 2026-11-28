@@ -92,12 +92,12 @@ provided each row gives severity, fix and evidence.
 | Code | Example | Severity | Fix | Evidence |
 |---|---|---|---|---|
 | `noSpaceAfterCommand` | `/cast[nocombat] X` | error | insert a space | syntax-edges §2 |
-| `indentedLine` | `  /cast X` | error | remove the indent | syntax-edges §2, *pending #5* |
-| `unknownCommand` | `/foo` | warning: "not a built-in command; an add-on may provide it" | | syntax-edges §9 |
+| `indentedLine` | `  /cast X` | error: "the game sends this line as chat" | remove the indent | run 3 |
+| `unknownCommand` | `/foo` | warning: "not a built-in command; an add-on may provide it" (later lines still run) | | syntax-edges §9, run 3 |
 | `missingHash` | `showtooltip` as a plain line | warning | add `#` | corpus #6 |
-| `luaComment` | `-- note` | warning | replace `--` with `#` | syntax-edges §9 |
+| `luaComment` | `-- note` | info: "the game skips this line; `#` is the documented way to write a note" | replace `--` with `#` | run 3 |
 | `chatLine` | any other plain line | info: "will be said in chat" | | syntax-edges §9 |
-| `metaCase` | `#Showtooltip` | warning | lowercase | syntax-edges §1, *pending #5* |
+| `metaCase` | `#Showtooltip` | error: "the game ignores this line; it must be lowercase" | lowercase | run 3 |
 | `unknownMeta` | `#note` | info: "ignored, works as a comment" | | token contract |
 | `duplicateShow` | a second `#show` / `#showtooltip` | warning: "ignored" | remove the line | syntax-edges §8 |
 | `showtooltipMismatch` | `#showtooltip A` when no command casts A | info | | corpus #52 |
@@ -108,7 +108,7 @@ provided each row gives severity, fix and evidence.
 |---|---|---|---|---|
 | `unclosedGroup` (Parser) | `[combat X` | error: "this line does nothing" | insert `]` | run 1 |
 | `textBeforeGroup` (Parser) | `a [nocombat] b` | warning: "`a` is ignored" | remove the text | run 1 |
-| `groupAfterAction` (Parser) | `X [combat]` | warning | | *pending #5* |
+| `groupAfterAction` (Parser) | `X [combat]` | error: "`X` is ignored, so this never casts it" | move the group before `X` | run 3 |
 | `unknownCondition` | `[fake]` | warning: "always true" (with `no`: "always false") | nearest name (see *Suggestions*) | run 1 |
 | `conditionCase` | `[Help]` | warning | lowercase | run 1 |
 | `spacedNo` | `[no combat]` | warning | remove the space | run 2 |
@@ -129,9 +129,11 @@ provided each row gives severity, fix and evidence.
 | `emptyClause` | `/cast [combat]; X` | info: "does nothing when chosen" (a real idiom) | | |
 | `trailingSemicolon` | `X;` at the end | info | remove | |
 | `strayBracket` | `nocombat] X` | warning | | run 1 |
-| `spellUnknown` | a name `lookup.spell` can't find | warning: "check the spelling, or it may belong to another class or talent" | | *pending #5* (can the client tell them apart?) |
+| `spellUnknown` | a name `lookup.spell` can't find | warning: "check the spelling, or it may belong to another class or talent" | | run 3: name lookups only find your own spells, so the two can't be told apart |
 | `itemNotFound` | `/use Nothing` | warning (it may just be uncached) | | |
-| `rank` | `X(Rank 2)` | info | | *pending #5* |
+| `rank` | `X(Rank 2)` | info: "the game ignores the rank" | remove it | run 3 |
+| `spacedRank` | `X (Rank 2)` | warning: "with a space before the rank the game can't find the spell" | remove the space, or the rank | run 3 (lookup) |
+| `badSlot` | `/cast 20554`, `/use 0` | warning: "slots go from 1 to 19; `/cast` doesn't take spell IDs" | | run 3 |
 
 ### Sequences
 
@@ -140,7 +142,6 @@ provided each row gives severity, fix and evidence.
 | `resetCase` | `Reset=10` | warning: "the game ignores it" | lowercase | syntax-edges §6 |
 | `resetUnknownWord` | `reset=mod`, `reset=nocombat` | warning | | syntax-edges §6, corpus |
 | `resetNumber` | `reset=1.5`, `reset=5/10` | warning: "only the first whole number counts" | | syntax-edges §6 |
-| `resetLongTimer` | `reset=N`, N ≥ 5 | warning: "reported broken on retail" | | corpus, *pending #5* |
 | `emptyStep` | `A,,B` | warning | remove | |
 
 ## Not decided here

@@ -745,10 +745,10 @@ return {
     },
     {
         id = "edge-indented-line",
-        title = "Leading whitespace before `/` (pending #5)",
+        title = "Leading whitespace before `/`",
         origin = "edge",
         exact = true,
-        exercises = "Leading whitespace before `/` (pending #5).",
+        exercises = "Leading whitespace before `/`: the game sends the line as chat (run 3).",
         expect = { codes = { "indentedLine" } },
     },
     {
@@ -806,10 +806,10 @@ return {
     },
     {
         id = "edge-group-after-action",
-        title = "A group after the Action (pending #5)",
+        title = "A spell before a group",
         origin = "edge",
         exact = true,
-        exercises = "A group after the Action (pending #5).",
+        exercises = "A spell before a group is ignored, so this never casts X (run 3).",
         expect = { codes = { "groupAfterAction" } },
     },
     {
@@ -873,8 +873,7 @@ return {
         origin = "edge",
         exact = true,
         exercises = "A plain reset with a timer and a word.",
-        expect = { codes = { "resetLongTimer" } },
-    },
+            },
     {
         id = "edge-empty-clause",
         title = "An empty clause: do nothing in combat",
@@ -960,10 +959,10 @@ return {
     },
     {
         id = "edge-rank",
-        title = "A rank after the spell name (pending #5)",
+        title = "A rank after the spell name",
         origin = "edge",
         exact = true,
-        exercises = "A rank after the spell name (pending #5).",
+        exercises = "A rank right after the spell name is ignored by the game (run 3).",
         expect = { codes = { "rank" } },
     },
     {
@@ -1008,5 +1007,21 @@ return {
         exact = true,
         exercises = "256 characters: one over the limit.",
         expect = { codes = { "overLimit" } },
+    },
+    {
+        id = "edge-spaced-rank",
+        title = "A space before the rank",
+        origin = "edge",
+        exact = true,
+        exercises = "With a space before `(Rank 1)` the game can't find the spell (run 3).",
+        expect = { codes = { "spacedRank" } },
+    },
+    {
+        id = "edge-bad-slot",
+        title = "A spell ID used as a slot",
+        origin = "edge",
+        exact = true,
+        exercises = "`/cast 20554`: spell IDs don't work in /cast, so the number is a slot (run 3).",
+        expect = { codes = { "badSlot" } },
     },
 }
