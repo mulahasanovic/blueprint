@@ -325,6 +325,10 @@ our folder and calling `SetFont` with its path. That is for the M3 Code view and
   `GameMenuEscPriority.AddOnPost` handler ([ui] `Blizzard_UIParentPanelManager/Shared/UIParentPanelManager.lua` L21–27, L1104–1116, L1168, L1190).
   **Using it needs a global frame name**, which our no-globals convention forbids unless we allow one
   exception.
+- **Checked in game (after #29): don't use `RegisterGameMenuEscHandler` from an add-on.** Closing our
+  window with Escape through it raised "BlueprintMacro has been blocked from an action only available
+  to the Blizzard UI": the add-on handler taints Blizzard's Escape chain. We use one named frame in
+  `UISpecialFrames` instead (CLAUDE.md → Conventions). The notes below are kept as found.
 - New in this code base: `RegisterGameMenuEscHandler(priority, handler)`. The handler is a function
   that returns true when it used the key. Blizzard documents `GameMenuEscPriority.AddOn = 8` as "For
   addons whose handler order is generally unimportant", runs handlers in priority order through
@@ -381,7 +385,7 @@ depends on it.
 |---|---|---|
 | Main window | `ButtonFrameTemplate` (portrait shown with a macro icon via `SetPortraitToAsset`, or hidden with `ButtonFrameTemplate_HidePortrait`) | It is what the Blizzard macro window uses, so it looks native on Forever (Camelot corners included). It gives `SetTitle`, a close button, an `Inset` for content and a bottom button bar for Open / Save / Save as new. `BasicFrameTemplateWithInset` works (the harness uses it) but is older art and lacks `SetTitle`. |
 | Show and hide | Plain `Show()` / `Hide()` from `/bpm`, **not** `UIPanelWindows` / `ShowUIPanel` | Works in combat. Avoids the panel manager's combat refusal and writing into a Blizzard table. Override the close button's `OnClick` with `Hide()`. |
-| Escape | `RegisterGameMenuEscHandler(GameMenuEscPriority.AddOn, fn)`. Fall back to one named frame in `UISpecialFrames` only if the handler misbehaves in game | Keeps the no-globals rule. Blizzard's own add-ons use the same API on this build. |
+| Escape | One named frame (`BlueprintMacroFrame`) in `UISpecialFrames`. **Not** `RegisterGameMenuEscHandler`: in game it tainted Blizzard's Escape chain (see §5.1) | The standard way, closed by Blizzard's own secure path. The name is CLAUDE.md's one exception to no globals. |
 | Paste box | `ScrollingEditBoxTemplate` plus a `MinimalScrollBar` inside a simple border, **no letter limit**. Our own counter label below it | Callback events with `userChanged`, a placeholder, no counter we have to hide. Must be uncapped so a 300-character macro arrives whole and Shorten can work. `InputScrollFrameTemplate` is the fallback if we want Blizzard's border for free, with `hideCharCount = true` and our own `OnTextChanged` hook. |
 | 255 counter | Our `Utf8` count of the stored text (CLAUDE.md), not `GetNumLetters` | One source of truth that is tested outside the game. The `||` question (§2) decides whether we count the box text or the un-escaped text. |
 | Span highlight from explanation or diagnostics | `editBox:HighlightText(s - 1, e)` with AST byte offsets, plus `SetCursorPosition(s - 1)` to scroll it into view | Bytes, 0-based, `stop` exclusive, as Blizzard's own callers use it. |

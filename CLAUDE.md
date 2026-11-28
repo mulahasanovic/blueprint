@@ -142,8 +142,10 @@ the player), separators `; ,`, comments/meta lines.
 
 ## Conventions
 
-- Lua 5.1 (WoW). Local-first: `local addonName, ns = ...`. No globals except the SavedVariables
-  and slash commands (`/bpm`, `/blueprintmacro`).
+- Lua 5.1 (WoW). Local-first: `local addonName, ns = ...`. No globals except the SavedVariables,
+  the slash commands (`/bpm`, `/blueprintmacro`) and one frame name, `BlueprintMacroFrame`, which goes
+  into `UISpecialFrames` so Escape closes the window. Don't use `RegisterGameMenuEscHandler`: an
+  add-on handler there taints Blizzard's Escape chain (found in game).
 - `luacheck` clean, with a `.luacheckrc` listing WoW globals.
 - Small files, one responsibility each. UI never reaches into the Parser/Compiler internals.
 - Detect Forever with `WOW_PROJECT_ID == WOW_PROJECT_CAMELOT`. Build numbers change.

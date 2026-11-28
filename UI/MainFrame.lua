@@ -18,14 +18,17 @@ local widgets = {}
 
 ---------------------------------------------------------------- small helpers
 
-local function create(kind, parent, template, fallback)
+-- The one named frame (CLAUDE.md → Conventions): Escape closes it through UISpecialFrames.
+local FRAME_NAME = "BlueprintMacroFrame"
+
+local function create(kind, parent, template, fallback, name)
     if template then
-        local ok, f = pcall(CreateFrame, kind, nil, parent, template)
+        local ok, f = pcall(CreateFrame, kind, name, parent, template)
         if ok then
             return f
         end
     end
-    return CreateFrame(kind, nil, parent, fallback)
+    return CreateFrame(kind, name, parent, fallback)
 end
 
 local function button(parent, text, onClick)
@@ -151,7 +154,7 @@ end
 ---------------------------------------------------------------- the window
 
 local function build()
-    frame = create("Frame", UIParent, "ButtonFrameTemplate", "BasicFrameTemplateWithInset")
+    frame = create("Frame", UIParent, "ButtonFrameTemplate", "BasicFrameTemplateWithInset", FRAME_NAME)
     if ButtonFrameTemplate_HidePortrait and frame.PortraitContainer then
         ButtonFrameTemplate_HidePortrait(frame)
     end
@@ -248,16 +251,11 @@ local function build()
     end
     host:SetScript("OnSizeChanged", layoutPanes)
 
-    -- Escape closes the window, without a global frame name (#26).
-    if RegisterGameMenuEscHandler and GameMenuEscPriority then
-        RegisterGameMenuEscHandler(GameMenuEscPriority.AddOn, function()
-            if frame:IsShown() then
-                frame:Hide()
-                return true
-            end
-            return false
-        end)
-    end
+    -- Escape closes the window: Blizzard hides UISpecialFrames entries from its own secure Escape
+    -- path. The game menu's Escape-handler registry looked cleaner, but an add-on handler there
+    -- taints Blizzard's chain: in game it raised "blocked from an action only available to the
+    -- Blizzard UI".
+    table.insert(UISpecialFrames, FRAME_NAME)
 
     panes = UI.Panes.new(PANE_IDS)
     doc = UI.Document.new(ns.Lookups)

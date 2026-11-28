@@ -6,6 +6,8 @@ exclude_files = { "Libs/", ".release/", ".lua/", ".luarocks/", ".install/", ".cl
 -- Written by the add-on.
 globals = {
     "BlueprintMacroDB",
+    "BlueprintMacroFrame", -- the main window's name, for UISpecialFrames (CLAUDE.md → Conventions)
+    UISpecialFrames = { other_fields = true },
     "SLASH_BLUEPRINTMACRO1",
     "SLASH_BLUEPRINTMACRO2",
     SlashCmdList = { other_fields = true },
@@ -30,9 +32,7 @@ read_globals = {
     "GetMacroIndexByName",
     "GetNumMacros",
     "ButtonFrameTemplate_HidePortrait",
-    "GameMenuEscPriority",
     "InCombatLockdown",
-    "RegisterGameMenuEscHandler",
     "IsInInstance",
     "IsAltKeyDown",
     "IsControlKeyDown",
