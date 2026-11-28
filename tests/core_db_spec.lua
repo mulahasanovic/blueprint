@@ -1,0 +1,69 @@
+local wow = require("tests.helpers.wow")
+
+local function setup()
+    local env = wow.install()
+    local files = { unpack(wow.CORE) }
+    files[#files + 1] = "Core/DB.lua"
+    return env, env.load(files)
+end
+
+describe("Core/DB", function()
+    insulate("a fresh install", function()
+        it("creates the current schema", function()
+            local env, ns = setup()
+            _G.BlueprintMacroDB = nil
+            env.fire("ADDON_LOADED", wow.ADDON_NAME)
+            assert.are.same({ schemaVersion = ns.SCHEMA_VERSION, debug = { results = {} } }, ns.db)
+        end)
+    end)
+
+    insulate("ADDON_LOADED", function()
+        it("ignores other add-ons and stops listening after ours", function()
+            local env, ns = setup()
+            env.fire("ADDON_LOADED", "SomeOtherAddon")
+            assert.is_nil(ns.db)
+            assert.is_true(env.isRegistered("ADDON_LOADED"))
+            env.fire("ADDON_LOADED", wow.ADDON_NAME)
+            assert.is_table(ns.db)
+            assert.is_false(env.isRegistered("ADDON_LOADED"))
+        end)
+    end)
+
+    insulate("migration 1", function()
+        it("keeps existing debug results", function()
+            local env, ns = setup()
+            local results = { case1 = { status = "yes" } }
+            _G.BlueprintMacroDB = { debug = { results = results } }
+            env.fire("ADDON_LOADED", wow.ADDON_NAME)
+            assert.are.equal(results, ns.db.debug.results)
+            assert.are.equal(1, ns.db.schemaVersion)
+        end)
+
+        it("is safe to run twice", function()
+            local env = wow.install()
+            local first = { schemaVersion = 0 }
+            _G.BlueprintMacroDB = first
+            local files = { unpack(wow.CORE) }
+            files[#files + 1] = "Core/DB.lua"
+            env.load(files)
+            env.fire("ADDON_LOADED", wow.ADDON_NAME)
+            local snapshot = { schemaVersion = first.schemaVersion, debug = first.debug }
+            first.schemaVersion = 0 -- force the migration to run again on the same data
+            local env2 = wow.install()
+            env2.load(files)
+            env2.fire("ADDON_LOADED", wow.ADDON_NAME)
+            assert.are.same(snapshot, first)
+        end)
+    end)
+
+    insulate("a newer schema", function()
+        it("is left untouched and the player is told", function()
+            local env, ns = setup()
+            local saved = { schemaVersion = 999, future = true }
+            _G.BlueprintMacroDB = saved
+            env.fire("ADDON_LOADED", wow.ADDON_NAME)
+            assert.are.same({ schemaVersion = 999, future = true }, ns.db)
+            assert.are.equal(1, #env.printed)
+        end)
+    end)
+end)
