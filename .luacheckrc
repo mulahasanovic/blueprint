@@ -41,6 +41,8 @@ read_globals = {
     "UIParent",
     "UnitClass",
     "UnitLevel",
+    "geterrorhandler",
+    "securecallfunction",
     "WOW_PROJECT_CAMELOT",
     "WOW_PROJECT_ID",
     "WOW_PROJECT_MAINLINE",

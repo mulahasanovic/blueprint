@@ -1,7 +1,19 @@
 local _, ns = ...
 
 -- Missing keys fall back to the key itself, so a forgotten string is visible, not an error.
-local L = setmetatable({}, { __index = function(_, key) return key end })
+-- Dev builds also report each missing key once.
+--@debug@
+local reported = {}
+--@end-debug@
+local L = setmetatable({}, { __index = function(_, key)
+    --@debug@
+    if not reported[key] then
+        reported[key] = true
+        geterrorhandler()("Blueprint Macro: missing locale key " .. tostring(key))
+    end
+    --@end-debug@
+    return key
+end })
 ns.L = L
 
 L.ADDON_TITLE = "Blueprint Macro"

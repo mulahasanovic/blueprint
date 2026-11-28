@@ -24,13 +24,16 @@ local function migrate(db)
     return true
 end
 
-ns.On("ADDON_LOADED", function(_, name)
+local function onLoaded(event, name)
     if name ~= addonName then
         return
     end
+    ns.Off(event, onLoaded)
     BlueprintMacroDB = BlueprintMacroDB or {}
     if not migrate(BlueprintMacroDB) then
         ns.Print(L.DB_NEWER)
     end
     ns.db = BlueprintMacroDB
-end)
+end
+
+ns.On("ADDON_LOADED", onLoaded)

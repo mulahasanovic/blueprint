@@ -11,3 +11,8 @@ function ns.Print(fmt, ...)
     local text = select("#", ...) > 0 and fmt:format(...) or fmt
     print("|cff4fa3ff" .. L.ADDON_TITLE .. "|r: " .. text)
 end
+
+-- Internal errors: to the error handler (BugSack or the default dialog), never to chat.
+function ns.Error(msg)
+    geterrorhandler()(L.ADDON_TITLE .. ": " .. tostring(msg))
+end
