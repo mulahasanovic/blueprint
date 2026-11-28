@@ -86,7 +86,8 @@ contains a clean `BlueprintMacro/` folder.
                    char count. Spec: docs/spec/round-trip.md
     Explainer.lua  AST → plain-English sentences. Takes the locale table L as an argument
                    (Macro/ never reads ns.L itself), so tests can pass enUS directly.
-    Validator.lua  unknown spells, unreachable branches, over-length, unsupported commands
+    Validator.lua  diagnostics (only over-length blocks saving), resolved spell/item IDs and
+                   analysis facts for the Explainer. Spec: docs/spec/validator.md
     Conditionals.lua  table of every conditional: name, aliases, args, description, category
   UI/
     MainFrame.lua  window, mode toggle (Graph / Code / Split), Simple/Advanced switch
