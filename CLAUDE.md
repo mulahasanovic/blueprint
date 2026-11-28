@@ -139,6 +139,15 @@ the player), separators `; ,`, comments/meta lines.
 - Every user-visible string goes through the locale table.
 - Don't add libraries until they're needed. If you do, use LibStub-based Ace3 pieces only
   (e.g. AceDB), embedded under `Libs/`.
+- **Commits follow Conventional Commits**: `type(area): summary`, with type `feat`, `fix`,
+  `docs`, `refactor`, `test`, `chore` or `ci`, e.g. `feat(lexer): add link token`. If players
+  will notice the change, add a footer line written for them:
+  `Player: You can now paste item links.` Release changelogs are generated from these, so
+  keep both honest.
+- **Releases**: one branch (`main`) with SemVer tags (`vX.Y.Z`, `vX.Y.Z-beta.N` for betas). A
+  release PR writes `CHANGELOG.md` (players, from `Player:` footers) and
+  `docs/CHANGELOG-dev.md` (developers, every commit). Not set up yet. See the parked release
+  issue.
 
 ## Prior art to study (don't copy code without checking licences)
 
