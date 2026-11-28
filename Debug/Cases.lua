@@ -697,3 +697,53 @@ add({
         .. "then Ctrl+Z (it goes) and Ctrl+Y (it comes back). Click Run and note anything odd.",
     run = windowState,
 })
+
+---------------------------------------------------------------- macro actions (#33)
+
+add({
+    id = "ui.save_new", ticket = "#33", kind = "guided",
+    question = "Do New and Save create a macro in the chosen tab, refusing a duplicate name?",
+    steps = "Pick the General tab, click New, type the name BPM_NEW and the text /say hi, click Save. It should "
+        .. "appear in the grid and in /macro. Click New again, use the name BPM_NEW again: Save should refuse "
+        .. "it with a message. Click Run.",
+    run = windowState,
+})
+
+add({
+    id = "ui.save_edit", ticket = "#33", kind = "guided",
+    question = "Does editing and renaming an open macro save in place, with * marking unsaved changes and Revert "
+        .. "undoing them?",
+    steps = "Click BPM_NEW in the grid. Change the text: the title gets a *. Click Revert: the text comes back. "
+        .. "Change it again, rename it to BPM_RENAMED, click Save. /macro shows the new name and text, and the "
+        .. "icon on any action bar stays. Click Run.",
+    run = windowState,
+})
+
+add({
+    id = "ui.save_pipe", ticket = "#36", kind = "guided",
+    question = "After saving a | from our box, what does the macro hold, and does it still run?",
+    steps = "Open BPM_RENAMED, replace its text with /run print(\"a|b\"), Save. Click Run here, then press "
+        .. "the macro: does chat show a|b? Note what you see.",
+    run = function(ctx)
+        local index = GetMacroIndexByName("BPM_RENAMED")
+        local body = index > 0 and GetMacroBody(index) or nil
+        return "body=" .. ctx.show(body) .. " bytes=" .. ctx.show(body and #body)
+    end,
+})
+
+add({
+    id = "ui.delete", ticket = "#33", kind = "guided",
+    question = "Does Delete need a second click, and then remove the macro?",
+    steps = "Open BPM_RENAMED and click Delete once: it should ask you to click again. Wait 5 seconds: it "
+        .. "resets. Click it twice: the macro is gone from the grid and /macro. Click Run.",
+    run = windowState,
+})
+
+add({
+    id = "ui.save_combat", ticket = "#33", kind = "guided",
+    question = "In combat, is a save queued and done when combat ends?",
+    steps = "Create a macro BPM_COMBAT. Start a fight, change its text and click Save: you should be told it "
+        .. "happens when you leave combat. After the fight, /macro shows the new text. Delete it afterwards. "
+        .. "Click Run.",
+    run = windowState,
+})

@@ -7,8 +7,8 @@ local L = ns.L
 ns.UI = ns.UI or {}
 local UI = ns.UI
 
-local WIDTH, HEIGHT = 860, 700
-local MACRO_ROW_HEIGHT = 104 -- tabs plus two rows of icons (#32)
+local WIDTH, HEIGHT = 860, 716
+local MACRO_ROW_HEIGHT = 120 -- tabs plus two rows of icons, with padding (#32)
 local PROBLEMS_HEIGHT = 110
 -- Layout v2 (map #25): the code box is always on top; below it, a row of panes. In M2 the row has
 -- one pane, so there are no checkboxes; the M4 graph becomes one more id and brings them back.
@@ -21,6 +21,19 @@ local setTitle -- defined with the window
 local widgets = {}
 
 ---------------------------------------------------------------- small helpers
+
+-- Shows a scroll frame's bar only when its content is taller than the frame (found in game: empty
+-- bars on every box looked broken).
+function UI.AutoHideScrollBar(scroll)
+    local bar = scroll.ScrollBar
+    if not bar then
+        return
+    end
+    bar:Hide()
+    scroll:HookScript("OnScrollRangeChanged", function(_, _, yRange)
+        bar:SetShown((yRange or 0) > 0.5)
+    end)
+end
 
 -- The one named frame (CLAUDE.md → Conventions): Escape closes it through UISpecialFrames.
 local FRAME_NAME = "BlueprintMacroFrame"
@@ -48,6 +61,7 @@ local function scrolling(parent)
     local scroll = CreateFrame("ScrollFrame", nil, parent, "UIPanelScrollFrameTemplate")
     scroll:SetPoint("TOPLEFT", 6, -6)
     scroll:SetPoint("BOTTOMRIGHT", -28, 6)
+    UI.AutoHideScrollBar(scroll)
     return scroll
 end
 
@@ -129,6 +143,107 @@ function widgets.onCodeKey(edit, key)
             end)
         end
     end
+end
+
+---------------------------------------------------------------- macro actions (#33)
+
+local function tell(text)
+    widgets.status:SetText(text or "")
+end
+
+-- Puts a stored macro into the window (from the grid, after Save, or for Revert).
+function widgets.load(entry)
+    UI.open = { tab = entry.tab, name = entry.name, body = entry.body or "" }
+    widgets.macroBar.selected = entry.name
+    widgets.nameBox:SetText(entry.name)
+    widgets.edit:SetText(entry.body or "")
+    widgets.history = UI.History.new(entry.body or "") -- each macro starts a fresh history
+    tell("")
+    widgets.updateActions()
+end
+
+function widgets.newMacro()
+    UI.open = nil
+    widgets.macroBar.selected = nil
+    widgets.macroBar:refresh()
+    widgets.nameBox:SetText("")
+    widgets.edit:SetText("")
+    widgets.history = UI.History.new("")
+    tell("")
+    widgets.nameBox:SetFocus()
+    widgets.updateActions()
+end
+
+function widgets.saveMacro()
+    local open = UI.open
+    local tab = open and open.tab or widgets.macroBar.tab
+    local result = UI.MacroStore.save({ tab = tab, original = open and open.name,
+        name = widgets.nameBox:GetText(), body = widgets.edit:GetText() })
+    if result.status == "saved" then
+        UI.open = { tab = tab, name = result.name, body = widgets.edit:GetText() }
+        widgets.macroBar.tab, widgets.macroBar.selected = tab, result.name
+        widgets.macroBar:refresh()
+        tell(L.UI_SAVED:format(result.name))
+    elseif result.status == "queued" then
+        tell(L.UI_QUEUED)
+    else
+        tell(L["UI_ERR_" .. result.code])
+    end
+    widgets.updateActions()
+end
+
+function widgets.revertMacro()
+    local open = UI.open
+    local entry = open and UI.MacroList.find(open.tab, open.name)
+    if entry then
+        widgets.load(entry)
+    elseif open then
+        tell(L.UI_ERR_macroGone)
+    end
+end
+
+-- Delete needs a second click within a few seconds (no shared Blizzard popup, research #26).
+function widgets.deleteMacro()
+    local open = UI.open
+    if not open then
+        return
+    end
+    if not widgets.confirmDelete then
+        widgets.confirmDelete = true
+        widgets.delete:SetText(L.UI_DELETE_CONFIRM)
+        C_Timer.After(4, function()
+            widgets.confirmDelete = false
+            widgets.delete:SetText(L.UI_DELETE)
+        end)
+        return
+    end
+    widgets.confirmDelete = false
+    widgets.delete:SetText(L.UI_DELETE)
+    local result = UI.MacroStore.delete(open.tab, open.name)
+    if result.status == "deleted" then
+        widgets.newMacro()
+        tell(L.UI_DELETED:format(result.name))
+    elseif result.status == "queued" then
+        tell(L.UI_QUEUED)
+    else
+        tell(L["UI_ERR_" .. result.code])
+    end
+end
+
+-- Title, unsaved marker and which buttons are available.
+function widgets.updateActions()
+    if not (widgets.nameBox and doc and doc.text) then
+        return
+    end
+    local open = UI.open
+    local name = widgets.nameBox:GetText()
+    local dirty = (open and (doc.text ~= open.body or name ~= open.name)) or (not open and doc.text ~= "")
+    local shown = (name ~= "" and name) or (open and open.name) or L.ADDON_TITLE
+    local title = (name ~= "" or open) and L.UI_TITLE_OPEN:format(shown) or L.ADDON_TITLE
+    setTitle((dirty and "* " or "") .. title)
+    widgets.save:SetEnabled(not doc.over and (dirty or not open))
+    widgets.revert:SetEnabled(open ~= nil and dirty)
+    widgets.delete:SetEnabled(open ~= nil)
 end
 
 -- Highlights bytes s..e of the code box (AST spans are 1-based inclusive; HighlightText takes
@@ -260,6 +375,7 @@ local function refresh(d)
     end
     widgets.pinned = false
     showRows(UI.ExplainText.rows(d))
+    widgets.updateActions()
     -- Problems: plain messages for now; #31 adds severity, highlighting and fixes.
     local messages = {}
     for _, s in ipairs(d.explanation.diagnostics) do
@@ -322,27 +438,44 @@ local function build()
     macroRow:SetHeight(MACRO_ROW_HEIGHT)
     widgets.macroRow = macroRow
     widgets.macroBar = UI.MacroBar.build(macroRow, function(entry)
-        UI.open = { tab = entry.tab, name = entry.name }
-        setTitle(L.UI_TITLE_OPEN:format(entry.name))
-        widgets.edit:SetText(entry.body or "")
-        widgets.history = UI.History.new(entry.body or "") -- each macro starts a fresh history
+        widgets.load(entry)
     end)
 
-    -- Save, Save as new (#33) and the counter.
-    local save = button(frame, L.UI_SAVE, function() end)
-    save:SetPoint("TOPLEFT", macroRow, "BOTTOMLEFT", 0, -6)
-    save:Disable()
-    local saveAs = button(frame, L.UI_SAVE_AS, function() end)
-    saveAs:SetPoint("LEFT", save, "RIGHT", 6, 0)
-    saveAs:Disable()
-    widgets.save, widgets.saveAs = save, saveAs
+    -- The macro's name and its actions (#33), with the counter on the right.
+    local nameLabel = frame:CreateFontString(nil, "OVERLAY", "GameFontNormal")
+    nameLabel:SetPoint("TOPLEFT", macroRow, "BOTTOMLEFT", 2, -12)
+    nameLabel:SetText(L.UI_NAME)
+    local nameBox = CreateFrame("EditBox", nil, frame, "InputBoxTemplate")
+    nameBox:SetSize(150, 22)
+    nameBox:SetPoint("LEFT", nameLabel, "RIGHT", 10, 0)
+    nameBox:SetAutoFocus(false)
+    nameBox:SetMaxLetters(UI.MacroStore.NAME_MAX)
+    nameBox:SetScript("OnEnterPressed", nameBox.ClearFocus)
+    nameBox:SetScript("OnEscapePressed", nameBox.ClearFocus)
+    nameBox:SetScript("OnTextChanged", function() widgets.updateActions() end)
+    widgets.nameBox = nameBox
+    local new = button(frame, L.UI_NEW, function() widgets.newMacro() end)
+    new:SetPoint("LEFT", nameBox, "RIGHT", 10, 0)
+    local save = button(frame, L.UI_SAVE, function() widgets.saveMacro() end)
+    save:SetPoint("LEFT", new, "RIGHT", 4, 0)
+    local revert = button(frame, L.UI_REVERT, function() widgets.revertMacro() end)
+    revert:SetPoint("LEFT", save, "RIGHT", 4, 0)
+    local delete = button(frame, L.UI_DELETE, function() widgets.deleteMacro() end)
+    delete:SetPoint("LEFT", revert, "RIGHT", 4, 0)
+    widgets.save, widgets.revert, widgets.delete = save, revert, delete
     local counter = frame:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
-    counter:SetPoint("RIGHT", macroRow, "BOTTOMRIGHT", 0, -17)
+    counter:SetPoint("RIGHT", frame, "RIGHT", -16, 0)
+    counter:SetPoint("TOP", nameBox, "TOP", 0, -5)
     widgets.counter = counter
+    local status = frame:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
+    status:SetPoint("LEFT", delete, "RIGHT", 10, 0)
+    status:SetPoint("RIGHT", counter, "LEFT", -10, 0)
+    status:SetJustifyH("LEFT")
+    widgets.status = status
 
     -- The code box, always visible.
     local codeBox = create("Frame", frame, "InsetFrameTemplate")
-    codeBox:SetPoint("TOPLEFT", save, "BOTTOMLEFT", 0, -8)
+    codeBox:SetPoint("TOPLEFT", nameLabel, "BOTTOMLEFT", -2, -12)
     codeBox:SetPoint("RIGHT", frame, "RIGHT", -12, 0)
     codeBox:SetHeight(CODE_HEIGHT)
     buildCodePane(codeBox)
