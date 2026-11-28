@@ -87,11 +87,10 @@ Tidy, plus changes that only save characters:
 
 - the shortest spelling of each condition (an alias, where one is shorter than the canonical name);
 - no space after `]` before the Action, no space after `;`, and `,` without a space between
-  Sequence steps.
+  Sequence steps. (Sequence steps are trimmed by the client too: syntax-edges §2.)
 
-The compact separators wait for #5 to confirm that the client ignores that whitespace (`/use
-[help]Flash Heal`). Until then Shorten applies only what run 2 confirmed (whitespace inside brackets
-and around `,` and `:`) and the alias changes.
+The compact separators are safe: in-game run 2 showed the client ignores that whitespace
+(`[combat]a;b` and `[combat] a; b` both give `b`, and padded values are trimmed).
 
 Shorten makes no structural change. Dropping an unreachable clause, a duplicate condition or a
 redundant `[]` changes the meaning key; those are Validator fixes.
