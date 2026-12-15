@@ -42,6 +42,12 @@ check_main() {
     [ "$(git rev-parse HEAD)" = "$(git rev-parse origin/main)" ] || die "main isn't up to date with origin"
 }
 
+# has_release_commit TAG: reads commit subjects and succeeds if one is TAG's release commit, with or
+# without the " (#N)" that GitHub adds to a squashed PR's title.
+has_release_commit() {
+    grep -E "^chore\\(release\\): ${1//./\\.}( \\(#[0-9]+\\))?\$" >/dev/null
+}
+
 # prepend FILE TEXT: puts TEXT under the file's "# Changelog" title (creating the file if needed).
 prepend() {
     local file="$1" text="$2" tmp
@@ -91,7 +97,7 @@ tag() {
     check_main
     local tag="v$version"
     git rev-parse -q --verify "refs/tags/$tag" >/dev/null && die "$tag already exists"
-    if [[ "$version" != *-* ]] && ! git log --format=%s -n 50 | grep -qx "chore(release): $tag"; then
+    if [[ "$version" != *-* ]] && ! git log --format=%s -n 50 | has_release_commit "$tag"; then
         die "a full release needs its merged release PR first: scripts/release.sh prepare $version"
     fi
     git tag -s "$tag" -m "$tag"
