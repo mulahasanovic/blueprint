@@ -52,6 +52,54 @@ describe("UI.Highlight.spans", function()
         assert.are.same({ "command:/run", "code:print(1)" }, classes("/run print(1)"))
     end)
 
+    -- A problem on spaces only would be invisible: its colour goes on the word next to them.
+    it("marks the next word when the problem is only spaces, or the one before at the line's end", function()
+        local function marked(text)
+            local out = {}
+            for _, c in ipairs(classes(text)) do
+                if c:find("!", 1, true) then out[#out + 1] = c end
+            end
+            return out
+        end
+        assert.are.same({ "plain:  !error", "command:/cast!error" }, marked("#showtooltip\n  /cast Smite"))
+        local text = "/cast Smite  \n/cast Fade"
+        local tokens = analyse(text)
+        local out = {}
+        for _, span in ipairs(H.spans(text, tokens, { { s = 12, e = 13, severity = "warning" } })) do
+            if span.severity then out[#out + 1] = text:sub(span.s, span.e) end
+        end
+        assert.are.equal("Smite  ", table.concat(out))
+    end)
+
+    it("marks the separator next to an empty sequence step", function()
+        for text, at in pairs({ ["/castsequence A,,B"] = 17, ["/castsequence A,"] = 16, ["/castsequence ,A"] = 15 }) do
+            local tokens, diagnostics = analyse(text)
+            local from, to
+            for _, span in ipairs(H.spans(text, tokens, diagnostics)) do
+                if span.severity then from, to = from or span.s, span.e end
+            end
+            assert.are.same({ at, at }, { from, to }, text)
+        end
+    end)
+
+    it("makes every error and warning of every problem macro visible", function()
+        for _, text in ipairs({ "/cast [comabt] X", "/cast [no combat] X", "/cast [mod shift] X", "  /cast X",
+            "/castsequence A,,B", "/castsequence A, ,B", "/castsequence Reset=3 A, B", "/castsequence reset= A, B",
+            "/cast X (Rank 2)", "/cast[combat] X", "#ShowTooltip", "/cast [mod:] X", "/cast X; Y; Z",
+            "/cast " .. ("x"):rep(260) }) do
+            local tokens, diagnostics = analyse(text)
+            for _, d in ipairs(diagnostics) do
+                if d.severity ~= "info" then
+                    local visible = false
+                    for _, span in ipairs(H.spans(text, tokens, { d })) do
+                        visible = visible or (span.severity ~= nil and text:sub(span.s, span.e):find("%S") ~= nil)
+                    end
+                    assert.is_true(visible, d.code .. " in " .. text)
+                end
+            end
+        end
+    end)
+
     it("marks an unknown spell as a warning, on its name only", function()
         local book = { spell = function(name) return name == "Smite" and { id = 585, known = true } or nil end }
         assert.are.same({ "command:/cast", "code:[", "condition:combat", "code:]", "action:Flsh Heal!warning",
@@ -65,7 +113,6 @@ describe("UI.Highlight.spans", function()
             { s = 7, e = 11, severity = "warning" },
             { s = 9, e = 10, severity = "error" },
             { s = 1, e = 5, severity = "info" },
-            { s = 12, e = 11, severity = "error" }, -- empty: nothing to colour
         })
         local out = {}
         for _, span in ipairs(spans) do

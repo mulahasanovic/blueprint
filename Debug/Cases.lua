@@ -864,3 +864,14 @@ add({
         .. "window: no colour codes. Click Run.",
     run = windowState,
 })
+
+add({
+    id = "ui.marks", ticket = "#44", kind = "guided",
+    question = "Are problems marked in the code itself (errors red, warnings orange), and does clicking one in "
+        .. "Problems select its text?",
+    steps = "Paste /cast [comabt] Flsh Heal: comabt and Flsh Heal are orange. Click each row in Problems: "
+        .. "exactly that text is selected in the code, and typing replaces it. Type combat and a spell you "
+        .. "know: the orange goes away. Put two spaces before /cast: it turns red. Make the macro longer than "
+        .. "255 characters: the part over the limit is red. Click Run.",
+    run = windowState,
+})

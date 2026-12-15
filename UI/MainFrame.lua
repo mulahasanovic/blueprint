@@ -128,7 +128,7 @@ local function buildCodePane(pane)
     widgets.code = UI.CodeView.build(pane, scrolling(pane), {
         onChange = function(text)
             doc:setText(text)
-            return doc.result.tokens
+            return doc.result.tokens, doc.report.diagnostics
         end,
         onSave = function() widgets.saveMacro() end,
         onShiftTab = function()

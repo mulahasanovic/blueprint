@@ -49,13 +49,38 @@ local function isBoundary(text, i)
     return not (b == 124 and pipesBefore(text, i) % 2 == 1)
 end
 
+-- A problem on nothing but spaces, or on no text at all (an indented line, an empty step), can't be
+-- seen in colour, so it grows over the next word on its line, or the word before it at the line's end.
+local function widenToWord(text, tokens, s, e)
+    if find(sub(text, s, e), "%S") then
+        return s, e
+    end
+    local before
+    for _, t in ipairs(tokens) do
+        if find(sub(text, t.s, t.e), "%S") then
+            if t.s > e then
+                if not find(sub(text, e + 1, t.s - 1), "\n", 1, true) then
+                    return s, t.e
+                end
+                break
+            elseif t.e < s then
+                before = t
+            end
+        end
+    end
+    if before and not find(sub(text, before.e + 1, s - 1), "\n", 1, true) then
+        return before.s, e
+    end
+    return s, e
+end
+
 -- Severity per byte for the errors and warnings, widened to whole characters.
-local function marks(text, diagnostics)
+local function marks(text, tokens, diagnostics)
     local out = {}
     for _, d in ipairs(diagnostics or {}) do
         local rank = RANK[d.severity]
-        if rank and d.e >= d.s then
-            local s, e = math.max(d.s, 1), math.min(d.e, #text)
+        if rank then
+            local s, e = widenToWord(text, tokens, math.max(d.s, 1), math.min(d.e, #text))
             while s > 1 and not isBoundary(text, s) do
                 s = s - 1
             end
@@ -75,7 +100,7 @@ end
 -- The spans covering the whole text, in order: { s, e, class, severity }. class and severity are nil
 -- for plain text; neighbours that look the same are one span.
 function Highlight.spans(text, tokens, diagnostics)
-    local out, mark = {}, marks(text, diagnostics)
+    local out, mark = {}, marks(text, tokens, diagnostics)
     local last
     for _, t in ipairs(tokens) do
         local class = CLASS[t.kind]

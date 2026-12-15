@@ -98,6 +98,9 @@ local function onKeyDown(view, key)
 end
 
 function Keys.attach(view)
+    view.edit:SetScript("OnMouseDown", function()
+        view.selectAnchor = nil -- a click ends a word selection
+    end)
     view.edit:SetScript("OnKeyDown", function(_, key)
         onKeyDown(view, key)
     end)

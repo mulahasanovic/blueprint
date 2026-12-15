@@ -18,7 +18,8 @@ insulate("UI.CodeView", function()
         view = ns.UI.CodeView.build(editbox.frame(), editbox.frame(), {
             onChange = function(text)
                 seen[#seen + 1] = text
-                return ns.Macro.Parser.parse(text).tokens
+                local result = ns.Macro.Parser.parse(text)
+                return result.tokens, ns.Macro.Validator.validate(result, {}).diagnostics
             end,
             onSave = function() saves = saves + 1 end,
             onShiftTab = function() end,
@@ -143,6 +144,36 @@ insulate("UI.CodeView", function()
         assert.is_true(env.box.focus)
         view:select(nil)
         assert.are.equal("", env.box.marked)
+    end)
+
+    it("marks a problem while typing and clears it once fixed", function()
+        local red, orange = "|cfeff4040", "|cfeff9933"
+        env.type("/cast [comabt] Smite")
+        assert.truthy(env.box.text:find(orange .. "comabt|r", 1, true))
+        view:replace("/cast [combat] Smite", 20)
+        assert.is_nil(env.box.text:find(orange, 1, true))
+        view:load("/cast[combat] Smite")
+        assert.truthy(env.box.text:find(red, 1, true))
+    end)
+
+    it("selects a marked problem, also one without any text at the very end", function()
+        view:load("/cast [comabt] Smite")
+        view:select({ s = 8, e = 13 }, true)
+        assert.are.equal("comabt", (ns.UI.Highlight.strip(env.box.marked)))
+        view:select({ s = 21, e = 21 }, true)
+        assert.are.equal("", (ns.UI.Highlight.strip(env.box.marked)))
+        assert.are.equal(20, view:caret())
+    end)
+
+    it("forgets a word selection once the mouse moves the cursor", function()
+        view:load("/cast Flash Heal")
+        env.ctrl, env.shift = true, true
+        env.key("LEFT")
+        env.ctrl, env.shift = false, false
+        env.click(view:toShown(5))
+        env.ctrl = true
+        env.key("BACKSPACE")
+        plainEverywhere(" Flash Heal")
     end)
 
     it("saves on Ctrl+S", function()

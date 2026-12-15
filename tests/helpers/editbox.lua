@@ -101,6 +101,10 @@ function M.install(deferred)
         env.now = env.now + 0.1
         fire(b, "OnTextChanged", true)
     end
+    function env.click(at) -- raw offset
+        fire(env.box, "OnMouseDown", "LeftButton")
+        env.box:SetCursorPosition(at)
+    end
     function env.key(key)
         fire(env.box, "OnKeyDown", key)
         env.tick()
