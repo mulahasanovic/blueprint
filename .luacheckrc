@@ -17,6 +17,7 @@ globals = {
 -- WoW API used so far. Add to this list as the code grows.
 read_globals = {
     "_G",
+    "AddonCompartmentFrame",
     "C_AddOns",
     "C_Timer",
     "GameTooltip",

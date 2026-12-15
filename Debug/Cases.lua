@@ -576,6 +576,15 @@ add({
 })
 
 add({
+    id = "ui.compartment", ticket = "#46", kind = "guided",
+    question = "Does the add-on menu by the minimap open and close the window, in and out of combat?",
+    steps = "Click the add-on menu by the minimap (the small button with a number). Blueprint Macro is listed "
+        .. "with a note icon, and hovering it shows a tooltip. Click it: the window opens. Click it again: it "
+        .. "closes. Repeat both in combat: no \"blocked\" message. Open the window and click Run.",
+    run = windowState,
+})
+
+add({
     id = "ui.panes", ticket = "#37", kind = "guided",
     question = "Is the code box always on top, tall enough for a full macro, with What it does below it?",
     steps = "Open the window. Paste a long macro (8 lines, or one near 255 characters): it should fit in the "

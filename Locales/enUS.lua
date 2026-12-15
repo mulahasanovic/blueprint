@@ -19,6 +19,8 @@ ns.L = L
 L.ADDON_TITLE = "Blueprint Macro"
 L.VERSION_LINE = "version %s"
 L.UNKNOWN_SUBCOMMAND = "unknown command \"%s\". Try /bpm or /bpm debug."
+-- The entry in the add-on menu by the minimap (Core/Compartment.lua).
+L.COMPARTMENT_HINT = "Click to open or close the window."
 -- /payed, the easter egg (Core/Payed.lua): hours, months, monthly price, total.
 L.PAYED_LINE = "%s hours played: %.1f months nonstop. At $%.2f a month, that's $%.2f of subscription."
 L.DEBUG_NOT_INCLUDED = "debug tools aren't included in this build."
