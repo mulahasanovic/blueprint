@@ -462,3 +462,76 @@ function Explainer.explain(result, report, L)
     end
     return ex
 end
+
+---------------------------------------------------------------- phrases for the graph
+
+-- The same wording in pieces, for the graph's blocks (Model/Graph.lua, docs/spec/graph.md). Every
+-- function returns an array of segments.
+function Explainer.phrases(result, report, L)
+    local run = newRun(result, report, L)
+    local P = { isTrailing = isTrailing, emptyClause = emptyClause }
+
+    -- A locale string with pieces for its placeholders, capitalised.
+    function P.text(key, values)
+        return capitalised(fill(run.str(key), values or {}))
+    end
+
+    function P.code(text, node)
+        return codeSeg(text, node)
+    end
+
+    function P.unit(target)
+        return unitPhrase(run, target.unit, target.id)
+    end
+
+    -- One condition. target: the group's Target override, or nil. named: the block already names the
+    -- target, so the condition says "it".
+    function P.condition(c, target, named)
+        local unit = target and P.unit(target) or seg("unit", run.str("UNIT_target"))
+        if named then
+            unit = seg("unit", run.str("UNIT_IT"), target.id)
+        end
+        return capitalised(conditionPhrase(run, c, unit))
+    end
+
+    -- How a clause's action uses a Target override: "on" (cast on it), "names" (the phrase itself says
+    -- it: "targets {unit}") or nil (not aimed: /stopmacro, or nothing to do).
+    function P.aim(cmd, clause)
+        local a = clause.action
+        if a.type == "sequence" then
+            return #a.steps > 0 and "on" or nil
+        end
+        local template = cmd.cmd and run.opt("EXPLAIN_CMD_" .. cmd.cmd)
+        if template and hasPlaceholder(template, "unit") then
+            return "names"
+        elseif a.kind ~= "empty" and (not template or hasPlaceholder(template, "value")) then
+            return "on"
+        end
+        return nil
+    end
+
+    -- What the clause does. target: only for an action that names it (see aim).
+    function P.action(cmd, clause, target)
+        return capitalised((actionPhrase(run, cmd, clause, target and P.unit(target) or nil)))
+    end
+
+    -- One sequence step's spell or item, or nil for an empty step.
+    function P.step(cmd, step)
+        local piece = valuePiece(run, step, cmd.cmd)
+        if piece and piece.kind then
+            piece = { piece }
+        end
+        return piece
+    end
+
+    -- "Starts over after 5 seconds.", or nil.
+    function P.reset(sequence)
+        return resetPhrase(run, sequence)
+    end
+
+    function P.isRandom(cmd)
+        return SEQUENCE_RANDOM[cmd.cmd] == true
+    end
+
+    return P
+end

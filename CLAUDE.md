@@ -71,7 +71,7 @@ contains a clean `BlueprintMacro/` folder.
   BlueprintMacro.toc
   .pkgmeta
   Core/        Namespace, events, SavedVariables (BlueprintMacroDB), combat-lockdown queue
-  Model/       Graph data model: nodes, ports, edges, serialization (versioned schema)
+  Model/Graph.lua  macro → the graph's blocks and wires (pure Lua, like Macro/). Spec: docs/spec/graph.md
   Macro/
     Lexer.lua      macro text → tokens (commands, [conditions], @unit, spells, ; , etc.).
                    Lossless: every byte, whitespace included, belongs to a token, so the

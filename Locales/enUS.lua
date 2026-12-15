@@ -156,6 +156,14 @@ L.EXPLAIN_NOTE = "A note. The game ignores it."
 L.EXPLAIN_DASH_NOTE = "A note. The game skips it."
 L.EXPLAIN_IGNORED_TEXT = "The game ignores {text}."
 
+-- The graph's blocks (docs/spec/graph.md). Everything else on them reuses the strings above and below.
+L.GRAPH_ON = "On {unit}"
+L.GRAPH_ALWAYS = "Always"
+L.GRAPH_OTHERWISE = "Otherwise"
+L.GRAPH_NEVER_TRUE = "This can never be true."
+L.GRAPH_SEQUENCE = "Casts the next one each time you press"
+L.GRAPH_RANDOM = "Casts one of these at random"
+
 -- Commands. {value} is the clause's spell or item; {unit} its Target override (or your target).
 L.EXPLAIN_CMD_GENERIC = "runs {command} with {value}"
 L.EXPLAIN_CMD_GENERIC_EMPTY = "runs {command}"

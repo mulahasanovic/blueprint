@@ -4,7 +4,7 @@
 -- are covered by the Explainer strings spec instead.
 local M = {}
 
-local CODE_DIRS = { "Core", "UI", "Debug", "Macro" }
+local CODE_DIRS = { "Core", "UI", "Debug", "Macro", "Model" }
 
 local function readLines(path)
     local f = io.open(path, "r")

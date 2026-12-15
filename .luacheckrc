@@ -73,6 +73,7 @@ read_globals = {
 
 -- Macro/ must stay pure Lua 5.1: no WoW globals at all.
 files["Macro/"] = { read_globals = {} }
+files["Model/"] = { read_globals = {} }
 
 -- The WoW stub (tests/helpers/wow.lua) sets WoW globals on purpose, inside insulate blocks.
 files["tests/"] = { std = "+busted", ignore = { "122" } }

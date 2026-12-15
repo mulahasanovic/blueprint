@@ -27,6 +27,8 @@ Macro\Validator.lua
 Macro\Explainer.lua
 Macro\Compiler.lua
 
+Model\Graph.lua
+
 UI\Panes.lua
 UI\Document.lua
 UI\ExplainText.lua
