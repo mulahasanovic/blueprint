@@ -209,6 +209,28 @@ describe("Explainer: lessons from the corpus", function()
     end)
 end)
 
+describe("Explainer: commands on their own", function()
+    it("explains a command with nothing after it, on any line", function()
+        assert.are.equal("Stops your current cast.", summary("/stopcasting"))
+        assert.are.equal("Stops your current cast.", summary("#showtooltip\n/stopcasting \n/cast X", 2))
+        assert.are.equal("Gets off your mount.", summary("/dismount"))
+        assert.are.equal("Starts attacking your target.", summary("/startattack"))
+        assert.are.equal("Does nothing.", summary("/cast"))
+        assert.are.equal("Runs /castsequence.", summary("/castsequence"))
+    end)
+
+    it("says a sequence without steps does nothing", function()
+        assert.are.same({ "Does nothing if you're in combat." }, sentences("/castsequence [combat]"))
+    end)
+
+    it("leaves no line of any kind unexplained", function()
+        for _, text in ipairs({ "/cleartarget", "/use", "/target", "/foo", "/run", "/say", "#show", "--x", "hi" }) do
+            local line = explain(text).lines[1]
+            assert.is_true(line.summary ~= nil or #line.clauses > 0, text)
+        end
+    end)
+end)
+
 describe("Explainer: no flying on Forever", function()
     it("notes that flying conditions never or always hold", function()
         assert.are.same({ "There's no flying on Forever, so flyable is never true." }, notes("/cast [flyable] X"))

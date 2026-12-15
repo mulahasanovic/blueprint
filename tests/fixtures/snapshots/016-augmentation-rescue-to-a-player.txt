@@ -42,6 +42,7 @@ command "/stopspelltarget" cmd=stopspelltarget
 3.1.g1: Targets your mouseover target if it is friendly and it isn't dead.
 3.1.g2: Otherwise, targets Rescue if your target is friendly and your target isn't dead.
 3.1.g3: Otherwise, targets yourself.
+4 summary: Runs /stopspelltarget.
 == meaning
 1 {clauses={{action={kind="spell",text="Rescue"},groups={},ignored={}}},command="#showtooltip",indent=false,inert=false,kind="meta"}
 2 {clauses={{action={kind="spell",text="Rescue"},groups={{closed=true,items={{sep="",unit="player"}}}},ignored={}}},command="cast",indent=false,inert=false,kind="command"}

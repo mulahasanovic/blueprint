@@ -113,6 +113,7 @@ Each known command has a sentence template, `EXPLAIN_CMD_<cmd>`.
 | `/cast`, `/use` | "Casts **X** …", "Uses **X** …" |
 | `/target`, `/focus` | "Targets …", "Sets your focus to …" |
 | `/stopcasting` | "Stops your current cast." |
+| Any command with nothing after it | Summary, from the same template: "Stops your current cast.", "Starts attacking your target.", "Does nothing." (`/cast`). |
 | `/castsequence` | "Casts the next spell in the sequence: **A**, then **B**, then **C**. Starts over after 5 seconds or when you change target." The reset part is built from the reset words. |
 | `/castrandom` | "Casts one of **A**, **B** or **C** at random." |
 | Known command without its own template | "Runs `/cmd` with **X**." |

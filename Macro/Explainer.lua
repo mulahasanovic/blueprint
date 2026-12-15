@@ -78,12 +78,18 @@ local function plain(segments)
     return table.concat(parts)
 end
 
--- A finished sentence: capitalised first letter, plain text alongside the segments.
-local function sentence(id, segments)
+-- Our own words start with a capital; names and macro text stay as written.
+local function capitalised(segments)
     local first = segments[1]
-    if first and (first.kind == "text" or first.kind == "condition") then
+    if first and (first.kind == "text" or first.kind == "condition" or first.kind == "unit") then
         first.text = upper(sub(first.text, 1, 1)) .. sub(first.text, 2)
     end
+    return segments
+end
+
+-- A finished sentence: capitalised first letter, plain text alongside the segments.
+local function sentence(id, segments)
+    capitalised(segments)
     return { id = id, text = plain(segments), segments = segments }
 end
 
@@ -244,6 +250,9 @@ local function actionPhrase(run, cmd, clause, unitPiece)
         for _, step in ipairs(action.steps) do
             steps[#steps + 1] = valuePiece(run, step, cmd.cmd)
         end
+        if #steps == 0 then
+            return { seg("text", run.str("EXPLAIN_DOES_NOTHING")) }, false
+        end
         local key, field = "EXPLAIN_SEQUENCE", "steps"
         local list = "THEN"
         if SEQUENCE_RANDOM[cmd.cmd] then
@@ -281,14 +290,22 @@ local function actionPhrase(run, cmd, clause, unitPiece)
     return phrase, usesUnit and unitPiece ~= nil
 end
 
+-- The command on its own (/stopcasting) reads like a clause with nothing in it.
+local function emptyClause()
+    return { groups = {}, ignored = {}, action = { type = "action", kind = "empty", bang = 0 } }
+end
+
 ---------------------------------------------------------------- clauses
+
+-- Is this clause only a ; at the very end? The trailingSemicolon note says it.
+local function isTrailing(cmd, clause)
+    return clause == cmd.clauses[#cmd.clauses] and #cmd.clauses > 1 and #clause.groups == 0 and #clause.ignored == 0
+        and clause.action.type == "action" and clause.action.kind == "empty"
+end
 
 local function clauseSentences(run, cmd, out)
     for _, clause in ipairs(cmd.clauses) do
-        local last = clause == cmd.clauses[#cmd.clauses]
-        local trailing = last and #cmd.clauses > 1 and #clause.groups == 0 and #clause.ignored == 0
-            and clause.action.type == "action" and clause.action.kind == "empty"
-        if trailing then -- a ; at the very end: the trailingSemicolon note says it
+        if isTrailing(cmd, clause) then
             break
         elseif run.fact(clause, "unreachable") then
             out[#out + 1] = sentence(clause.id, { seg("text", run.str("EXPLAIN_UNREACHABLE")) })
@@ -360,7 +377,10 @@ local function lineSummary(run, line)
         return nil -- explained clause by clause
     end
     if cmd.mode ~= "raw" then
-        return nil
+        if #cmd.clauses > 0 then
+            return nil
+        end
+        return sentence(id, fill(run.str("EXPLAIN_FIRST"), { action = (actionPhrase(run, cmd, emptyClause())) }))
     end
     local command = codeSeg(cmd.word, cmd.id)
     if not cmd.cmd then

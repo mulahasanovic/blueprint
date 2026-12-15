@@ -14,6 +14,8 @@ command "/stopcasting" cmd=stopcasting
 1 summary: Says "showtooltip" in chat.
 1 note: This line is said in chat. Did you mean #showtooltip?
 2.1: Casts The Hunt.
+3 summary: Runs /cqs.
+4 summary: Stops your current cast.
 == meaning
 1 {chat="showtooltip",indent=false,kind="chat"}
 2 {clauses={{action={kind="spell",text="The Hunt"},groups={},ignored={}}},command="cast",indent=false,inert=false,kind="command"}

@@ -17,6 +17,7 @@ action "null"
 == diagnostics
 == explanation
 1 summary: Shows the tooltip of Blur.
+2 summary: Stops your current cast.
 3.1: Casts the next spell in the sequence: Blur, then null. Starts over after 2 seconds.
 == meaning
 1 {clauses={{action={kind="spell",text="Blur"},groups={},ignored={}}},command="#showtooltip",indent=false,inert=false,kind="meta"}

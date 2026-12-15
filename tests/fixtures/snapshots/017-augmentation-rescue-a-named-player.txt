@@ -14,6 +14,7 @@ action "Rescue"
 == diagnostics
 == explanation
 1 summary: Shows the tooltip of the first spell this macro casts.
+2 summary: Stops your current cast.
 3.1.g1: Casts Rescue on PlayerName-Realm.
 == meaning
 1 {clauses={},command="#showtooltip",indent=false,inert=false,kind="meta"}
