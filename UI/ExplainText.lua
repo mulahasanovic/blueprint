@@ -15,7 +15,9 @@ local COLOURS = {
     condition = "ff9fe870",
     code = "ffbbbbbb",
     number = "ffffffff",
-    unknown = "ffff9933",   -- a spell the lookups couldn't find
+    unknown = "ffff9933",   -- a spell the lookups couldn't find; warnings in the code box
+    command = "ffd7a6ff",   -- code box only: /cast, #showtooltip
+    error = "ffff4040",     -- code box only: errors
 }
 ExplainText.COLOURS = COLOURS
 

@@ -39,6 +39,7 @@ UI\Confirm.lua
 UI\TextNav.lua
 UI\History.lua
 UI\Drafts.lua
+UI\CodeView\Highlight.lua
 UI\MainFrame.lua
 
 #@debug@
