@@ -1,6 +1,7 @@
 package-as: BlueprintMacro
 
 ignore:
+  - Debug
   - tests
   - scripts
   - docs

@@ -2,6 +2,7 @@
 ## Title: Blueprint Macro
 ## Notes: Read, build and understand macros as a visual graph.
 ## Author: mulahasanovic
+## IconTexture: Interface\Icons\INV_Misc_Note_01
 ## Version: @project-version@
 ## SavedVariables: BlueprintMacroDB
 
@@ -12,6 +13,7 @@ Core\Events.lua
 Core\DB.lua
 Core\Combat.lua
 Core\Slash.lua
+Core\Compartment.lua
 Core\Payed.lua
 Core\Lookups.lua
 
@@ -39,6 +41,7 @@ UI\Confirm.lua
 UI\TextNav.lua
 UI\History.lua
 UI\Drafts.lua
+UI\CodeView\Highlight.lua
 UI\MainFrame.lua
 
 #@debug@
