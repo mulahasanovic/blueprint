@@ -1,5 +1,15 @@
 # Changelog
 
+
+## v0.1.0-alpha.2 (2026-12-15)
+
+### New
+
+- Open Blueprint Macro from the add-on menu by the minimap.
+- Your macro is now coloured as you type: commands, conditions, targets and spells.
+- Mistakes are now marked right in your macro: errors in red, warnings in orange.
+- Click anywhere in your macro and the matching part of the explanation lights up.
+
 ## v0.1.0-alpha.1 (2026-11-28)
 
 The first alpha of Blueprint Macro: paste a macro to see what it does, then edit and save it as in Blizzard's macro window.
