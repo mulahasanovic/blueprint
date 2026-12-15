@@ -3,7 +3,8 @@ local ns = {}
 for _, path in ipairs(require("tests.helpers.macro").FILES) do
     assert(loadfile(path))("BlueprintMacro", ns)
 end
-for _, path in ipairs({ "Locales/enUS.lua", "UI/Document.lua", "UI/ExplainText.lua", "UI/CodeView/Follow.lua" }) do
+for _, path in ipairs({ "Locales/enUS.lua", "UI/Document.lua", "UI/Theme.lua",
+    "UI/ExplainText.lua", "UI/CodeView/Follow.lua" }) do
     assert(loadfile(path))("BlueprintMacro", ns)
 end
 local Follow = ns.UI.Follow

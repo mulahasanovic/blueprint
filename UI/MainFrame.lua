@@ -340,8 +340,6 @@ end
 
 ---------------------------------------------------------------- problems (#31)
 
-local SEVERITY_COLOURS = { error = { 1, 0.25, 0.25 }, warning = { 1, 0.6, 0.2 }, info = { 0.65, 0.65, 0.65 } }
-
 local function problemRow(i)
     local row = CreateFrame("Button", nil, widgets.problemsChild)
     row.mark = row:CreateTexture(nil, "ARTWORK")
@@ -367,7 +365,7 @@ function widgets.showProblems(rows)
     for i, data in ipairs(rows) do
         local row = widgets.problemRows[i] or problemRow(i)
         row.data = data
-        row.mark:SetColorTexture(unpack(SEVERITY_COLOURS[data.severity] or SEVERITY_COLOURS.info))
+        row.mark:SetColorTexture(UI.Theme.rgba(data.severity or "info"))
         row.text:SetText(data.text)
         if data.shorten then
             row.fix:SetText(L.UI_SHORTEN)
@@ -457,7 +455,7 @@ local function showRows(list)
             fs:SetJustifyH("LEFT")
             fs:SetWordWrap(true)
             fs.band = child:CreateTexture(nil, "BACKGROUND") -- behind the sentence the cursor is in
-            fs.band:SetColorTexture(0.45, 0.65, 1, 0.16)
+            fs.band:SetColorTexture(UI.Theme.rgba("band"))
             fs.band:SetPoint("TOPLEFT", fs, "TOPLEFT", -4, 2)
             fs.band:SetPoint("BOTTOMRIGHT", fs, "BOTTOMRIGHT", 4, -2)
             rows[i] = fs
@@ -476,9 +474,9 @@ end
 
 -- One row's text: plain, or with the cursor in its code (follow, from UI.Follow.at).
 function widgets.showRow(fs, row, follow)
-    local grey = (follow and follow.id and 0.55) or (row.kind == "summary" and 0.8) or 1
+    local colour = (follow and follow.id and "textFollowed") or (row.kind == "summary" and "textSummary") or "text"
     fs:SetText(follow and follow.id and UI.ExplainText.render(doc, row.sentence, follow.id) or row.text)
-    fs:SetTextColor(grey, grey, grey)
+    fs:SetTextColor(UI.Theme.rgba(colour))
     fs.band:SetShown(follow ~= nil)
 end
 
@@ -558,11 +556,7 @@ end
 
 local function refresh(d)
     widgets.counter:SetFormattedText(d.over and L.UI_COUNTER_OVER or L.UI_COUNTER, d.count, d.limit)
-    if d.over then
-        widgets.counter:SetTextColor(1, 0.25, 0.25)
-    else
-        widgets.counter:SetTextColor(0.7, 0.7, 0.7)
-    end
+    widgets.counter:SetTextColor(UI.Theme.rgba(d.over and "error" or "counter"))
     widgets.pinned = false
     showRows(UI.ExplainText.rows(d))
     widgets.updateActions()

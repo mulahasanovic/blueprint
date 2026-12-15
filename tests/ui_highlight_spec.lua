@@ -4,7 +4,7 @@ local function loadUI()
     for _, path in ipairs(require("tests.helpers.macro").FILES) do
         assert(loadfile(path))("BlueprintMacro", ns)
     end
-    for _, path in ipairs({ "UI/ExplainText.lua", "UI/CodeView/Highlight.lua" }) do
+    for _, path in ipairs({ "UI/Theme.lua", "UI/ExplainText.lua", "UI/CodeView/Highlight.lua" }) do
         assert(loadfile(path))("BlueprintMacro", ns)
     end
     return ns

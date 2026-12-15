@@ -24,7 +24,7 @@ function Confirm.build(parent)
     local bg = f:CreateTexture(nil, "BACKGROUND", nil, -8)
     bg:SetPoint("TOPLEFT", 6, -6)
     bg:SetPoint("BOTTOMRIGHT", -6, 6)
-    bg:SetColorTexture(0, 0, 0, 0.9)
+    bg:SetColorTexture(ns.UI.Theme.rgba("dialog"))
     local ok, border = pcall(CreateFrame, "Frame", nil, f, "DialogBorderTemplate")
     if not ok then
         border = CreateFrame("Frame", nil, f, "InsetFrameTemplate")

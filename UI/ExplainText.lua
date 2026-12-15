@@ -9,19 +9,6 @@ ns.UI.ExplainText = ExplainText
 
 ExplainText.LINK = "bpm"
 
-local COLOURS = {
-    action = "ffffd100",    -- NORMAL_FONT_COLOR
-    unit = "ff69ccf0",
-    condition = "ff9fe870",
-    code = "ffbbbbbb",
-    number = "ffffffff",
-    unknown = "ffff9933",   -- a spell the lookups couldn't find; warnings in the code box
-    command = "ffd7a6ff",   -- code box only: /cast, #showtooltip
-    error = "ffff4040",     -- code box only: errors
-}
-ExplainText.COLOURS = COLOURS
-local DIMMED = "ff888888"
-
 -- The code box returns a typed | as || (found in game, #29), which the game already displays as
 -- one |. Only a lone | (from an inserted chat link) could start a WoW escape, so only that one is
 -- doubled.
@@ -47,7 +34,8 @@ local function segmentText(doc, seg, followed)
     if seg.kind == "text" then
         return text
     end
-    local colour = COLOURS[seg.kind] or COLOURS.code
+    local Theme = ns.UI.Theme
+    local colour = Theme.COLOURS[seg.kind] and seg.kind or "code"
     local prefix = ""
     local node = seg.node and nodes(doc)[seg.node]
     if seg.kind == "action" and node and node.type == "action" then
@@ -55,13 +43,13 @@ local function segmentText(doc, seg, followed)
         if found and found.icon then
             prefix = "|T" .. found.icon .. ":0|t "
         elseif not found and node.kind == "spell" and doc.lookup and doc.lookup.spell then
-            colour = COLOURS.unknown
+            colour = "warning"
         end
     end
     if followed and seg.node ~= followed then
-        colour = DIMMED
+        colour = "dimmed"
     end
-    local out = prefix .. "|c" .. colour .. text .. "|r"
+    local out = prefix .. "|c" .. Theme.hex(colour) .. text .. "|r"
     if seg.node then
         out = "|H" .. ExplainText.LINK .. ":" .. seg.node .. "|h" .. out .. "|h"
     end

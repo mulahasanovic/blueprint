@@ -118,13 +118,8 @@ function Highlight.spans(text, tokens, diagnostics)
 end
 
 local function colourOf(span)
-    local colours = ns.UI.ExplainText.COLOURS
-    if span.severity == "error" then
-        return colours.error
-    elseif span.severity == "warning" then
-        return colours.unknown
-    end
-    return span.class and colours[span.class]
+    local name = span.severity or span.class
+    return name and ns.UI.Theme.hex(name)
 end
 
 -- The text to show, and toDisplay[offset in text] = offset in the shown text. Offsets are 0-based

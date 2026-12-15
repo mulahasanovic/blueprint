@@ -21,7 +21,7 @@ function ShortenPreview.build(parent, onUse)
     ns.UI.EscapeFirst(panel)
     local bg = panel:CreateTexture(nil, "BACKGROUND", nil, -8)
     bg:SetAllPoints()
-    bg:SetColorTexture(0.06, 0.05, 0.04, 1)
+    bg:SetColorTexture(ns.UI.Theme.rgba("panel"))
 
     local title = panel:CreateFontString(nil, "OVERLAY", "GameFontNormal")
     title:SetPoint("TOPLEFT", 12, -10)

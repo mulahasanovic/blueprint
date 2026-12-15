@@ -93,6 +93,7 @@ contains a clean `BlueprintMacro/` folder.
     Profiles/      Client profiles: one table per WoW client (commands, conditionals, limit,
                    in-game facts). Forever only for now. Spec: docs/spec/profiles.md
   UI/
+    Theme.lua      every colour, named by purpose. UI code never writes a colour itself
     MainFrame.lua  window, mode toggle (Graph / Code / Split), Simple/Advanced switch
     Canvas/        pan, zoom, grid, node widgets, sockets, wires (CreateLine), selection, undo
     CodeView/      multi-line EditBox with colouring, line ↔ node mapping

@@ -29,6 +29,7 @@ Macro\Compiler.lua
 
 Model\Graph.lua
 
+UI\Theme.lua
 UI\Panes.lua
 UI\Document.lua
 UI\ExplainText.lua

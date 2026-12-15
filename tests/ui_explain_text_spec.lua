@@ -5,7 +5,7 @@ local function loadUI()
         assert(loadfile(path))("BlueprintMacro", ns)
     end
     assert(loadfile("Locales/enUS.lua"))("BlueprintMacro", ns)
-    for _, path in ipairs({ "UI/Panes.lua", "UI/Document.lua", "UI/ExplainText.lua" }) do
+    for _, path in ipairs({ "UI/Theme.lua", "UI/Panes.lua", "UI/Document.lua", "UI/ExplainText.lua" }) do
         assert(loadfile(path))("BlueprintMacro", ns)
     end
     return ns
