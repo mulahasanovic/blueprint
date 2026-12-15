@@ -1,6 +1,5 @@
 # Changelog
 
-
 ## v0.1.0-alpha.2 (2026-12-15)
 
 ### Features
