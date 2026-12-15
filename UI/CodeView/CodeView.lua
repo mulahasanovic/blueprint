@@ -46,6 +46,27 @@ function View:setCaret(at)
     self.tracked = at
 end
 
+-- Reports the caret when it has moved, or that there is none (the box isn't in use).
+function View:reportCaret()
+    local at = self.edit:HasFocus() and self:caret() or nil
+    if at ~= self.reported then
+        self.reported = at
+        self.onCaret(at)
+    end
+end
+
+-- The same on the next frame, once per frame: WoW's own word jump comes just before ours (Keys.lua).
+function View:caretMoved()
+    if self.caretQueued then
+        return
+    end
+    self.caretQueued = true
+    C_Timer.After(0, function()
+        self.caretQueued = false
+        self:reportCaret()
+    end)
+end
+
 -- Tells the owner about the text, then shows it coloured with the caret at `caret`.
 -- placeCaret: move the caret even when the box already shows the right thing.
 function View:update(text, caret, placeCaret)
@@ -71,6 +92,12 @@ function View:update(text, caret, placeCaret)
     if rewrite or placeCaret then
         self:setCaret(caret)
     end
+    if self.opening then -- a macro just opened reads from the top: follow only once the caret moves
+        self.reported = self.edit:HasFocus() and self:caret() or nil
+        return
+    end
+    self.reported = nil -- new text, new explanation: report even the same position
+    self:reportCaret()
 end
 
 -- Shows another text, caret at the end unless given. Not an undo step.
@@ -80,7 +107,9 @@ end
 
 -- Opens a macro: its text with a fresh undo history.
 function View:load(text)
+    self.opening = true
     self:setText(text)
+    self.opening = false
     self.history = UI.History.new(text)
 end
 
@@ -114,10 +143,12 @@ end
 
 -- pane: the frame to fill; scroll: its scroll frame. opts:
 --   onChange(text) → tokens, diagnostics   the text changed; returns what to colour it by
+--   onCaret(at)   the caret moved to a plain position; nil when the box isn't in use
 --   onSave(), onShiftTab(), onFocusLost()
 function CodeView.build(pane, scroll, opts)
     local edit = CreateFrame("EditBox", nil, scroll)
-    local view = { edit = edit, history = UI.History.new(""), onChange = opts.onChange, onSave = opts.onSave }
+    local view = { edit = edit, history = UI.History.new(""), onChange = opts.onChange, onSave = opts.onSave,
+        onCaret = opts.onCaret }
     for k, v in pairs(View) do
         view[k] = v
     end
@@ -126,7 +157,11 @@ function CodeView.build(pane, scroll, opts)
     edit:SetFontObject(ChatFontNormal)
     edit:SetMaxLetters(0) -- no limit: a long paste must arrive whole so Shorten can help (#26)
     edit:SetScript("OnEscapePressed", edit.ClearFocus)
-    edit:SetScript("OnEditFocusLost", opts.onFocusLost)
+    edit:SetScript("OnEditFocusGained", function() view:caretMoved() end)
+    edit:SetScript("OnEditFocusLost", function()
+        opts.onFocusLost()
+        view:reportCaret()
+    end)
     edit:SetScript("OnTextChanged", function(_, userInput)
         if view.busy then
             return
@@ -145,9 +180,13 @@ function CodeView.build(pane, scroll, opts)
     -- Our own copy of the caret for word jumps: clicks, typing and plain arrows update it; WoW's own
     -- Ctrl+arrow move (with Ctrl held) does not.
     edit:SetScript("OnCursorChanged", function()
-        if not view.busy and not IsControlKeyDown() then
+        if view.busy then
+            return
+        end
+        if not IsControlKeyDown() then
             view.tracked = view:caret()
         end
+        view:caretMoved()
     end)
     -- Shift+Tab goes back to the name (Tab from the name comes here).
     edit:SetScript("OnTabPressed", function()

@@ -563,7 +563,8 @@ local function windowState(ctx)
     local text = st.text or ""
     return "shown=" .. ctx.show(st.shown) .. " panes=" .. table.concat(st.panes, ",")
         .. " bytes=" .. #text .. " count=" .. ctx.show(st.count) .. " problems=" .. ctx.show(st.problems)
-        .. " colours=" .. ctx.show(st.colours) .. " same=" .. ctx.show(st.same) .. " text=" .. ctx.show(text)
+        .. " colours=" .. ctx.show(st.colours) .. " same=" .. ctx.show(st.same)
+        .. " followed=" .. ctx.show(st.followed) .. " text=" .. ctx.show(text)
 end
 
 add({
@@ -873,5 +874,18 @@ add({
         .. "exactly that text is selected in the code, and typing replaces it. Type combat and a spell you "
         .. "know: the orange goes away. Put two spaces before /cast: it turns red. Make the macro longer than "
         .. "255 characters: the part over the limit is red. Click Run.",
+    run = windowState,
+})
+
+add({
+    id = "ui.follow", ticket = "#45", kind = "guided",
+    question = "Does What it does follow the cursor: the right sentence and phrase stand out, and it scrolls "
+        .. "into view?",
+    steps = "Open or paste a macro with conditions and several lines. Click a spell, a condition and an @unit in "
+        .. "the code: its sentence gets a band, its phrase keeps its colour and the rest is dimmed. Click /cast: "
+        .. "the line's sentences get a band, nothing is dimmed. Move with the arrows and Ctrl+arrows: it keeps "
+        .. "up without flicker, also while typing. With a macro too long for the pane, go from the first line "
+        .. "to the last: the pane scrolls. Click a phrase in What it does: the same phrase stays marked. Click "
+        .. "the name box: the marks go away. Put the cursor back in a spell, then click Run.",
     run = windowState,
 })

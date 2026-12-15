@@ -136,6 +136,7 @@ local function buildCodePane(pane)
             widgets.nameBox:HighlightText()
         end,
         onFocusLost = function() widgets.pinned = false end,
+        onCaret = function(at) widgets.followCaret(at) end,
     })
 end
 
@@ -152,6 +153,7 @@ function widgets.load(entry)
     widgets.macroBar.selected = entry.name
     widgets.nameBox:SetText(entry.name)
     widgets.code:load(entry.body or "")
+    widgets.explainScroll:SetVerticalScroll(0)
     tell("")
     widgets.updateActions()
 end
@@ -454,22 +456,53 @@ local function showRows(list)
             fs = child:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
             fs:SetJustifyH("LEFT")
             fs:SetWordWrap(true)
+            fs.band = child:CreateTexture(nil, "BACKGROUND") -- behind the sentence the cursor is in
+            fs.band:SetColorTexture(0.45, 0.65, 1, 0.16)
+            fs.band:SetPoint("TOPLEFT", fs, "TOPLEFT", -4, 2)
+            fs.band:SetPoint("BOTTOMRIGHT", fs, "BOTTOMRIGHT", 4, -2)
             rows[i] = fs
         end
-        fs:SetText(row.text)
-        if row.kind == "summary" then
-            fs:SetTextColor(0.8, 0.8, 0.8)
-        else
-            fs:SetTextColor(1, 1, 1)
-        end
+        widgets.showRow(fs, row)
         fs.line = row.line
         fs:Show()
     end
     for i = #list + 1, #rows do
         rows[i]:Hide()
+        rows[i].band:Hide()
     end
-    widgets.rowCount = #list
+    widgets.rowList, widgets.rowCount, widgets.followed = list, #list, nil
     widgets.layoutRows()
+end
+
+-- One row's text: plain, or with the cursor in its code (follow, from UI.Follow.at).
+function widgets.showRow(fs, row, follow)
+    local grey = (follow and follow.id and 0.55) or (row.kind == "summary" and 0.8) or 1
+    fs:SetText(follow and follow.id and UI.ExplainText.render(doc, row.sentence, follow.id) or row.text)
+    fs:SetTextColor(grey, grey, grey)
+    fs.band:SetShown(follow ~= nil)
+end
+
+-- Marks the sentences and the phrase for the cursor's place in the code, and scrolls them into view
+-- (#45). at: a caret position, or nil for none.
+function widgets.followCaret(at)
+    local list, rows = widgets.rowList, widgets.rows
+    if not list then
+        return
+    end
+    local now, before = at and UI.Follow.at(doc, list, at), widgets.followed
+    widgets.followed = now
+    for i, row in ipairs(list) do
+        local was, is = before and before.rows[i], now and now.rows[i]
+        if is or was then
+            widgets.showRow(rows[i], row, is and now or nil)
+        end
+    end
+    if now then
+        local scroll = widgets.explainScroll
+        local last = rows[now.last]
+        scroll:SetVerticalScroll(UI.Follow.scrollTo(scroll:GetVerticalScroll(), scroll:GetHeight(),
+            widgets.explainChild:GetHeight(), rows[now.first].top - 2, last.top + last:GetStringHeight() + 2))
+    end
 end
 
 -- Stacks the visible rows, with a little extra space between macro lines.
@@ -488,6 +521,7 @@ function widgets.layoutRows()
         fs:ClearAllPoints()
         fs:SetPoint("TOPLEFT", child, "TOPLEFT", 4, y)
         fs:SetWidth(width)
+        fs.top = -y
         y = y - fs:GetStringHeight() - 3
         prevLine = fs.line
     end
@@ -783,6 +817,7 @@ function UI.DebugState()
         panes = panes:openIds(),
         text = doc.text,
         same = widgets.code:text() == doc.text, -- the box without its colours
+        followed = widgets.followed and ((widgets.followed.id or "row") .. "@" .. widgets.followed.first) or nil,
         colours = select(2, widgets.code.edit:GetText():gsub("|cfe", "")),
         count = doc.count,
         problems = #doc.report.diagnostics,

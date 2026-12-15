@@ -52,7 +52,10 @@ function M.install(deferred)
         end
         function b:HighlightText(s, e) self.marked = self.text:sub(s + 1, e) end
         function b:HasFocus() return self.focus == true end
-        function b:SetFocus() self.focus = true end
+        function b:SetFocus()
+            self.focus = true
+            fire(self, "OnEditFocusGained")
+        end
         b.IsInIMECompositionMode = function() return env.composing == true end
         function b:SetText(text)
             env.setTexts = env.setTexts + 1
@@ -104,6 +107,10 @@ function M.install(deferred)
     function env.click(at) -- raw offset
         fire(env.box, "OnMouseDown", "LeftButton")
         env.box:SetCursorPosition(at)
+    end
+    function env.blur()
+        env.box.focus = false
+        fire(env.box, "OnEditFocusLost")
     end
     function env.key(key)
         fire(env.box, "OnKeyDown", key)

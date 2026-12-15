@@ -2,7 +2,7 @@
 local editbox = require("tests.helpers.editbox")
 
 insulate("UI.CodeView", function()
-    local ns, env, view, seen, saves
+    local ns, env, view, seen, saves, carets
 
     local function setup(deferred)
         env = editbox.install(deferred)
@@ -14,7 +14,7 @@ insulate("UI.CodeView", function()
             "UI/CodeView/Highlight.lua", "UI/CodeView/Keys.lua", "UI/CodeView/CodeView.lua" }) do
             assert(loadfile(path))("BlueprintMacro", ns)
         end
-        seen, saves = {}, 0
+        seen, saves, carets = {}, 0, {}
         view = ns.UI.CodeView.build(editbox.frame(), editbox.frame(), {
             onChange = function(text)
                 seen[#seen + 1] = text
@@ -24,6 +24,7 @@ insulate("UI.CodeView", function()
             onSave = function() saves = saves + 1 end,
             onShiftTab = function() end,
             onFocusLost = function() end,
+            onCaret = function(at) carets[#carets + 1] = at or "none" end,
         })
     end
     before_each(function() setup(false) end)
@@ -174,6 +175,46 @@ insulate("UI.CodeView", function()
         env.ctrl = true
         env.key("BACKSPACE")
         plainEverywhere(" Flash Heal")
+    end)
+
+    it("reports where the cursor is: on focus, clicks and typing, once each, and when focus leaves", function()
+        view:load("/cast Smite")
+        env.tick()
+        assert.are.same({}, carets) -- not in use: nothing to follow
+        view:focus()
+        env.tick()
+        env.click(view:toShown(3))
+        env.box:SetCursorPosition(view:toShown(2)) -- several moves in one frame: only the last counts
+        env.tick()
+        env.box:SetCursorPosition(view:toShown(2))
+        env.tick()
+        assert.are.same({ 11, 2 }, carets)
+        env.type("x")
+        assert.are.equal(3, carets[#carets]) -- at once, with the text
+        env.tick()
+        assert.are.equal(3, #carets)
+        env.blur()
+        assert.are.same({ 11, 2, 3, "none" }, carets)
+    end)
+
+    it("doesn't follow the cursor into a macro just opened, until it moves", function()
+        view:focus()
+        env.tick()
+        view:load("/cast Smite")
+        env.tick()
+        assert.are.same({ 0 }, carets)
+        env.click(view:toShown(8))
+        env.tick()
+        assert.are.same({ 0, 8 }, carets)
+    end)
+
+    it("reports only where a word jump ends", function()
+        view:load("/cast Flash Heal")
+        view:focus()
+        env.tick()
+        env.ctrl = true
+        env.key("LEFT")
+        assert.are.same({ 16, 12 }, carets)
     end)
 
     it("saves on Ctrl+S", function()

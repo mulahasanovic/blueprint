@@ -42,6 +42,7 @@ UI\TextNav.lua
 UI\History.lua
 UI\Drafts.lua
 UI\CodeView\Highlight.lua
+UI\CodeView\Follow.lua
 UI\CodeView\Keys.lua
 UI\CodeView\CodeView.lua
 UI\MainFrame.lua

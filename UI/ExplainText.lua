@@ -20,6 +20,7 @@ local COLOURS = {
     error = "ffff4040",     -- code box only: errors
 }
 ExplainText.COLOURS = COLOURS
+local DIMMED = "ff888888"
 
 -- The code box returns a typed | as || (found in game, #29), which the game already displays as
 -- one |. Only a lone | (from an inserted chat link) could start a WoW escape, so only that one is
@@ -41,7 +42,7 @@ local function nodes(doc)
     return doc.nodesById
 end
 
-local function segmentText(doc, seg)
+local function segmentText(doc, seg, followed)
     local text = escape(seg.text)
     if seg.kind == "text" then
         return text
@@ -57,6 +58,9 @@ local function segmentText(doc, seg)
             colour = COLOURS.unknown
         end
     end
+    if followed and seg.node ~= followed then
+        colour = DIMMED
+    end
     local out = prefix .. "|c" .. colour .. text .. "|r"
     if seg.node then
         out = "|H" .. ExplainText.LINK .. ":" .. seg.node .. "|h" .. out .. "|h"
@@ -64,26 +68,29 @@ local function segmentText(doc, seg)
     return out
 end
 
--- One sentence as WoW text.
-function ExplainText.render(doc, sentence)
+-- One sentence as WoW text. followed (optional): the id of the phrase to keep in colour; the others
+-- are dimmed (the cursor is in its code, #45).
+function ExplainText.render(doc, sentence, followed)
     local parts = {}
     for i, seg in ipairs(sentence.segments) do
-        parts[i] = segmentText(doc, seg)
+        parts[i] = segmentText(doc, seg, followed)
     end
     return table.concat(parts)
 end
 
--- The rows the explanation pane shows, in order: { kind = "summary"|"clause", line, id, text }.
+-- The rows the explanation pane shows, in order: { kind = "summary"|"clause", line, id, text,
+-- sentence }.
 -- Notes are left to the Problems strip.
 function ExplainText.rows(doc)
     local out = {}
     for _, line in ipairs(doc.explanation.lines) do
         if line.summary then
             out[#out + 1] = { kind = "summary", line = tonumber(line.id), id = line.summary.id,
-                text = ExplainText.render(doc, line.summary) }
+                sentence = line.summary, text = ExplainText.render(doc, line.summary) }
         end
         for _, s in ipairs(line.clauses) do
-            out[#out + 1] = { kind = "clause", line = tonumber(line.id), id = s.id, text = ExplainText.render(doc, s) }
+            out[#out + 1] = { kind = "clause", line = tonumber(line.id), id = s.id,
+                sentence = s, text = ExplainText.render(doc, s) }
         end
     end
     return out

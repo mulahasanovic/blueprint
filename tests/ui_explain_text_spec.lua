@@ -64,6 +64,17 @@ describe("UI.ExplainText", function()
         assert.are.same({ "summary@1", "clause@2", "clause@2" }, kinds)
     end)
 
+    it("dims everything but the followed phrase, which keeps its colour", function()
+        local ns = loadUI()
+        local doc = ns.UI.Document.new(book)
+        doc:setText("/cast [@focus,help] Flash Heal")
+        local row = ns.UI.ExplainText.rows(doc)[1]
+        assert.are.equal("Casts |Hbpm:1.1.a|h|T135907:0|t |cff888888Flash Heal|r|h on "
+            .. "|Hbpm:1.1.g1.t1|h|cff888888your focus|r|h if |Hbpm:1.1.g1.t1|h|cff888888it|r|h"
+            .. "|Hbpm:1.1.g1.c1|h|cff9fe870 is friendly|r|h.",
+            ns.UI.ExplainText.render(doc, row.sentence, "1.1.g1.c1"))
+    end)
+
     it("maps a link back to the node's byte span", function()
         local ns = loadUI()
         local doc = ns.UI.Document.new()
