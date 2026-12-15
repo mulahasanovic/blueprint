@@ -130,7 +130,7 @@ describe("UI.Highlight round trip", function()
     end)
 
     it("holds for pipes, multi-byte letters and empty text", function()
-        for _, text in ipairs({ "", "/run a||b", "/run a|", "/cast a|;b", "/cast a|rb; c", "|||", "/cast Gebrüll",
+        for _, text in ipairs({ "", "/run a||b", "/run a|", "/cast a|;b", "|||", "/cast Gebrüll",
             "/cast |cffffffffx|r; y", "/cast [|] x", "/say hi|\n/cast x" }) do
             check(text, text)
         end

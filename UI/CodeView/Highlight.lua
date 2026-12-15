@@ -130,6 +130,7 @@ function Highlight.display(text, spans)
 end
 
 -- The shown text without our colour codes, and toPlain[offset in shown] = offset in the result.
+-- A |r that closes nothing is ours too: deleting a selection can take the opening code and leave it.
 function Highlight.strip(shown)
     local parts, toPlain = {}, { [0] = 0 }
     local open = {} -- one entry per unclosed colour: true for ours
@@ -155,7 +156,7 @@ function Highlight.strip(shown)
             open[#open + 1] = false
             take(2, true)
         elseif nextByte == 114 then -- |r
-            take(2, not table.remove(open))
+            take(2, table.remove(open) == false)
         else
             take(1, true)
         end

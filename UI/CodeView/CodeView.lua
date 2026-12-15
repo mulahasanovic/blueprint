@@ -1,0 +1,181 @@
+-- The code box (#43): a multi-line EditBox that colours the macro while you type. The box holds the
+-- coloured text; everything outside this file gets and gives plain text and plain positions (0-based
+-- byte offsets), so colour codes never reach the counter, drafts or saved macros.
+-- How the game's EditBox treats colour codes was measured in #41. Shortcuts: Keys.lua.
+local _, ns = ...
+ns.UI = ns.UI or {}
+local UI = ns.UI
+
+local CodeView = {}
+UI.CodeView = CodeView
+
+local View = {}
+
+-- Was this text read from a macro with colour codes of its own that strip() would remove? Very rare
+-- (another add-on wrote it); it is shown uncoloured so its bytes stay exact.
+local function hasOwnCodes(text)
+    return (UI.Highlight.strip(text)) ~= text
+end
+
+-- The plain text and caret, read from the box.
+function View:read()
+    local shown, at = self.edit:GetText(), self.edit:GetCursorPosition()
+    if self.uncoloured then
+        return shown, at
+    end
+    local text, toPlain = UI.Highlight.strip(shown)
+    return text, toPlain[at] or #text
+end
+
+function View:text()
+    return (self:read())
+end
+
+function View:caret()
+    local _, at = self:read()
+    return at
+end
+
+-- A plain position as a position in the box.
+function View:toShown(at)
+    return self.toDisplay and self.toDisplay[at] or at
+end
+
+function View:setCaret(at)
+    self.edit:SetCursorPosition(self:toShown(at))
+    self.tracked = at
+end
+
+-- Tells the owner about the text, then shows it coloured with the caret at `caret`.
+-- placeCaret: move the caret even when the box already shows the right thing.
+function View:update(text, caret, placeCaret)
+    self.lastText = text
+    self.hint:SetShown(text == "")
+    local tokens, diagnostics = self.onChange(text)
+    local edit = self.edit
+    if edit.IsInIMECompositionMode and edit:IsInIMECompositionMode() then
+        return -- rewriting the box would cancel the letter; the finished letter colours it
+    end
+    local shown, toDisplay = text, nil
+    self.uncoloured = hasOwnCodes(text)
+    if not self.uncoloured then
+        shown, toDisplay = UI.Highlight.display(text, UI.Highlight.spans(text, tokens, diagnostics))
+    end
+    self.toDisplay = toDisplay
+    local rewrite = edit:GetText() ~= shown
+    if rewrite then
+        self.busy = true
+        edit:SetText(shown)
+        self.busy = false
+    end
+    if rewrite or placeCaret then
+        self:setCaret(caret)
+    end
+end
+
+-- Shows another text, caret at the end unless given. Not an undo step.
+function View:setText(text, caret)
+    self:update(text, math.max(0, math.min(caret or #text, #text)), true)
+end
+
+-- Opens a macro: its text with a fresh undo history.
+function View:load(text)
+    self:setText(text)
+    self.history = UI.History.new(text)
+end
+
+-- Replaces the text as one undoable step (fixes, Shorten, word deletes).
+function View:replace(text, caret)
+    self:setText(text, caret)
+    self.history:record(text, self.tracked, GetTime())
+end
+
+-- Highlights plain offsets from (inclusive) to (exclusive).
+function View:highlight(from, to)
+    self.edit:HighlightText(self:toShown(from), self:toShown(to))
+end
+
+-- Highlights an AST span (1-based, inclusive), or nothing. focus: also put the caret at its start.
+function View:select(span, focus)
+    if not span then
+        self.edit:HighlightText(0, 0)
+        return
+    end
+    if focus then
+        self.edit:SetFocus()
+        self:setCaret(span.s - 1)
+    end
+    self:highlight(span.s - 1, span.e)
+end
+
+function View:focus()
+    self.edit:SetFocus()
+end
+
+-- pane: the frame to fill; scroll: its scroll frame. opts:
+--   onChange(text) → tokens, diagnostics   the text changed; returns what to colour it by
+--   onSave(), onShiftTab(), onFocusLost()
+function CodeView.build(pane, scroll, opts)
+    local edit = CreateFrame("EditBox", nil, scroll)
+    local view = { edit = edit, history = UI.History.new(""), onChange = opts.onChange, onSave = opts.onSave }
+    for k, v in pairs(View) do
+        view[k] = v
+    end
+    edit:SetMultiLine(true)
+    edit:SetAutoFocus(false)
+    edit:SetFontObject(ChatFontNormal)
+    edit:SetMaxLetters(0) -- no limit: a long paste must arrive whole so Shorten can help (#26)
+    edit:SetScript("OnEscapePressed", edit.ClearFocus)
+    edit:SetScript("OnEditFocusLost", opts.onFocusLost)
+    edit:SetScript("OnTextChanged", function(_, userInput)
+        if view.busy then
+            return
+        end
+        local text, caret = view:read()
+        if not userInput and text == view.lastText then
+            return -- our own SetText, in case the game reports it later
+        end
+        view.tracked = caret -- a paste with Ctrl held moves it too
+        -- Typing and pasting. WoW's own word delete is left out: ours replaces it as one step (Keys.lua).
+        if userInput and not view.wordDelete then
+            view.history:record(text, caret, GetTime())
+        end
+        view:update(text, caret)
+    end)
+    -- Our own copy of the caret for word jumps: clicks, typing and plain arrows update it; WoW's own
+    -- Ctrl+arrow move (with Ctrl held) does not.
+    edit:SetScript("OnCursorChanged", function()
+        if not view.busy and not IsControlKeyDown() then
+            view.tracked = view:caret()
+        end
+    end)
+    -- Shift+Tab goes back to the name (Tab from the name comes here).
+    edit:SetScript("OnTabPressed", function()
+        if IsShiftKeyDown() then
+            opts.onShiftTab()
+        end
+    end)
+    UI.CodeKeys.attach(view)
+
+    scroll:SetScrollChild(edit)
+    scroll:SetScript("OnSizeChanged", function(_, w)
+        edit:SetWidth(w)
+    end)
+    -- Clicking anywhere in the code area starts typing, at the end of the text (user: only the lines
+    -- with text took clicks, because the box is only as tall as its text).
+    local function typeAtEnd()
+        if not edit:HasFocus() then
+            edit:SetFocus()
+            view:setCaret(#view:text())
+        end
+    end
+    pane:EnableMouse(true)
+    pane:SetScript("OnMouseDown", typeAtEnd)
+    scroll:EnableMouse(true)
+    scroll:SetScript("OnMouseDown", typeAtEnd)
+
+    view.hint = pane:CreateFontString(nil, "OVERLAY", "GameFontDisable")
+    view.hint:SetPoint("TOPLEFT", 10, -10)
+    view.hint:SetText(ns.L.UI_PASTE_HINT)
+    return view
+end

@@ -123,163 +123,20 @@ end
 
 ---------------------------------------------------------------- panes
 
+-- The code box itself is UI/CodeView/; here it meets the document and the rest of the window.
 local function buildCodePane(pane)
-    local scroll = scrolling(pane)
-    local edit = CreateFrame("EditBox", nil, scroll)
-    edit:SetMultiLine(true)
-    edit:SetAutoFocus(false)
-    edit:SetFontObject(ChatFontNormal)
-    edit:SetMaxLetters(0) -- no limit: a long paste must arrive whole so Shorten can help (#26)
-    edit:SetScript("OnEscapePressed", edit.ClearFocus)
-    edit:SetScript("OnEditFocusLost", function()
-        widgets.pinned = false
-    end)
-    edit:SetScript("OnTextChanged", function(self, userInput)
-        widgets.caret = self:GetCursorPosition() -- a paste with Ctrl held moves it too
-        -- Typing and pasting; undo, redo and opening a macro use SetText. WoW's own word delete is
-        -- left out: ours replaces it as one step (onCodeKey).
-        if userInput and not widgets.wordDelete then
-            widgets.history:record(self:GetText(), self:GetCursorPosition(), GetTime())
-        end
-        doc:setText(self:GetText())
-        widgets.hint:SetShown(self:GetText() == "")
-    end)
-    scroll:SetScrollChild(edit)
-    scroll:SetScript("OnSizeChanged", function(_, w)
-        edit:SetWidth(w)
-    end)
-    widgets.history = UI.History.new("")
-    edit:SetScript("OnKeyDown", function(self, key)
-        widgets.onCodeKey(self, key)
-    end)
-    edit:SetScript("OnKeyUp", function(_, key)
-        local apply = widgets.pendingCaret
-        if apply and key == widgets.pendingKey then
-            widgets.pendingCaret = nil
-            apply()
-            C_Timer.After(0, function()
-                apply()
-                widgets.wordDelete = nil
-            end)
-        end
-    end)
-    -- Our own copy of the caret for word jumps: clicks, typing and plain arrows update it; WoW's own
-    -- Ctrl+arrow move (with Ctrl held) does not.
-    edit:SetScript("OnCursorChanged", function(self)
-        if not IsControlKeyDown() then
-            widgets.caret = self:GetCursorPosition()
-        end
-    end)
-    -- Clicking anywhere in the code area starts typing, at the end of the text (user: only the lines
-    -- with text took clicks, because the box is only as tall as its text).
-    local function typeAtEnd()
-        if not edit:HasFocus() then
-            edit:SetFocus()
-            edit:SetCursorPosition(#edit:GetText())
-        end
-    end
-    pane:EnableMouse(true)
-    pane:SetScript("OnMouseDown", typeAtEnd)
-    scroll:EnableMouse(true)
-    scroll:SetScript("OnMouseDown", typeAtEnd)
-    -- Shift+Tab goes back to the name (Tab from the name comes here).
-    edit:SetScript("OnTabPressed", function()
-        if IsShiftKeyDown() then
+    widgets.code = UI.CodeView.build(pane, scrolling(pane), {
+        onChange = function(text)
+            doc:setText(text)
+            return doc.result.tokens
+        end,
+        onSave = function() widgets.saveMacro() end,
+        onShiftTab = function()
             widgets.nameBox:SetFocus()
             widgets.nameBox:HighlightText()
-        end
-    end)
-
-    local hint = pane:CreateFontString(nil, "OVERLAY", "GameFontDisable")
-    hint:SetPoint("TOPLEFT", 10, -10)
-    hint:SetText(L.UI_PASTE_HINT)
-    widgets.hint, widgets.edit = hint, edit
-end
-
--- Typing shortcuts WoW's EditBox lacks (found in game): Ctrl+Left/Right jump by word,
--- Ctrl+Shift+Left/Right select by word, Ctrl+Backspace/Delete delete a word, Ctrl+Z undo,
--- Ctrl+Y or Ctrl+Shift+Z redo.
--- The key arrives before WoW's own handling, so the cursor is set on the next frame.
-function widgets.onCodeKey(edit, key)
-    local ctrl, shift = IsControlKeyDown(), IsShiftKeyDown()
-    local arrow = key == "LEFT" or key == "RIGHT"
-    local selected = widgets.selectAnchor -- a word selection made with Ctrl+Shift+arrows
-    widgets.wordDelete = nil
-    if not (ctrl and shift and arrow) then
-        widgets.selectAnchor = nil
-    end
-    if not ctrl then
-        return
-    end
-    if key == "S" then -- Ctrl+S saves, as in editors (WoW buttons can't hold keyboard focus for Tab)
-        widgets.saveMacro()
-        return
-    end
-    if arrow then
-        -- WoW moves the caret itself before this runs (found in game: it snapped back to # and =),
-        -- so use the position we tracked, not GetCursorPosition().
-        local text = edit:GetText()
-        local pos = math.min(widgets.caret or edit:GetCursorPosition(), #text)
-        local target = key == "LEFT" and UI.TextNav.wordLeft(text, pos) or UI.TextNav.wordRight(text, pos)
-        local anchor
-        if shift then
-            widgets.selectAnchor = widgets.selectAnchor or pos
-            anchor = widgets.selectAnchor
-        end
-        widgets.caret = target
-        local function apply()
-            edit:SetCursorPosition(target)
-            widgets.caret = target
-            if anchor then
-                edit:HighlightText(math.min(anchor, target), math.max(anchor, target))
-            end
-        end
-        -- WoW may apply its own Ctrl+arrow move late, on key-up (found in game: the caret still
-        -- stuck on some characters), so our position is applied now and again after the key-up.
-        widgets.pendingCaret, widgets.pendingKey = apply, key
-        C_Timer.After(0, apply)
-    elseif key == "BACKSPACE" or key == "DELETE" then
-        -- WoW's own word delete crosses line breaks (found in game), so ours replaces its result,
-        -- computed from the text as it was when the key went down; again after the key-up, like the
-        -- jumps above. One undoable step, through replaceText.
-        local text = edit:GetText()
-        local pos = math.min(widgets.caret or edit:GetCursorPosition(), #text)
-        local N = UI.TextNav
-        local result, cursor
-        if selected and selected ~= pos then -- a selection goes as a whole
-            local from, to = math.min(selected, pos), math.max(selected, pos)
-            result, cursor = text:sub(1, from) .. text:sub(to + 1), from
-        elseif key == "BACKSPACE" then
-            result, cursor = N.deleteWordLeft(text, pos)
-        else
-            result, cursor = N.deleteWordRight(text, pos)
-        end
-        local function apply()
-            if edit:GetText() ~= result then
-                widgets.replaceText(result, cursor)
-            else
-                edit:SetCursorPosition(cursor)
-                widgets.caret = cursor
-            end
-        end
-        widgets.wordDelete = true
-        widgets.pendingCaret, widgets.pendingKey = apply, key
-        C_Timer.After(0, apply)
-    elseif key == "Z" or key == "Y" then
-        local state
-        if key == "Y" or shift then
-            state = widgets.history:redo()
-        else
-            state = widgets.history:undo()
-        end
-        if state then
-            C_Timer.After(0, function()
-                edit:SetText(state.text)
-                edit:SetCursorPosition(state.cursor)
-                widgets.caret = state.cursor
-            end)
-        end
-    end
+        end,
+        onFocusLost = function() widgets.pinned = false end,
+    })
 end
 
 ---------------------------------------------------------------- macro actions (#33)
@@ -294,8 +151,7 @@ function widgets.load(entry)
     UI.pendingIcon = nil
     widgets.macroBar.selected = entry.name
     widgets.nameBox:SetText(entry.name)
-    widgets.edit:SetText(entry.body or "")
-    widgets.history = UI.History.new(entry.body or "") -- each macro starts a fresh history
+    widgets.code:load(entry.body or "")
     tell("")
     widgets.updateActions()
 end
@@ -306,8 +162,7 @@ function widgets.newMacro()
     widgets.macroBar.selected = nil
     widgets.macroBar:refresh()
     widgets.nameBox:SetText("")
-    widgets.edit:SetText("")
-    widgets.history = UI.History.new("")
+    widgets.code:load("")
     tell("")
     widgets.nameBox:SetFocus()
     widgets.updateActions()
@@ -317,7 +172,7 @@ function widgets.saveMacro()
     UI.Sound("IG_MAINMENU_OPTION_CHECKBOX_ON")
     local open = UI.open
     local tab = open and open.tab or widgets.macroBar.tab
-    local body, icon = widgets.edit:GetText(), UI.pendingIcon or (open and open.icon) or UI.MacroStore.QUESTION_MARK
+    local body, icon = widgets.code:text(), UI.pendingIcon or (open and open.icon) or UI.MacroStore.QUESTION_MARK
     local pendingIcon = UI.pendingIcon
     -- Marks the window as saved: now, or after combat for a queued save.
     local function saved(result)
@@ -455,11 +310,10 @@ local function restoreDraft()
     if r.open then
         widgets.load(r.open)
     end
-    widgets.edit:SetText(r.text)
+    widgets.code:load(r.text)
     if r.name then
         widgets.nameBox:SetText(r.name)
     end
-    widgets.history = UI.History.new(r.text)
     UI.pendingIcon = r.icon
     widgets.restoring = false
     widgets.updateActions()
@@ -485,16 +339,6 @@ end
 ---------------------------------------------------------------- problems (#31)
 
 local SEVERITY_COLOURS = { error = { 1, 0.25, 0.25 }, warning = { 1, 0.6, 0.2 }, info = { 0.65, 0.65, 0.65 } }
-
--- Replaces the code box's text as one undoable step (fixes and Shorten), cursor at `cursor`.
-function widgets.replaceText(text, cursor)
-    local edit = widgets.edit
-    edit:SetText(text)
-    cursor = math.max(0, math.min(cursor or #text, #text))
-    edit:SetCursorPosition(cursor)
-    widgets.caret = cursor
-    widgets.history:record(text, cursor, GetTime())
-end
 
 local function problemRow(i)
     local row = CreateFrame("Button", nil, widgets.problemsChild)
@@ -530,9 +374,9 @@ function widgets.showProblems(rows)
             row.fix:SetText(L.UI_FIX)
             row.fix:SetScript("OnClick", function()
                 local fix = row.data.fix
-                local text = UI.ProblemText.applyFix(widgets.edit:GetText(), fix)
+                local text = UI.ProblemText.applyFix(widgets.code:text(), fix)
                 if text then
-                    widgets.replaceText(text, fix.s - 1 + #fix.replacement)
+                    widgets.code:replace(text, fix.s - 1 + #fix.replacement)
                 end
             end)
         end
@@ -566,20 +410,10 @@ function widgets.layoutProblems()
     child:SetHeight(math.max(1, -y))
 end
 
--- Highlights bytes s..e of the code box (AST spans are 1-based inclusive; HighlightText takes
--- 0-based offsets with an exclusive end, #26).
+-- Highlights an AST span in the code box, or nothing.
 local function highlightSpan(span, focus)
     widgets.lastSpan = span
-    local edit = widgets.edit
-    if not span then
-        edit:HighlightText(0, 0)
-        return
-    end
-    if focus then
-        edit:SetFocus()
-        edit:SetCursorPosition(span.s - 1)
-    end
-    edit:HighlightText(span.s - 1, span.e)
+    widgets.code:select(span, focus)
 end
 widgets.highlightSpan = highlightSpan
 
@@ -776,7 +610,7 @@ local function build()
     nameBox:SetScript("OnEscapePressed", nameBox.ClearFocus)
     nameBox:SetScript("OnTextChanged", function() widgets.updateActions() end)
     nameBox:SetScript("OnTabPressed", function() -- Tab: on to the code
-        widgets.edit:SetFocus()
+        widgets.code:focus()
     end)
     nameBox:SetScript("OnKeyDown", function(_, key)
         if key == "S" and IsControlKeyDown() then
@@ -909,7 +743,7 @@ local function build()
 
     widgets.confirm = UI.Confirm.build(frame)
     widgets.shortenPreview = UI.ShortenPreview.build(frame, function(text)
-        widgets.replaceText(text, #text)
+        widgets.code:replace(text, #text)
     end)
     widgets.iconPicker = UI.IconPicker.build(frame, function(icon)
         UI.pendingIcon = icon
@@ -947,7 +781,9 @@ function UI.DebugState()
     return {
         shown = frame:IsShown(),
         panes = panes:openIds(),
-        text = widgets.edit:GetText(),
+        text = doc.text,
+        same = widgets.code:text() == doc.text, -- the box without its colours
+        colours = select(2, widgets.code.edit:GetText():gsub("|cfe", "")),
         count = doc.count,
         problems = #doc.report.diagnostics,
         open = UI.open and (UI.open.tab .. ":" .. UI.open.name) or nil,

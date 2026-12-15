@@ -563,7 +563,7 @@ local function windowState(ctx)
     local text = st.text or ""
     return "shown=" .. ctx.show(st.shown) .. " panes=" .. table.concat(st.panes, ",")
         .. " bytes=" .. #text .. " count=" .. ctx.show(st.count) .. " problems=" .. ctx.show(st.problems)
-        .. " text=" .. ctx.show(text)
+        .. " colours=" .. ctx.show(st.colours) .. " same=" .. ctx.show(st.same) .. " text=" .. ctx.show(text)
 end
 
 add({
@@ -847,5 +847,20 @@ add({
         .. "the start of line 2 and press Ctrl+Backspace: only the line break goes (the lines join); Ctrl+Z "
         .. "brings it back. At the end of \"/cast B\", Ctrl+Backspace deletes only \"B\". Ctrl+Left and "
         .. "Ctrl+Right stop at each line's start and end. Click Run.",
+    run = windowState,
+})
+
+---------------------------------------------------------------- Code view (#43)
+
+add({
+    id = "ui.colour", ticket = "#43", kind = "guided",
+    question = "Does the code stay coloured while typing, pasting, deleting and undoing, with the cursor and "
+        .. "selection always where you expect?",
+    steps = "Open a macro: commands purple, conditions green, @units blue, spells gold. Type in the middle of a "
+        .. "spell name and at the end. Paste a macro. Drag from the start of a line to the middle of a spell "
+        .. "and press Backspace: only the selected text goes. Ctrl+Z and Ctrl+Y: text and colours come back. "
+        .. "Ctrl+Left and Ctrl+Right stop at line ends; Ctrl+Shift+Left selects whole words. Hover a phrase in "
+        .. "What it does: exactly its text is highlighted. Save, then look at the macro in Blizzard's macro "
+        .. "window: no colour codes. Click Run.",
     run = windowState,
 })
