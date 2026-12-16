@@ -544,6 +544,20 @@ end
 
 ---------------------------------------------------------------- the graph (#58, #59, #60)
 
+-- The zoom the player picked, kept apart for the pane and the graph's own window: they differ in size.
+local function savedZoom()
+    local zoom = ns.db and ns.db.window.graphZoom
+    return zoom and zoom[widgets.graphOut and "window" or "pane"]
+end
+
+local function saveZoom(z)
+    if ns.db then
+        local w = ns.db.window
+        w.graphZoom = w.graphZoom or {}
+        w.graphZoom[widgets.graphOut and "window" or "pane"] = z
+    end
+end
+
 local function buildGraphPane(pane)
     widgets.graph = UI.Canvas.build(pane, {
         -- Clicking a block selects its code and marks its sentence.
@@ -558,6 +572,7 @@ local function buildGraphPane(pane)
                 widgets.zoomLabel:SetFormattedText(L.UI_GRAPH_ZOOM, z * 100 + 0.5)
             end
         end,
+        onPickZoom = saveZoom,
     })
 end
 
@@ -624,11 +639,15 @@ local function setGraphOut(on, saved)
         local w, h = camera.w, camera.h
         window:open(saved, w, h)
         layoutPanes()
-        widgets.graph:fit()
+        if savedZoom() then
+            widgets.graph:home(savedZoom())
+        else
+            widgets.graph:fit()
+        end
     else
         window:close()
         layoutPanes()
-        widgets.graph:home()
+        widgets.graph:home(savedZoom() or 1)
     end
     if ns.db then
         ns.db.window.graphOut = on
@@ -663,7 +682,10 @@ local function buildRoomButtons(codeBox)
     tip(expand, L.UI_EXPAND_TIP)
     local out = button(frame, L.UI_GRAPH_OUT, function() setGraphOut(not widgets.graphOut) end)
     out:SetPoint("RIGHT", expand, "LEFT", -4, 0)
-    local fitButton = button(frame, L.UI_GRAPH_FIT, function() widgets.graph:fit() end)
+    local fitButton = button(frame, L.UI_GRAPH_FIT, function()
+        widgets.graph:fit()
+        saveZoom(widgets.graph.camera.z)
+    end)
     fitButton:SetWidth(50)
     tip(fitButton, L.UI_GRAPH_FIT_TIP)
     local zoom = fitButton:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
@@ -920,6 +942,7 @@ local function build()
     layoutPanes()
     host:SetScript("OnSizeChanged", layoutPanes)
     setExpanded(ns.db ~= nil and ns.db.window.expanded == true)
+    widgets.graph:home(savedZoom())
     restoreDraft()
     widgets.wantsGraphOut = ns.db ~= nil and ns.db.window.graphOut == true -- once the window is open
     frame:Hide()

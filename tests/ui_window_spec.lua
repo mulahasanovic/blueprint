@@ -185,6 +185,61 @@ insulate("the window", function()
         assert.are.equal(0.5, state().graph.zoom)
     end)
 
+    local function zoomBy(steps)
+        local view = part("Casts Smite")
+        while not view.scripts.OnMouseWheel do view = view.parent end
+        env.edit.ctrl = true
+        for _ = 1, math.abs(steps) do view:fire("OnMouseWheel", steps > 0 and 1 or -1) end
+        env.edit.ctrl = false
+        env.settle()
+        return state().graph.zoom
+    end
+
+    it("keeps your zoom for the next macro and after /reload", function()
+        start()
+        type(MACRO)
+        local zoom = zoomBy(-3)
+        assert.is_true(zoom < 0.9)
+        press("New")
+        assert.are.equal(zoom, state().graph.zoom)
+        start(nil, BlueprintMacroDB)
+        type(MACRO)
+        assert.are.equal(zoom, state().graph.zoom)
+    end)
+
+    it("keeps a zoom of its own for the side window, which fits the graph until you pick one", function()
+        start()
+        type(MACRO)
+        local docked = zoomBy(-2)
+        press("Own window")
+        local fitted = state().graph.zoom
+        assert.are_not.equal(docked, fitted)
+        ns.UI.Toggle()
+        ns.UI.Toggle()
+        env.settle()
+        assert.are.equal(fitted, state().graph.zoom)
+        local side = zoomBy(2)
+        press("Bring back")
+        assert.are.equal(docked, state().graph.zoom)
+        press("Own window")
+        assert.are.equal(side, state().graph.zoom)
+        start(nil, BlueprintMacroDB)
+        assert.are.equal(side, state().graph.zoom)
+    end)
+
+    it("remembers the zoom Fit picked, and survives a broken saved zoom", function()
+        start()
+        type(MACRO)
+        zoomBy(4)
+        press("Fit")
+        local fitted = state().graph.zoom
+        start(nil, BlueprintMacroDB)
+        assert.are.equal(fitted, state().graph.zoom)
+        BlueprintMacroDB.window.graphZoom = { pane = 99 }
+        start(nil, BlueprintMacroDB)
+        assert.are.equal(1.6, state().graph.zoom)
+    end)
+
     it("makes room with Expand, and gives it back", function()
         start()
         type(MACRO)

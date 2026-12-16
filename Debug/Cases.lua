@@ -953,7 +953,7 @@ add({
         .. "Shift+wheel goes sideways, Ctrl+wheel zooms to the mouse, Fit shows everything. Try to drag the graph "
         .. "away completely: a piece always stays. At about 60%, 80% and 130%, drag slowly: every block keeps all "
         .. "four edges, also orange and blue ones, and text stays inside its block. Nothing shows outside the pane. "
-        .. "Open another macro: it starts at the top, at 100%. Click Run.",
+        .. "Open another macro: it starts at the top, at the zoom you picked. Click Run.",
     run = windowState,
 })
 
@@ -974,7 +974,7 @@ add({
     question = "Do Expand and a wider window make room, and are they remembered?",
     steps = "Click Expand: your macros hide and the panes grow; click Show my macros: they come back. Drag the bottom "
         .. "right corner: the window gets wider, never taller and never wider than the screen. Close the window and "
-        .. "/reload: width and Expand are still the same. Click Run.",
+        .. "/reload: width, Expand and the graph's zoom are still the same. Click Run.",
     run = windowState,
 })
 

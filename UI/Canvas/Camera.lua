@@ -39,8 +39,10 @@ function Mixin:setGraph(w, h)
     self:clamp()
 end
 
-function Mixin:home()
-    self.x, self.y, self.z = 0, 0, 1
+-- Back to the top left, at zoom z, or the zoom it has.
+function Mixin:home(z)
+    self.x, self.y = 0, 0
+    self.z = math.max(Camera.MIN, math.min(Camera.MAX, z or self.z))
 end
 
 function Mixin:moveTo(x, y)

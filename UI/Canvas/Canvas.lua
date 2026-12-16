@@ -181,9 +181,9 @@ function View:show(doc)
     self:draw()
 end
 
--- Another macro was opened: back to the top, at normal size.
-function View:home()
-    self.camera:home()
+-- Another macro was opened: back to the top. z: the zoom, or nil to keep it.
+function View:home(z)
+    self.camera:home(z)
     self:draw()
 end
 
@@ -205,7 +205,7 @@ end
 
 -- The whole graph in view. The graph's size changes a little with the zoom, so it takes two rounds.
 function View:fit()
-    self.camera:home()
+    self.camera:home(1)
     self.camera:setPane(self.frame:GetWidth(), self.frame:GetHeight())
     self:draw()
     for _ = 1, 2 do
@@ -263,6 +263,7 @@ function View:wheel(delta)
         camera:zoomAt(camera.z * (delta > 0 and ZOOM_STEP or 1 / ZOOM_STEP), x - self.frame:GetLeft(),
             self.frame:GetTop() - y)
         self:draw()
+        self.onPickZoom(camera.z)
     elseif IsShiftKeyDown() then
         camera:moveBy(delta * SCROLL_STEP, 0)
         self:look()
@@ -287,12 +288,14 @@ end
 -- pane: the frame to fill. opts:
 --   onPick(id, span)   a block was clicked
 --   onZoom(z)          the view changed
+--   onPickZoom(z)      the player zoomed with the wheel
 function Canvas.build(pane, opts)
     local frame = CreateFrame("Frame", nil, pane)
     frame:SetPoint("TOPLEFT", 4, -4)
     frame:SetPoint("BOTTOMRIGHT", -4, 4)
     frame:SetClipsChildren(true)
-    local view = { frame = frame, camera = UI.Camera.new(), onZoom = opts.onZoom, problems = {},
+    local view = { frame = frame, camera = UI.Camera.new(), onZoom = opts.onZoom,
+        onPickZoom = opts.onPickZoom, problems = {},
         pools = { blocks = { used = 0 }, lines = { used = 0 }, pins = { used = 0 }, words = { used = 0 } } }
     for k, v in pairs(View) do
         view[k] = v
