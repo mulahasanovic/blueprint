@@ -39,7 +39,7 @@ read_globals = {
     "EditMacro",
     "Enum",
     "GetBuildInfo",
-    "GetCursorPosition",
+    "GetClassInfo", "GetCursorPosition", "GetNumClasses",
     "GetLocale",
     "GetPhysicalScreenSize",
     "GetMacroBody",

@@ -463,6 +463,46 @@ add({
     end,
 })
 
+-- #64: names by ID already work for other classes (the case above). Still open: icons, and whether
+-- the game has the answer right at login, before anything asked for these spells. So this asks once
+-- while the add-on loads. Two IDs where retail and older clients differ, to see which Forever uses.
+local CLASS_SPELLS = {
+    { "Warrior", 1464 }, { "Paladin", 19750 }, { "Hunter", 185358 }, { "Hunter", 3044 }, { "Rogue", 1856 },
+    { "Priest", 2060 }, { "Death Knight", 49998 }, { "Shaman", 188196 }, { "Shaman", 403 }, { "Mage", 122 },
+    { "Warlock", 172 }, { "Monk", 100780 }, { "Druid", 8921 }, { "Demon Hunter", 162794 }, { "Evoker", 361469 },
+}
+
+local function askSpells()
+    local out = {}
+    for i, spell in ipairs(CLASS_SPELLS) do
+        local info = C_Spell and C_Spell.GetSpellInfo and C_Spell.GetSpellInfo(spell[2])
+        out[i] = { name = info and info.name, icon = info and info.iconID }
+    end
+    return out
+end
+local atLoad = askSpells()
+
+add({
+    id = "spell4.other_class", ticket = "#64", kind = "auto",
+    question = "Does the game give the name and icon of other classes' spells from their IDs, also while the add-on "
+        .. "loads? And which classes does Forever have?",
+    run = function(ctx)
+        local now, out, early, late = askSpells(), {}, 0, 0
+        for i, spell in ipairs(CLASS_SPELLS) do
+            early = early + (atLoad[i].name and atLoad[i].icon and 1 or 0)
+            late = late + (now[i].name and now[i].icon and 1 or 0)
+            out[i] = ("%s %d: %s icon=%s"):format(spell[1], spell[2], ctx.show(now[i].name), ctx.show(now[i].icon))
+        end
+        local classes = {}
+        for i = 1, GetNumClasses and GetNumClasses() or 0 do
+            local _, file, id = GetClassInfo(i)
+            classes[#classes + 1] = tostring(id) .. ":" .. tostring(file)
+        end
+        return ("found while loading %d, now %d of %d // "):format(early, late, #CLASS_SPELLS)
+            .. table.concat(out, " // ") .. " // classes " .. table.concat(classes, ", ")
+    end,
+})
+
 add({
     id = "spell3.rank_lookup", ticket = "#7", kind = "auto",
     question = "Does a (Rank N) suffix break spell lookup by name?",
