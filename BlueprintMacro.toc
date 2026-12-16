@@ -26,6 +26,7 @@ Macro\Parser.lua
 Macro\Validator.lua
 Macro\Explainer.lua
 Macro\Compiler.lua
+Macro\Edits.lua
 
 Model\Graph.lua
 Model\Layout.lua

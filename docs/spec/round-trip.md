@@ -111,8 +111,36 @@ local n     = Compiler.charCount(text)               -- UTF-8 characters, for th
 ```
 
 Tidy and Shorten return edits rather than new text, so the UI can show them as a diff and the
-Explainer can describe them. Edit builders for graph changes (add a condition, reorder clauses, …)
-also return edits in house style. Their list grows with the canvas (M4) and is not fixed here.
+Explainer can describe them.
+
+## Graph edits (Macro/Edits.lua)
+
+Built in [#67](https://github.com/mulahasanovic/blueprint/issues/67). Each function takes a Parser result
+and a path id, and returns edits for `Compiler.apply`, or `nil` and a reason. No edits (`{}`) means it
+already is that way. Edits touch only their own part of the text and write it in house style. The
+caller checks the 255 limit on the new text.
+
+| Function | What it does |
+|---|---|
+| `addCondition(result, id, { name, arg?, negated? })` | Adds to a Condition group. On a Clause or Command it uses the first group, or opens one. `help` and `harm`, or the same test the other way round, replace each other. |
+| `removeCondition(result, id)` | With its comma. The Clause's only group goes when nothing is left in it. |
+| `negate(result, id, negated)` | Adds or removes `no`; the typed spelling stays. |
+| `setTarget(result, id, unit?)` | Sets, changes (the one that counts) or removes the Target override. |
+| `setAction(result, id, name)` | Replaces or fills in the spell or item, `!` and rank included. |
+| `addOption(result, cmdId, { conditions, unit?, name? })` | A new Clause above the first one that always matches, or at the end. Needs a Condition. |
+| `removeOption(result, id)`, `moveOption(result, id, to)` | `to` is a Clause number. Removing the last Clause removes the Line. |
+| `addGroup(result, id, { conditions?, unit? })`, `removeGroup(result, id)` | An "or" for a Clause that has a group. |
+| `addCommand(result, word, option?)` | A new last Line. In an empty macro `#showtooltip` goes above it. |
+| `removeLine(result, id)`, `moveLine(result, id, to)` | `to` is a Line number. Meta and empty Lines keep their place. After the last Command, `#showtooltip` and `#show` go too. |
+| `setTooltip(result, on)` | Adds `#showtooltip`, or removes every `#showtooltip` and `#show`. |
+
+Reasons: `notThere`, `inert` (an unclosed `[`), `badText` (a name or unit with `;`, brackets or a line
+break), `needsCondition`, `always` (nothing to add an "or" to), `sequence` (steps can't be edited yet).
+
+- **`[]` stays** in two cases: as one of several groups, and next to Ignored text. `a [combat] b` without
+  its group would be the spell `a b`.
+- **Ignored text between two groups** goes when one of them is removed, for the same reason.
+- **Moving swaps texts between places,** so separators and spacing around them stay where they were.
 
 ## Tests
 

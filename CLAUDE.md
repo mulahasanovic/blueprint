@@ -85,6 +85,7 @@ contains a clean `BlueprintMacro/` folder.
     Parser.lua     tokens → AST (lines → commands → clauses → conditions + action)
     Compiler.lua   text edits for graph changes (house style), Tidy, Shorten, meaningKey,
                    char count. Spec: docs/spec/round-trip.md
+    Edits.lua      one function per graph edit (add a condition, move an option, ...) → text edits
     Explainer.lua  AST + Validator report → sentences per node (segments for the UI) and
                    diagnostic messages, in priority order. Takes the locale table L as an
                    argument (Macro/ never reads ns.L itself). Spec: docs/spec/explainer.md
