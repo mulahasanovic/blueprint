@@ -633,7 +633,9 @@ add({
     question = "Is the code box always on top, with What it does and Graph next to each other below it?",
     steps = "Open the window. Both checkboxes are ticked the first time. Paste a long macro (8 lines, or one near "
         .. "255 characters): it fits in the code box without scrolling. Untick one pane: the other takes all the "
-        .. "room. Try to untick the last one: it stays. /reload: your choice is still there. Click Run.",
+        .. "room. Try to untick the last one: it stays. Give the graph its own window and untick What it does: the "
+        .. "code box gets the room. The count sits in the code box's corner: orange near 255, red over it. "
+        .. "/reload: your choice is still there. Click Run.",
     run = windowState,
 })
 
@@ -971,10 +973,11 @@ add({
 
 add({
     id = "graph.room", ticket = "#58", kind = "guided",
-    question = "Do Expand and a wider window make room, and are they remembered?",
-    steps = "Click Expand: your macros hide and the panes grow; click Show my macros: they come back. Drag the bottom "
+    question = "Do Hide macros and a wider window make room, and are they remembered?",
+    steps = "Click Hide macros at the top right: the icons hide, the panes grow and the tabs stay. Show macros, or "
+        .. "clicking a tab, brings them back. Drag the bottom "
         .. "right corner: the window gets wider, never taller and never wider than the screen. Close the window and "
-        .. "/reload: width, Expand and the graph's zoom are still the same. Click Run.",
+        .. "/reload: width, hidden macros and the graph's zoom are still the same. Click Run.",
     run = windowState,
 })
 
@@ -993,6 +996,6 @@ add({
     id = "graph.combat", ticket = "#59", kind = "guided",
     question = "Does the graph work in combat without an error or a blocked action?",
     steps = "In combat: open the window, open a macro, type in it, drag, zoom, click a block, use Own window, Bring "
-        .. "back and Expand. Click Run while still in combat.",
+        .. "back and Hide macros. Click Run while still in combat.",
     run = windowState,
 })

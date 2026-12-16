@@ -35,8 +35,10 @@ local function setTabSelected(b, selected)
     end
 end
 
--- parent: the frame to fill. onOpen(entry) is called when an icon is clicked.
-function MacroBar.build(parent, onOpen)
+MacroBar.TABS_HEIGHT = 32 -- what stays when the icons are hidden
+
+-- parent: the frame to fill. onOpen(entry) is called when an icon is clicked, onTab() when a tab is.
+function MacroBar.build(parent, onOpen, onTab)
     local bar = { tab = "account", buttons = {}, selected = nil }
 
     local tabs = {}
@@ -45,6 +47,7 @@ function MacroBar.build(parent, onOpen)
             ns.UI.Sound("IG_MAINMENU_OPTION_CHECKBOX_ON")
             bar.tab = tab
             bar:refresh()
+            onTab()
         end)
         if i == 1 then
             b:SetPoint("TOPLEFT", parent, "TOPLEFT", 6, 0)
@@ -56,7 +59,7 @@ function MacroBar.build(parent, onOpen)
     end
 
     local box = CreateFrame("Frame", nil, parent, "InsetFrameTemplate")
-    box:SetPoint("TOPLEFT", parent, "TOPLEFT", 0, -32) -- clear of the tabs (found in game)
+    box:SetPoint("TOPLEFT", parent, "TOPLEFT", 0, -MacroBar.TABS_HEIGHT) -- clear of the tabs (found in game)
     box:SetPoint("BOTTOMRIGHT", parent, "BOTTOMRIGHT", 0, 0)
     local scroll = ns.UI.ScrollFrame(box)
     scroll:SetPoint("TOPLEFT", 4, -MacroBar.SCROLL_INSET) -- the grid's padding keeps slot frames clear
@@ -150,6 +153,10 @@ function MacroBar.build(parent, onOpen)
             end
         end
         grid:SetHeight(math.max(1, PAD + math.ceil(n / COLUMNS) * ROW))
+    end
+
+    function bar.showIcons(shown)
+        box:SetShown(shown)
     end
 
     function bar:refresh()

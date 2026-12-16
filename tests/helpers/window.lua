@@ -131,6 +131,7 @@ function M.install(screen)
         return #(line:gsub("|T.-|t", "xx"):gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r", ""):gsub("[\128-\191]", ""))
     end
     function Region:SetText(t) self.text = t end
+    function Region:SetTextColor(...) self.colour = { ... } end
     function Region:SetFormattedText(...) self.text = string.format(...) end
     function Region:GetText() return self.text end
     function Region:GetStringWidth()

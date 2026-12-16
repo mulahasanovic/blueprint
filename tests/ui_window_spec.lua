@@ -240,16 +240,23 @@ insulate("the window", function()
         assert.are.equal(1.6, state().graph.zoom)
     end)
 
-    it("makes room with Expand, and gives it back", function()
+    it("hides the macros from the top right, and shows them again there or with a tab", function()
         start()
         type(MACRO)
         local pane = part("Casts Smite")
         while not pane.scripts.OnMouseWheel do pane = pane.parent end
         local before = pane:GetHeight()
-        press("Expand")
+        local top = select(4, env.rect(BlueprintMacroFrame))
+        local button = find("Button", function(f) return f.text == "Hide macros" end)
+        assert.is_true(top - select(4, env.rect(button)) < 30) -- next to the tabs
+        press("Hide macros")
         assert.is_true(pane:GetHeight() > before + 100)
         assert.is_true(BlueprintMacroDB.window.expanded)
-        press("Show my macros")
+        press("Show macros")
+        assert.are.equal(before, pane:GetHeight())
+        press("Hide macros")
+        env.click(find("Button", function(f) return f.text and f.text:find("General", 1, true) end))
+        assert.is_false(state().expanded)
         assert.are.equal(before, pane:GetHeight())
     end)
 
@@ -283,6 +290,50 @@ insulate("the window", function()
         inside(sideWindow())
     end)
 
+    it("lets go of the explanation while the graph has its own window, and gives the room to the code", function()
+        start()
+        type(MACRO)
+        local boxes = {}
+        for _, f in ipairs(env.frames) do
+            if f.kind == "CheckButton" then boxes[#boxes + 1] = f end
+        end
+        local code = env.edit.box.parent
+        local before = code:GetHeight()
+        press("Own window")
+        env.click(boxes[1])
+        assert.are.same({ "graph" }, state().panes)
+        assert.is_true(code:GetHeight() > before + 100)
+        env.click(boxes[2]) -- now the graph is the last one
+        assert.are.same({ "graph" }, state().panes)
+        start(nil, BlueprintMacroDB) -- and after /reload
+        type(MACRO)
+        code = env.edit.box.parent
+        assert.is_true(code:GetHeight() > before + 100)
+        press("Bring back")
+        assert.are.equal(before, code:GetHeight())
+        part("Casts Smite")
+    end)
+
+    it("counts in the corner of the code box: grey, orange near the limit, red over it", function()
+        start()
+        local function counter(n)
+            type("/cast " .. ("a"):rep(n - 6))
+            local f = assert(find("FontString", function(c) return c.text == n .. " / 255" end), "no count " .. n)
+            return f, f.colour[1], f.colour[2]
+        end
+        local rgba = ns.UI.Theme.rgba
+        for n, name in pairs({ [100] = "counter", [235] = "counter", [236] = "warning", [255] = "warning",
+            [256] = "error" }) do
+            local f, r, g = counter(n)
+            local wantR, wantG = rgba(name)
+            assert.are.same({ wantR, wantG }, { r, g }, name)
+            local l, b, right = env.rect(f)
+            local codeL, codeB, codeR = env.rect(env.edit.box.parent.parent)
+            assert.is_true(l > codeL and b > codeB and right < codeR)
+            assert.is_true(select(4, env.rect(f)) <= select(2, env.rect(env.edit.box.parent)) + 0.01) -- below text
+        end
+    end)
+
     it("closes and reopens the side window with its checkbox and with the main window", function()
         start()
         type(MACRO)
@@ -300,6 +351,7 @@ insulate("the window", function()
         env.click(boxes[2])
         assert.is_false(side:IsVisible())
         env.click(boxes[1]) -- the last pane stays open
+        assert.is_true(boxes[1].checked)
         assert.are.same({ "explain" }, state().panes)
         env.click(boxes[2])
         assert.is_true(side:IsVisible())

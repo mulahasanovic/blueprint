@@ -1,5 +1,5 @@
--- The main window (map #25, layout D from #27): your macros along the top, Save / Save as new and
--- the counter, a row of toggleable panes (Code, What it does), and the Problems strip.
+-- The main window (map #25, layout D from #27): your macros along the top, the name and its actions,
+-- the code box with the counter in its corner, a row of panes (What it does, Graph), and Problems.
 -- The macro row (#32), saving (#33), linked explanation (#30) and diagnostics (#31) fill in later;
 -- this file builds the shell they plug into. Docs: docs/research/forever-ui.md.
 local _, ns = ...
@@ -11,7 +11,11 @@ local WIDTH, HEIGHT = 860, 756
 local MACRO_ROW_HEIGHT = 32 + 10 + (8 + 2 * 46) + 10 -- tabs, inset, exactly two rows of 15 slots (#32)
 local PROBLEMS_HEIGHT = 110
 -- Layout v2 (map #25): the code box is always on top; below it, a row of panes with a checkbox each.
-local CODE_HEIGHT = 140 -- about 8 lines of ChatFontNormal: a full 255-character macro
+local CODE_HEIGHT = 152 -- about 8 lines of ChatFontNormal (a full 255-character macro) and the counter
+local COUNTER_HEIGHT = 12
+local TOGGLES_HEIGHT = 34 -- from the code box to the panes
+local PANES_BOTTOM = 20 -- from the panes to the Problems box: its title
+local NEAR_LIMIT = 20 -- the counter turns orange with fewer characters left than this
 local PANE_IDS = { "explain", "graph" }
 local PANE_TITLES = { explain = "UI_PANE_EXPLAIN", graph = "UI_PANE_GRAPH" }
 
@@ -124,7 +128,12 @@ end
 
 -- The code box itself is UI/CodeView/; here it meets the document and the rest of the window.
 local function buildCodePane(pane)
-    widgets.code = UI.CodeView.build(pane, scrolling(pane), {
+    local scroll = scrolling(pane)
+    scroll:SetPoint("BOTTOMRIGHT", -28, 6 + COUNTER_HEIGHT) -- text never runs under the counter
+    local counter = pane:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+    counter:SetPoint("BOTTOMRIGHT", -8, 6)
+    widgets.counter = counter
+    widgets.code = UI.CodeView.build(pane, scroll, {
         onChange = function(text)
             doc:setText(text)
             return doc.result.tokens, doc.report.diagnostics
@@ -583,6 +592,23 @@ local function graphOut()
     return widgets.graphOut == true and panes:isOpen("graph")
 end
 
+-- The code box: its normal height, or down to the Problems when no pane is open below it.
+local function layoutCode(alone)
+    local box = widgets.codeBox
+    if widgets.codeAlone == alone then
+        return
+    end
+    widgets.codeAlone = alone
+    box:ClearAllPoints()
+    box:SetPoint("TOPLEFT", widgets.nameLabel, "BOTTOMLEFT", -2, -12)
+    box:SetPoint("RIGHT", frame, "RIGHT", -12, 0)
+    if alone then
+        box:SetPoint("BOTTOM", widgets.problemsBox, "TOP", 0, PANES_BOTTOM + TOGGLES_HEIGHT + 1)
+    else
+        box:SetHeight(CODE_HEIGHT)
+    end
+end
+
 -- Lays the open panes side by side, sharing the width. A graph in its own window isn't one of them.
 local function layoutPanes()
     local host = widgets.paneHost
@@ -592,8 +618,9 @@ local function layoutPanes()
     if widgets.panes.graph:GetParent() ~= home then
         widgets.panes.graph:SetParent(home)
     end
+    layoutCode(#open == 0)
     local gap = 6
-    local width = (host:GetWidth() - gap * (#open - 1)) / #open
+    local width = (host:GetWidth() - gap * (#open - 1)) / math.max(1, #open)
     for _, id in ipairs(PANE_IDS) do
         widgets.panes[id]:Hide()
     end
@@ -655,19 +682,19 @@ local function setGraphOut(on, saved)
     saveWindow()
 end
 
--- Expand hides the macros at the top and gives their room to the panes.
+-- Hides the macro icons and gives their room to the panes. The tabs and the button stay where they are.
 local function setExpanded(on)
-    widgets.macroRow:SetShown(not on)
-    widgets.macroRow:SetHeight(on and 1 or MACRO_ROW_HEIGHT)
+    widgets.macroBar.showIcons(not on)
+    widgets.macroRow:SetHeight(on and UI.MacroBar.TABS_HEIGHT or MACRO_ROW_HEIGHT)
     widgets.expanded = on
-    widgets.expandButton:SetText(on and L.UI_COLLAPSE or L.UI_EXPAND)
+    widgets.expandButton:SetText(on and L.UI_SHOW_MACROS or L.UI_HIDE_MACROS)
     fit(widgets.expandButton)
     if ns.db then
         ns.db.window.expanded = on
     end
 end
 
--- Fit, Own window and Expand, at the right end of the checkbox row.
+-- Fit and Own window at the right end of the checkbox row; Hide macros next to the macro tabs.
 local function buildRoomButtons(codeBox)
     local function tip(b, text)
         b:SetScript("OnEnter", function(self)
@@ -677,11 +704,11 @@ local function buildRoomButtons(codeBox)
         end)
         b:SetScript("OnLeave", function() GameTooltip:Hide() end)
     end
-    local expand = button(frame, L.UI_EXPAND, function() setExpanded(not widgets.expanded) end)
-    expand:SetPoint("TOPRIGHT", codeBox, "BOTTOMRIGHT", 0, -5)
-    tip(expand, L.UI_EXPAND_TIP)
+    local expand = button(widgets.macroRow, L.UI_HIDE_MACROS, function() setExpanded(not widgets.expanded) end)
+    expand:SetPoint("TOPRIGHT", widgets.macroRow, "TOPRIGHT", 0, -5)
+    tip(expand, L.UI_HIDE_MACROS_TIP)
     local out = button(frame, L.UI_GRAPH_OUT, function() setGraphOut(not widgets.graphOut) end)
-    out:SetPoint("RIGHT", expand, "LEFT", -4, 0)
+    out:SetPoint("TOPRIGHT", codeBox, "BOTTOMRIGHT", 0, -5)
     local fitButton = button(frame, L.UI_GRAPH_FIT, function()
         widgets.graph:fit()
         saveZoom(widgets.graph.camera.z)
@@ -696,8 +723,9 @@ end
 ---------------------------------------------------------------- showing the document
 
 local function refresh(d)
-    widgets.counter:SetFormattedText(d.over and L.UI_COUNTER_OVER or L.UI_COUNTER, d.count, d.limit)
-    widgets.counter:SetTextColor(UI.Theme.rgba(d.over and "error" or "counter"))
+    local near = d.limit - d.count < NEAR_LIMIT
+    widgets.counter:SetFormattedText(L.UI_COUNTER, d.count, d.limit)
+    widgets.counter:SetTextColor(UI.Theme.rgba(d.over and "error" or near and "warning" or "counter"))
     widgets.pinned, widgets.picked = false, nil
     showRows(UI.ExplainText.rows(d))
     widgets.graph:show(d)
@@ -766,12 +794,17 @@ local function build()
     widgets.macroRow = macroRow
     widgets.macroBar = UI.MacroBar.build(macroRow, function(entry)
         widgets.load(entry)
+    end, function()
+        if widgets.expanded then
+            setExpanded(false) -- a tab shows its macros
+        end
     end)
 
-    -- The macro's name and its actions (#33), with the counter on the right.
+    -- The macro's name and its actions (#33), with what came of them on the right.
     local nameLabel = frame:CreateFontString(nil, "OVERLAY", "GameFontNormal")
     nameLabel:SetPoint("TOPLEFT", macroRow, "BOTTOMLEFT", 2, -12)
     nameLabel:SetText(L.UI_NAME)
+    widgets.nameLabel = nameLabel
     local nameBox = CreateFrame("EditBox", nil, frame, "InputBoxTemplate")
     nameBox:SetSize(150, 22)
     nameBox:SetPoint("LEFT", nameLabel, "RIGHT", 10, 0)
@@ -813,21 +846,16 @@ local function build()
     local delete = button(frame, L.UI_DELETE, function() widgets.deleteMacro() end)
     delete:SetPoint("LEFT", revert, "RIGHT", 4, 0)
     widgets.save, widgets.revert, widgets.delete = save, revert, delete
-    local counter = frame:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
-    counter:SetPoint("RIGHT", frame, "RIGHT", -16, 0)
-    counter:SetPoint("TOP", nameBox, "TOP", 0, -5)
-    widgets.counter = counter
     local status = frame:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
     status:SetPoint("LEFT", delete, "RIGHT", 10, 0)
-    status:SetPoint("RIGHT", counter, "LEFT", -10, 0)
+    status:SetPoint("RIGHT", frame, "RIGHT", -16, 0)
     status:SetJustifyH("LEFT")
     widgets.status = status
 
     -- The code box, always visible.
     local codeBox = create("Frame", frame, "InsetFrameTemplate")
-    codeBox:SetPoint("TOPLEFT", nameLabel, "BOTTOMLEFT", -2, -12)
-    codeBox:SetPoint("RIGHT", frame, "RIGHT", -12, 0)
-    codeBox:SetHeight(CODE_HEIGHT)
+    widgets.codeBox = codeBox
+    layoutCode(false)
     buildCodePane(codeBox)
 
     -- Pane toggles: native checkboxes, side by side. A ticked box shows its pane; the last ticked one
@@ -847,9 +875,7 @@ local function build()
         -- Clicking the label toggles too (found in game: only the box did).
         t:SetHitRectInsets(0, -(label:GetStringWidth() + 4), 0, 0)
         t:SetScript("OnClick", function(self)
-            -- With the graph in its own window, What it does is the only pane left here.
-            local isLast = id == "explain" and graphOut() and panes:isOpen(id)
-            if not isLast and panes:toggle(id) then
+            if panes:toggle(id) then
                 if ns.db then
                     ns.db.window.panes = panes:state()
                 end
@@ -889,11 +915,12 @@ local function build()
         widgets.layoutProblems()
     end)
     widgets.problemsChild, widgets.problemRows, widgets.problemsTitle = pChild, {}, problemsTitle
+    widgets.problemsBox = problemsBox
 
     -- The pane row fills the space between the toggles and the Problems strip.
     local host = CreateFrame("Frame", nil, frame)
     host:SetPoint("TOPLEFT", widgets.paneToggles[PANE_IDS[1]], "BOTTOMLEFT", 4, -6)
-    host:SetPoint("BOTTOMRIGHT", problemsBox, "TOPRIGHT", 0, 20)
+    host:SetPoint("BOTTOMRIGHT", problemsBox, "TOPRIGHT", 0, PANES_BOTTOM)
     widgets.paneHost, widgets.panes = host, {}
     buildRoomButtons(codeBox)
     widgets.graphWindow = UI.GraphWindow.build(frame, {

@@ -32,8 +32,8 @@ function Room.dock(screen, main, wantW, wantH)
     return main, Room.inside(screen, { x = screen.w - w, y = main.y, w = w, h = h })
 end
 
--- The panes to show in the main window. A graph in its own window leaves its place to the
--- explanation, so there is always something to see.
+-- The panes to show in the main window: without a graph that has its own window. That can leave none;
+-- then the code box takes the room.
 function Room.panes(openIds, graphOut)
     if not graphOut then
         return openIds
@@ -44,5 +44,5 @@ function Room.panes(openIds, graphOut)
             out[#out + 1] = id
         end
     end
-    return #out > 0 and out or { "explain" }
+    return out
 end

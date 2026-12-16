@@ -53,7 +53,7 @@ describe("UI.Room", function()
     it("keeps the explanation in the main window while the graph is in its own", function()
         assert.are.same({ "explain", "graph" }, Room.panes({ "explain", "graph" }, false))
         assert.are.same({ "explain" }, Room.panes({ "explain", "graph" }, true))
-        assert.are.same({ "explain" }, Room.panes({ "graph" }, true))
+        assert.are.same({}, Room.panes({ "graph" }, true)) -- the code box takes the room
     end)
 
     it("opens both panes for players coming from alpha.2", function()
