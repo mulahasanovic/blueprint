@@ -28,6 +28,7 @@ Macro\Explainer.lua
 Macro\Compiler.lua
 
 Model\Graph.lua
+Model\Layout.lua
 
 UI\Theme.lua
 UI\Panes.lua
