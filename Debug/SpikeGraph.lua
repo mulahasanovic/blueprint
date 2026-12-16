@@ -3,13 +3,13 @@
 --
 -- /bpm spike opens it. The blocks come from the real Model/Graph.lua; the layout is a quick copy of the
 -- mock-up's. World coordinates: x to the right, y down, before zooming.
--- luacheck: globals GetCursorPosition IsMouseButtonDown debugprofilestop CreateColor
+-- luacheck: globals GetCursorPosition IsMouseButtonDown debugprofilestop CreateColor GetPhysicalScreenSize
 local _, ns = ...
 
 local Spike = { curved = true, clip = "clips", z = 1, x = 0, y = 0, sample = 1 }
 ns.DebugSpikeGraph = Spike
 
-local MIN_ZOOM, MAX_ZOOM = 0.3, 1.6
+local MIN_ZOOM, MAX_ZOOM = 0.5, 1.6 -- below 50% the game stops shrinking text (first run)
 local CHECK_W, ACTION_W, SEQUENCE_W, NOTE_W = 150, 136, 156, 240
 local HEAD, PAD = 18, 7
 
@@ -77,18 +77,26 @@ local frames, lines, pins = {}, {}, {}
 local used = { frames = 0, lines = 0, pins = 0 }
 local draw, setView, drag
 
+-- Borders vanished on one side while dragging (first run): a border thinner than one screen pixel can be
+-- rounded away. So the graph is kept on whole screen pixels: pan, positions, sizes and borders.
+local function pixelsPerUnit(frame)
+    local _, height = GetPhysicalScreenSize()
+    return frame:GetEffectiveScale() * height / 768
+end
+
+-- The length closest to v (in the graph's units) that is a whole number of pixels, at least min of them.
+local function snap(v, min)
+    local k = pixelsPerUnit(world)
+    return math.max(min or 0, math.floor(v * k + 0.5)) / k
+end
+
 local function newBlock()
     local f = CreateFrame("Button", nil, world)
     f.edge = f:CreateTexture(nil, "BACKGROUND", nil, -2)
     f.edge:SetAllPoints()
     f.body = f:CreateTexture(nil, "BACKGROUND", nil, -1)
-    f.body:SetPoint("TOPLEFT", 1, -1)
-    f.body:SetPoint("BOTTOMRIGHT", -1, 1)
     f.body:SetColorTexture(0.1, 0.11, 0.125, 1)
     f.head = f:CreateTexture(nil, "BORDER")
-    f.head:SetPoint("TOPLEFT", 1, -1)
-    f.head:SetPoint("TOPRIGHT", -1, -1)
-    f.head:SetHeight(HEAD)
     f.head:SetColorTexture(1, 1, 1, 1)
     f.title = f:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
     f.title:SetPoint("TOPLEFT", PAD, -4)
@@ -132,7 +140,15 @@ local function block(key, kind, title, text, icon, width, faded, problem)
     f.text:SetPoint("TOPLEFT", left, -HEAD - 6)
     f.text:SetWidth(width - left - PAD)
     f.text:SetText(text)
-    f:SetSize(width, HEAD + 12 + math.max(f.text:GetStringHeight(), icon and 20 or 0))
+    f:SetSize(snap(width), snap(HEAD + 12 + math.max(f.text:GetStringHeight(), icon and 20 or 0)))
+    local border = snap(1, 1)
+    f.body:ClearAllPoints()
+    f.body:SetPoint("TOPLEFT", border, -border)
+    f.body:SetPoint("BOTTOMRIGHT", -border, border)
+    f.head:ClearAllPoints()
+    f.head:SetPoint("TOPLEFT", border, -border)
+    f.head:SetPoint("TOPRIGHT", -border, -border)
+    f.head:SetHeight(snap(HEAD))
     if key == Spike.lit then
         f.edge:SetColorTexture(0.56, 0.72, 1, 1)
     elseif problem then
@@ -226,6 +242,7 @@ local function optionsOf(group)
 end
 
 local function place(f, x, y, size)
+    x, y = snap(x), snap(y)
     f:ClearAllPoints()
     f:SetPoint("TOPLEFT", world, "TOPLEFT", x, -y)
     local p = { x = x, y = y, w = f:GetWidth(), h = f:GetHeight() }
@@ -281,6 +298,7 @@ end
 function draw()
     local began = debugprofilestop and debugprofilestop() or 0
     used.frames, used.lines, used.pins = 0, 0, 0
+    world:SetScale(Spike.z) -- before measuring: text wraps differently at each zoom (first run)
     local doc = ns.UI.Document.new(ns.Lookups)
     doc:setText(ns.DebugSpells.Fill(SAMPLES[Spike.sample][2]))
     local graph = ns.Model.Graph.build(doc.result, doc.report, doc.explanation, ns.L)
@@ -315,7 +333,12 @@ function setView()
     end
     world:SetScale(Spike.z)
     world:ClearAllPoints()
-    world:SetPoint("TOPLEFT", holder, "TOPLEFT", Spike.x / Spike.z, -Spike.y / Spike.z)
+    -- Land on a whole pixel of the screen, wherever the window is.
+    local k = pixelsPerUnit(holder)
+    local left, top = holder:GetLeft() or 0, holder:GetTop() or 0
+    local x = math.floor((left + Spike.x) * k + 0.5) / k - left
+    local y = math.floor((top - Spike.y) * k + 0.5) / k - top
+    world:SetPoint("TOPLEFT", holder, "TOPLEFT", x / Spike.z, y / Spike.z)
     status:SetText(summary())
 end
 
@@ -330,7 +353,7 @@ local function zoomAt(z, cx, cy)
     Spike.x = cx - (cx - Spike.x) * z / Spike.z
     Spike.y = cy - (cy - Spike.y) * z / Spike.z
     Spike.z = z
-    setView()
+    draw()
 end
 
 drag = {}
@@ -386,9 +409,12 @@ local function home()
 end
 
 local function fit()
-    Spike.x, Spike.y = 0, 0
-    Spike.z = math.max(MIN_ZOOM, math.min(1, view:GetWidth() / Spike.size.w, view:GetHeight() / Spike.size.h))
-    setView()
+    home()
+    draw()
+    for _ = 1, 2 do -- the size changes a little with the zoom
+        Spike.z = math.max(MIN_ZOOM, math.min(1, view:GetWidth() / Spike.size.w, view:GetHeight() / Spike.size.h))
+        draw()
+    end
 end
 
 ---------------------------------------------------------------- the test window
@@ -502,7 +528,7 @@ local function build()
     fitButton:SetPoint("LEFT", zoomOut, "RIGHT", 6, 0)
     local reset = button(win, 60, "100%", function()
         home()
-        setView()
+        draw()
     end)
     reset:SetPoint("LEFT", fitButton, "RIGHT", 2, 0)
 
@@ -542,8 +568,7 @@ end
 
 cases[#cases + 1] = {
     id = "spike.graph_wrap", ticket = "#55", kind = "auto",
-    question = "Do texts keep the same line breaks and height at every zoom? (If not, they can spill out of "
-        .. "their blocks.)",
+    question = "Does every text fit inside its block at every zoom, and is every border at least one pixel?",
     run = function()
         if not win then
             build()
@@ -551,31 +576,36 @@ cases[#cases + 1] = {
         local before, out = { Spike.z, Spike.x, Spike.y, Spike.sample }, {}
         for s = 1, #SAMPLES do
             Spike.sample = s
-            home()
-            draw()
-            local base = {}
-            for i = 1, used.frames do
-                base[i] = { frames[i].text:GetNumLines(), frames[i].text:GetStringHeight() }
-            end
-            for _, z in ipairs({ 0.3, 0.5, 0.75, 0.9, 1.1, 1.3, 1.6 }) do
+            for _, z in ipairs({ 0.5, 0.6, 0.75, 0.9, 1, 1.1, 1.3, 1.6 }) do
+                home()
                 Spike.z = z
-                setView()
-                local wraps, worst = 0, 0
+                draw()
+                local spills, wide = 0, 0
                 for i = 1, used.frames do
-                    local text = frames[i].text
-                    wraps = wraps + (text:GetNumLines() ~= base[i][1] and 1 or 0)
-                    worst = math.max(worst, text:GetStringHeight() - base[i][2])
+                    local f = frames[i]
+                    spills = spills + (f.text:GetStringHeight() > f:GetHeight() - HEAD - 6 and 1 or 0)
+                    wide = wide + (f.text:GetStringWidth() > f.text:GetWidth() + 1 and 1 or 0)
                 end
-                if wraps > 0 or worst > 1 then
-                    out[#out + 1] = ("%s@%d%%: %d of %d wrap differently, up to %.1f taller"):format(SAMPLES[s][1],
-                        z * 100, wraps, used.frames, worst)
+                if spills + wide > 0 then
+                    out[#out + 1] = ("%s@%d%%: %d too tall, %d too wide"):format(SAMPLES[s][1], z * 100, spills, wide)
                 end
             end
         end
         Spike.z, Spike.x, Spike.y, Spike.sample = unpack(before)
         draw()
-        return #out == 0 and "same at every zoom" or table.concat(out, " // ")
+        return (#out == 0 and "all fit" or table.concat(out, " // "))
+            .. (" // 1 unit = %.2f pixels at 100%%"):format(pixelsPerUnit(holders[Spike.clip]))
     end,
+}
+
+cases[#cases + 1] = {
+    id = "spike.graph_border", ticket = "#55", kind = "guided",
+    question = "Are all four edges of every block always there, also the orange and blue ones, while you drag "
+        .. "and zoom?",
+    steps = "Type /bpm spike to open the test window. Choose Odd cases and click a block so it turns blue. Drag "
+        .. "slowly in all directions at 100%, then at about 80%, 60% and 130%. Move the window and try again. "
+        .. "While zooming with Ctrl+wheel, text stays inside its block and the graph doesn't jump. Click Run.",
+    run = function() return Spike.result() end,
 }
 
 cases[#cases + 1] = {
@@ -602,6 +632,8 @@ cases[#cases + 1] = {
         return table.concat(out, " // ")
     end,
 }
+
+Spike.result = result
 
 local OPEN = "Type /bpm spike to open the test window. "
 
