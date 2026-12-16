@@ -79,9 +79,36 @@ describe("Core/Lookups", function()
         end)
     end)
 
+    insulate("the spell list", function()
+        it("lists your spells in spellbook order, once each, with icon, ID and passive or not", function()
+            _G.Enum = { SpellBookSpellBank = { Player = 0 } }
+            local secret = {}
+            _G.issecretvalue = function(v) return v == secret end
+            local lines = {
+                { { name = "Smite", iconID = 1, spellID = 585, isPassive = false } },
+                { { name = "Renew", iconID = 2, spellID = 139 }, { name = "Smite", iconID = 1, spellID = 585 },
+                    { name = secret, iconID = 3, spellID = 4 }, { name = "Hidden", iconID = secret, spellID = 5 },
+                    { name = "Meditation", iconID = 6, spellID = 7, isPassive = true }, { iconID = 8 } },
+            }
+            _G.C_SpellBook = {
+                GetNumSpellBookSkillLines = function() return #lines end,
+                GetSpellBookSkillLineInfo = function(i)
+                    return { itemIndexOffset = i * 100, numSpellBookItems = #lines[i] }
+                end,
+                GetSpellBookItemInfo = function(index) return lines[math.floor(index / 100)][index % 100] end,
+            }
+            assert.are.same({
+                { name = "Smite", icon = 1, id = 585, passive = false },
+                { name = "Renew", icon = 2, id = 139, passive = false },
+                { name = "Meditation", icon = 6, id = 7, passive = true },
+            }, load().Lookups.spells())
+        end)
+    end)
+
     insulate("a client without the APIs", function()
         it("reports nothing rather than failing", function()
             local ns = load()
+            assert.are.same({}, ns.Lookups.spells())
             assert.are.same({}, ns.Lookups.spellbookIcons())
             assert.is_nil(ns.Lookups.spell("Flash Heal"))
             assert.is_nil(ns.Lookups.item("Healthstone"))

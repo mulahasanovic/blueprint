@@ -40,6 +40,7 @@ UI\ProblemText.lua
 UI\MacroList.lua
 UI\MacroBar.lua
 UI\MacroStore.lua
+UI\Search.lua
 UI\IconList.lua
 UI\IconPicker.lua
 UI\ShortenPreview.lua

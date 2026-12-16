@@ -42,10 +42,10 @@ function Lookups.item(text)
     return { id = id, icon = icon }
 end
 
--- icon → "Spell / Other spell" for every spell in your spellbook, so the icon picker can search
--- icons by spell name (most icons have no name of their own, #38).
-function Lookups.spellbookIcons()
-    local out = {}
+-- Every spell in your spellbook, in its order and once per name: { name, icon, id, passive }. The icon
+-- picker and the graph's spell search share it (#68).
+function Lookups.spells()
+    local out, seen = {}, {}
     local book = C_SpellBook
     local bank = Enum and Enum.SpellBookSpellBank and Enum.SpellBookSpellBank.Player
     if not (book and book.GetNumSpellBookSkillLines and book.GetSpellBookSkillLineInfo
@@ -55,12 +55,25 @@ function Lookups.spellbookIcons()
     for line = 1, book.GetNumSpellBookSkillLines() do
         local info = book.GetSpellBookSkillLineInfo(line)
         for i = 1, (info and info.numSpellBookItems or 0) do
-            local item = book.GetSpellBookItemInfo(info.itemIndexOffset + i, bank)
-            local icon, name = item and item.iconID, item and item.name
-            if icon and name and not isSecret(icon) and not isSecret(name) then
-                out[icon] = out[icon] and (out[icon] .. " / " .. name) or name
+            local item = book.GetSpellBookItemInfo(info.itemIndexOffset + i, bank) or {}
+            local name, icon, id, passive = item.name, item.iconID, item.spellID, item.isPassive
+            local secret = isSecret(name) or isSecret(icon) or isSecret(id) or isSecret(passive)
+            if not secret and name and icon and not seen[name] then
+                seen[name] = true
+                out[#out + 1] = { name = name, icon = icon, id = id, passive = passive == true }
             end
         end
+    end
+    return out
+end
+
+-- icon → "Spell / Other spell" for every spell in your spellbook, so the icon picker can search
+-- icons by spell name (most icons have no name of their own, #38).
+function Lookups.spellbookIcons()
+    local out = {}
+    for _, spell in ipairs(Lookups.spells()) do
+        local names = out[spell.icon]
+        out[spell.icon] = names and (names .. " / " .. spell.name) or spell.name
     end
     return out
 end

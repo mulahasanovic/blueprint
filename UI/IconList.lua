@@ -52,14 +52,14 @@ function IconList.build(suggested, kind, query, names)
             end
         end
     end
-    query = (query or ""):match("^%s*(.-)%s*$"):lower()
-    if query == "" then
+    local matches = ns.UI.Search.matcher(query)
+    if not matches then
         return { icons = icons, suggestedEnd = suggestedEnd }
     end
     local found = {}
     for _, icon in ipairs(icons) do
         local name = (type(icon) == "string" and icon) or (names and names[icon])
-        if name and name:lower():find(query, 1, true) then
+        if name and matches(name) then
             found[#found + 1] = icon
         end
     end

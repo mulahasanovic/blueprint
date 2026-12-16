@@ -11,6 +11,7 @@ end
 local function load()
     local env = wow.install()
     local files = { unpack(wow.CORE) }
+    files[#files + 1] = "UI/Search.lua"
     files[#files + 1] = "UI/IconList.lua"
     return env.load(files).UI.IconList
 end
