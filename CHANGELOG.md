@@ -1,13 +1,16 @@
 # Changelog
 
-
 ## v0.1.0-alpha.3 (2026-12-16)
+
+See your macro as a graph: follow the lines from each condition to the spell it casts.
 
 ### New
 
-- See your macro as a graph: which spell is cast when, with spell icons, from top to bottom.
-- Click a block to find its code, or move through the code and watch the matching block light up.
-- Open the graph in its own window, or hide your macro icons to give it more room.
+- Your macro is drawn as a graph next to its explanation, with spell icons. Read it from top to bottom: the first option that matches is the one that's cast.
+- Click a block to find its code, or move through your code and watch the matching block light up.
+- Blocks with a problem get a red or orange edge, so you can see which part of the macro to fix.
+- Drag to move around the graph, zoom with Ctrl+wheel, or click Fit to see all of it.
+- Open the graph in its own window, or hide the macro icons to give it more room.
 
 ### Fixed
 
