@@ -1,0 +1,239 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<title>PROTOTYPE · Blueprint Macro: editing in the graph (alpha.4)</title>
+<!-- PROTOTYPE, throwaway. Question: does editing a macro in the graph feel right, with a panel next to the
+block, "+" buttons, and Simple / Advanced? The text is the source: every edit changes the text and the rest is
+read from it again. Not the real engine: it knows fewer commands and rewrites the whole edited line neatly. -->
+<style>
+:root{--gold:#ffd100;--unit:#69ccf0;--cond:#9fe870;--cmd:#d7a6ff;--grey:#9d9d9d;--err:#ff4040;--warn:#ff9933;--inset:#0b0907}
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;font:13px/1.35 "Segoe UI",Arial,sans-serif;color:#fff;background:linear-gradient(180deg,#1a2420,#0a0d0e);padding:10px 10px 70px}
+#win{position:relative;width:900px;height:756px;margin:auto;background:linear-gradient(180deg,#2b2219,#1c1712);border:2px solid #6b5a3e;border-radius:6px;box-shadow:0 8px 30px #000b;display:flex;flex-direction:column;padding:0 12px 12px}
+.title{height:28px;display:grid;place-items:center;color:var(--gold);font-weight:600;flex:none}
+.inset{background:var(--inset);border:1px solid #3b3122;border-radius:3px}
+.row{display:flex;gap:8px;align-items:center;flex:none;height:36px}.grow{flex:1}.muted{color:var(--grey);font-size:12px}
+button{font:inherit;font-size:12px;cursor:pointer}
+.btn{background:linear-gradient(180deg,#8b1c12,#5d120c);border:1px solid #b8892e;color:var(--gold);padding:2px 12px;border-radius:3px}
+.btn:disabled{filter:grayscale(1);opacity:.5;cursor:default}
+.field{background:#000;border:1px solid #6b5a3e;padding:2px 8px;width:150px}
+#codebox{position:relative;height:150px;flex:none}
+#codebox pre,#codebox textarea{position:absolute;inset:0 0 16px 0;margin:0;padding:8px;font:14px/1.35 Consolas,monospace;white-space:pre-wrap;word-break:break-word;overflow:auto;border:0;background:none}
+#codebox textarea{color:transparent;caret-color:#fff;resize:none;outline:0;width:100%;height:calc(100% - 16px)}
+#count{position:absolute;right:8px;bottom:2px;font-size:11px;color:#b3b3b3}
+.c-cmd{color:var(--cmd)}.c-cond{color:var(--cond)}.c-unit{color:var(--unit)}.c-act{color:var(--gold)}.c-raw{color:#bbb}.sel{background:#3d6ea8aa;border-radius:2px}.c-bad{color:var(--warn)}
+#panes{flex:1;min-height:0;display:flex;gap:6px}
+#explain{flex:1;min-width:0;overflow:auto;padding:8px}#explain p{margin:0 0 5px;padding:1px 4px}#explain p.band{background:#73a6ff2b}
+#graph{flex:1.5;min-width:0;position:relative;overflow:auto;background-image:linear-gradient(#ffffff0b 1px,transparent 1px),linear-gradient(90deg,#ffffff0b 1px,transparent 1px);background-size:16px 16px}
+#world{position:relative}#world svg{position:absolute;left:0;top:0;pointer-events:none}
+#problems{height:74px;flex:none;overflow:auto;padding:6px;font-size:12px}#ptitle{font-size:12px;color:var(--gold);height:20px;padding-top:3px}
+.b{position:absolute;background:#191b20f5;border:1px solid #000;border-radius:6px;font-size:12px;cursor:pointer}
+.b:hover{border-color:#8a7a55}.b.lit,.sub.lit{outline:2px solid #8fb8ff}.b.warn{border-color:var(--warn)}
+.b .h{font-size:11px;padding:2px 8px;border-radius:5px 5px 0 0;font-weight:600}.b .bd{padding:4px 8px 6px}
+.command .h{background:linear-gradient(90deg,#6b2f8a,#2c1838)}.check .h{background:linear-gradient(90deg,#2f6a35,#16301a)}.action .h{background:linear-gradient(90deg,#8a6a10,#3a2c08)}.note .h{background:#444}
+.check{width:176px}.action{width:150px}.note{max-width:260px}.command{white-space:nowrap}
+.sub{border-radius:4px;padding:1px 4px;margin:0 -4px}.sub:hover{background:#ffffff12}
+.or{font-size:10px;color:#c5b9a6;display:flex;align-items:center;gap:5px}.or::before,.or::after{content:"";flex:1;border-top:1px solid #ffffff22}
+.it::before{content:"• ";color:#777}.faded{opacity:.42}.reason{font-size:11px;color:#ddd;font-style:italic}
+.ic{display:inline-grid;place-items:center;width:20px;height:20px;border:1px solid #000;border-radius:3px;font-weight:700;font-size:11px;flex:none;text-shadow:0 1px 2px #000;margin-right:6px}
+.act{display:flex;align-items:center}
+.label{position:absolute;font-size:11px;color:#cbbfae;border:1px solid #4a3d2a;border-radius:9px;padding:1px 9px;background:#1a140e;cursor:pointer;white-space:nowrap}
+.plus{position:absolute;background:#12261a;border:1px dashed #4f8a5a;color:#a9e3b3;border-radius:10px;padding:1px 9px;font-size:11px;white-space:nowrap}
+.plus:hover,.in:hover{background:#1f4a2c;color:#fff}
+.in{background:none;border:0;color:#a9e3b3;padding:2px 0 0;font-size:11px;display:block}
+.wl{position:absolute;font-size:10px;padding:0 4px;background:#0b0907;border-radius:3px;color:#c5b9a6}.wl.y{color:#7fd36b}
+#hint{position:absolute;inset:0;display:grid;place-content:center;justify-items:center;gap:12px;color:var(--grey);text-align:center}
+#hint .btn{font-size:15px;padding:8px 22px}
+#panel{position:absolute;display:none;width:250px;max-height:430px;overflow:auto;background:#211a12;border:2px solid #b8892e;border-radius:6px;box-shadow:0 6px 24px #000c;padding:8px 10px;z-index:20}
+#panel h4{margin:0 0 6px;color:var(--gold);font-size:13px;display:flex}#panel h4 span{flex:1}#panel h4 button,.rm{background:none;border:0;color:#c99;font-size:13px}
+#panel h5{margin:8px 0 3px;color:#c5b9a6;font-size:11px;font-weight:600}
+#panel input{width:100%;background:#000;border:1px solid #6b5a3e;color:#fff;padding:4px 8px;font:inherit}
+.seg{display:flex;flex:1}.seg button{flex:1;background:#17120d;color:#b9ad98;border:1px solid #4a3d2a;padding:2px 4px}.seg .on{background:#2f5a35;color:#fff;border-color:#62a56c}
+.cr{display:flex;gap:4px;align-items:center;margin-bottom:3px}
+.opts{display:flex;flex-wrap:wrap;gap:4px}.opts button{background:#17120d;border:1px solid #4a3d2a;color:#e6dcc8;border-radius:3px;padding:2px 7px}.opts button:hover{border-color:var(--gold)}.opts .on{background:#2f5a35;color:#fff;border-color:#62a56c}
+.sp{display:flex;align-items:center;width:100%;background:none;border:0;color:#fff;padding:2px 4px;text-align:left}.sp:hover{background:#ffffff18}.list{max-height:190px;overflow:auto;margin-top:5px}
+.foot{display:flex;gap:4px;margin-top:10px;border-top:1px solid #4a3d2a;padding-top:8px}.foot button{background:#17120d;border:1px solid #6b5a3e;color:#e6dcc8;border-radius:3px;padding:2px 8px}.foot button:disabled{opacity:.35;cursor:default}.foot .del{margin-left:auto;color:#f99}
+#toast{position:absolute;left:50%;bottom:110px;transform:translateX(-50%);background:#3a0f0a;border:1px solid var(--err);padding:8px 14px;border-radius:5px;display:none;z-index:30}
+#bar{position:fixed;bottom:12px;left:50%;transform:translateX(-50%);background:#fff;color:#111;border-radius:999px;padding:8px 16px;display:flex;gap:10px;align-items:center;box-shadow:0 4px 18px #000a;z-index:50;white-space:nowrap}
+</style></head><body>
+<div id="win">
+ <div class="title">My macro</div>
+ <div class="row"><span style="color:var(--gold)">Name</span><span class="field">My macro</span><span class="muted">(macro icons hidden; New, Save and Delete left out here)</span></div>
+ <div id="codebox" class="inset"><pre id="hl"></pre><textarea id="ta" spellcheck="false" aria-label="Macro code"></textarea><span id="count"></span></div>
+ <div class="row"><label><input type="checkbox" id="tE" checked> What it does</label><span class="grow"></span>
+  <span class="seg" style="flex:none;width:170px" title="Changes what you are offered, never what you see"><button id="mS">Simple</button><button id="mA">Advanced</button></span>
+  <button class="btn" id="undo">Undo</button><button class="btn" id="redo">Redo</button></div>
+ <div id="panes"><div id="explain" class="inset"></div><div id="graph" class="inset"><div id="world"></div></div></div>
+ <div id="ptitle"></div><div id="problems" class="inset"></div>
+ <div id="panel"></div><div id="toast"></div>
+</div>
+<div id="bar"><strong>Mock-up</strong><label>Start with <select id="sample"></select></label><button id="reset">Start over</button></div>
+<script>
+const $=id=>document.getElementById(id), esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const LIMIT=255;
+const SAMPLES=[
+ ['An empty macro',''],
+ ['One spell','#showtooltip\n/cast Flash Heal'],
+ ['Heal or attack','#showtooltip\n/cast [@mouseover,help,nodead][help,nodead] Flash Heal; [harm,nodead] Smite; Renew'],
+ ['Shift for another spell','#showtooltip\n/cast [mod:shift,@player] Power Word: Shield; [combat] Flash Heal; Heal'],
+ ['Two commands and a chat line','#showtooltip\n/stopcasting\n/cast [@focus,harm,nodead] Psychic Scream\n/say Run!'],
+ ['With a cast sequence','#showtooltip\n/castsequence reset=5 Holy Fire, Smite, Smite\n/cast [nocombat] Inner Fire'],
+ ['Almost full','#showtooltip\n/cast [@mouseover,help,nodead,mod:shift] Power Word: Fortitude; [@mouseover,help,nodead,mod:ctrl] Power Word: Shield; [@mouseover,help,nodead] Flash Heal; [@focus,harm,nodead,combat] Shadow Word: Pain; [harm,nodead,combat] Mind Blast; [nocombat] Inner Fire'],
+];
+const BOOK='Desperate Prayer,Dispel Magic,Fade,Flash Heal,Greater Heal,Heal,Holy Fire,Inner Fire,Lesser Heal,Levitate,Mind Blast,Power Word: Fortitude,Power Word: Shield,Psychic Scream,Renew,Resurrection,Shadow Word: Pain,Shoot,Smite'.split(',');
+const ITEMS=['Healing Potion','Hearthstone','Mana Potion'];
+const CMDS={ // name: [title, argument, verb, simple]
+ '/cast':['Cast a spell','spell','Casts',1],'/use':['Use an item','item','Uses',1],'/stopcasting':['Stop casting','','Stops casting',1],
+ '/target':['Target something','name','Targets'],'/focus':['Set your focus','','Sets your focus'],'/cancelaura':['Cancel a buff','spell','Cancels'],
+ '/petattack':['Pet attack','','Sends your pet to attack'],'/startattack':['Start attacking','','Starts attacking'],'/dismount':['Dismount','','Dismounts']};
+// id: [group, yes, no, simple, about the target?]
+const CONDS={'mod:shift':['Keys','Shift is held',"Shift isn't held",1],'mod:ctrl':['Keys','Ctrl is held',"Ctrl isn't held",1],'mod:alt':['Keys','Alt is held',"Alt isn't held",1],
+ 'button:2':['Keys','right-clicked','not right-clicked'],
+ help:['Target','is friendly',"isn't friendly",1,1],harm:['Target','is an enemy',"isn't an enemy",1,1],dead:['Target','is dead','is alive',1,1],exists:['Target','exists',"doesn't exist",0,1],party:['Target','is in your party',"isn't in your party",0,1],raid:['Target','is in your raid',"isn't in your raid",0,1],
+ combat:['You','in combat','not in combat',1],stealth:['You','stealthed','not stealthed'],mounted:['You','mounted','not mounted'],swimming:['You','swimming','not swimming'],indoors:['You','indoors','not indoors'],group:['You','in a group','not in a group'],pet:['You','have a pet','have no pet'],channeling:['You','channeling','not channeling'],'form:1':['You','in form 1','not in form 1'],flying:['You','flying','not flying']};
+const YOU={'have a pet':1,'have no pet':1};
+const UNITS={'':['Your target',1],mouseover:['Mouseover',1],focus:['Focus',1],player:['Yourself',1],pet:['Your pet'],targettarget:["Target's target"],cursor:['At the cursor'],party1:['Party member 1'],boss1:['Boss 1']};
+const unitName=u=>({'':'your target',mouseover:'your mouseover target',focus:'your focus',player:'yourself',pet:'your pet',targettarget:"your target's target",cursor:'the spot under your cursor'}[u]||u);
+let text='',past=[],future=[],mode='simple',sel=null,open=null;
+
+/* ---- text -> lines */
+function parse(t){const out=[];let at=0;for(const raw of t.split('\n')){const L={s:at,e:at+raw.length,raw};at+=raw.length+1;out.push(L);
+  const m=raw.match(/^(\/\w+|#\w+)(?:\s+|$)(.*)$/);if(!raw.trim()){L.kind='empty';continue}
+  if(m&&/^#show/.test(m[1])){L.kind='tooltip';continue}
+  if(!m||!CMDS[m[1]]||(m[2].split('[').length!==m[2].split(']').length)){L.kind='note';continue}
+  L.kind='command';L.cmd=m[1];L.cs=L.s;L.ce=L.s+m[1].length;L.clauses=[];let p=L.s+raw.length-m[2].length;
+  for(const part of m[2].split(';')){const c={s:p,e:p+part.length,groups:[]};let r=part,q=p,g;
+   while(g=r.match(/^(\s*)\[([^\]]*)\]/)){const G={s:q+g[1].length,e:q+g[0].length,target:'',conds:[]};
+    for(let w of g[2].split(',')){w=w.trim();if(!w)continue;const u=w.match(/^(?:@|target=)(.+)$/);if(u){G.target=u[1];continue}
+     w=w.replace(/^(no)?modifier/,'$1mod').replace(/\s*:\s*/,':');const neg=!CONDS[w]&&/^no/.test(w);const id=neg?w.slice(2):w;G.conds.push({id,neg,known:!!CONDS[id]})}
+    c.groups.push(G);q+=g[0].length;r=r.slice(g[0].length)}
+   c.arg=r.trim();c.as=q+(r.length-r.trimStart().length);c.ae=c.as+c.arg.length;L.clauses.push(c);p+=part.length+1}
+ }return out}
+const groupText=g=>'['+[g.target?'@'+g.target:'',...g.conds.map(c=>(c.neg?'no':'')+c.id)].filter(Boolean).join(',')+']';
+const clauseText=c=>{const gs=c.groups.length===1&&!c.groups[0].target&&!c.groups[0].conds.length?'':c.groups.map(groupText).join('');return gs+(gs&&c.arg?' ':'')+c.arg};
+const lineText=L=>L.kind==='command'?(L.cmd+' '+L.clauses.map(clauseText).join('; ')).trim():L.raw;
+const always=c=>!c.groups.length||c.groups.some(g=>!g.conds.length);
+
+/* ---- edits: change a copy of the lines, write the changed line back, one undo step */
+function commit(t,keep){if(t===text)return true;
+ if([...t].length>LIMIT&&[...t].length>[...text].length){toast(`That would make ${[...t].length} characters. The game keeps ${LIMIT}. <b style="color:var(--gold)">Shorten…</b> can make room (not in this mock-up).`);return false}
+ past.push(text);future=[];text=t;if(!keep)open=null;return true}
+function edit(fn,keep=true){const ls=parse(text),old=ls.map(lineText),touched=new Set();fn(ls,touched);
+ const ok=commit(ls.map(L=>L.kind==='command'&&(L.fresh||touched.has(L))?lineText(L):L.raw).join('\n').replace(/^\n+|\n+$/g,''),keep);render();return ok}
+const onClause=(l,c,fn,keep)=>edit((ls,t)=>{t.add(ls[l]);fn(ls[l].clauses[c],ls[l],ls)},keep);
+const onGroup=(fn,keep)=>onClause(open.l,open.c,c=>{if(!c.groups.length)c.groups.push({target:'',conds:[]});fn(c.groups[open.g||0],c)},keep);
+function toast(h){const t=$('toast');t.innerHTML=h;t.style.display='block';clearTimeout(toast.t);toast.t=setTimeout(()=>t.style.display='none',4500)}
+function removeLine(ls,l){ls.splice(l,1);if(ls.every(L=>L.kind==='tooltip'||L.kind==='empty'))ls.length=0}
+function deleteClause(){const {l,c}=open;edit((ls,t)=>{const L=ls[l];L.clauses.splice(c,1);t.add(L);if(!L.clauses.length)removeLine(ls,l)},false)}
+function moveClause(d){const {l,c}=open;if(edit((ls,t)=>{const a=ls[l].clauses;[a[c],a[c+d]]=[a[c+d],a[c]];t.add(ls[l])})){open.c=sel.c=c+d;render()}}
+function moveLine(d){const {l}=open;if(edit(ls=>{[ls[l],ls[l+d]]=[ls[l+d],ls[l]]})){open.l=sel.l=l+d;render()}}
+
+/* ---- words */
+function condWords(g,c,first){const d=CONDS[c.id];if(!d)return `“${(c.neg?'no':'')+c.id}” isn't a condition`;const w=d[c.neg?2:1];
+ if(d[4])return (g.target?'It':'Your target')+' '+w;if(d[0]==='Keys')return w[0].toUpperCase()+w.slice(1);return YOU[w]?'You '+w:`You're `+w}
+const low=s=>/^(It|Your|You)/.test(s)?s[0].toLowerCase()+s.slice(1):s;
+const actWords=(cmd,c)=>CMDS[cmd][2]+(CMDS[cmd][1]?' '+(c.arg||'…'):'');
+const icon=n=>{let h=0;for(const x of n)h=(h*31+x.charCodeAt(0))%360;return `<span class="ic" style="background:hsl(${h} 45% 35%)">${esc(n[0]||'?')}</span>`};
+
+/* ---- draw */
+function render(){const ls=parse(text);if(sel&&!exists(ls,sel))sel=null;if(open&&open.l!=null&&!exists(ls,open))open=null;
+ if($('ta').value!==text)$('ta').value=text;
+ const n=[...text].length;$('count').textContent=`${n} / ${LIMIT}`;$('count').style.color=n>LIMIT?'var(--err)':n>LIMIT-20?'var(--warn)':'';
+ $('undo').disabled=!past.length;$('redo').disabled=!future.length;$('mS').className=mode==='simple'?'on':'';$('mA').className=mode==='simple'?'':'on';
+ $('explain').style.display=$('tE').checked?'':'none';
+ drawCode(ls);drawExplain(ls);drawGraph(ls);drawPanel(ls)}
+function exists(ls,x){const L=ls[x.l];if(!L||L.kind==='empty')return false;if(x.c==null)return true;const c=L.clauses&&L.clauses[x.c];return !!c&&(!x.g||!!c.groups[x.g])}
+function spanOf(ls,x){const L=ls[x.l];if(x.c==null)return[L.s,L.e];const c=L.clauses[x.c];if(x.a)return c.arg?[c.as,c.ae]:[L.cs,L.ce];const g=c.groups[x.g||0];return g?[g.s,g.e]:[c.as,c.ae]}
+function drawCode(ls){const cls=new Array(text.length).fill('c-raw');const put=(s,e,k)=>{for(let i=s;i<e;i++)cls[i]=k};
+ for(const L of ls){if(L.kind==='tooltip')put(L.s,L.e,'c-cmd');if(L.kind==='command'){put(L.cs,L.ce,'c-cmd');for(const c of L.clauses){put(c.as,c.ae,'c-act');for(const g of c.groups){put(g.s+1,g.e-1,'c-cond');
+  const body=text.slice(g.s,g.e);for(const m of body.matchAll(/(?:@|target=)[^,\]]+/g))put(g.s+m.index,g.s+m.index+m[0].length,'c-unit');for(const k of g.conds)if(!k.known){const i=body.indexOf(k.id);put(g.s+i,g.s+i+k.id.length,'c-bad')}}}}}
+ const span=sel?spanOf(ls,sel):[-1,-1];let h='';for(let i=0;i<text.length;i++)h+=`<span class="${cls[i]}${i>=span[0]&&i<span[1]?' sel':''}">${esc(text[i])}</span>`;$('hl').innerHTML=h+'\n'}
+function drawExplain(ls){let h='',bad=[];ls.forEach((L,l)=>{const band=(c,g)=>sel&&sel.l===l&&(sel.c==null||(sel.c===c&&(sel.a||(sel.g||0)===g)))?' class="band"':'';
+ if(L.kind==='tooltip')h+=`<p${band()}>Shows the tooltip of the first spell this macro casts.</p>`;
+ if(L.kind==='note')h+=`<p${band()} style="color:#bbb">${esc(noteWords(L))}</p>`;
+ if(L.kind==='command'){let first=true,dead=false;L.clauses.forEach((c,ci)=>{(c.groups.length?c.groups:[{target:'',conds:[]}]).forEach((g,gi)=>{
+  let s=actWords(L.cmd,c);if(g.target)s+=' on '+unitName(g.target);if(g.conds.length)s+=' if '+g.conds.map(k=>low(condWords(g,k))).join(' and ');
+  if(!first)s='Otherwise, '+s[0].toLowerCase()+s.slice(1);first=false;h+=`<p${band(ci,gi)} style="${dead?'opacity:.5':''}">${esc(s)}.${dead?' <i>Never runs.</i>':''}</p>`;
+  g.conds.forEach(k=>{if(!k.known)bad.push(`“${esc(k.id)}” isn't a condition the game knows.`)})});
+  if(dead)bad.push('An option never runs: the one above it always matches.');if(always(c))dead=true})}});
+ $('explain').innerHTML=h||'<p class="muted">What your macro does appears here.</p>';$('ptitle').textContent=`Problems (${bad.length})`;$('problems').innerHTML=bad.map(b=>`<div><span style="color:var(--warn)">■</span> ${b}</div>`).join('')}
+function noteWords(L){const r=L.raw.trim();if(/^\/castsequence/.test(r))return 'Casts a sequence: '+r.replace(/^\/castsequence\s*/,'');if(/^\/(say|s|yell|y|p|party)\b/.test(r))return 'Chat: “'+r.replace(/^\/\w+\s*/,'')+'”';if(/^\/(run|script)/.test(r))return 'Runs a script.';return 'Can\'t be read as a command: '+r}
+function drawGraph(ls){const W=$('world');W.innerHTML='';const has=ls.some(L=>L.kind!=='empty');W.style.minHeight='100%';
+ if(!has){W.style.height='100%';W.style.width='100%';W.innerHTML='<div id="hint"><button class="btn">Cast a spell</button><span>Pick a spell to start your macro,<br>or paste one into the code box.</span></div>';W.querySelector('button').onclick=e=>{e.stopPropagation();open={add:'/cast',at:pos(e.currentTarget)};sel=null;render()};return}
+ const add=(cls,html,x,y,pick,o={})=>{const d=document.createElement(cls.startsWith('plus')?'button':'div');d.className=cls;d.innerHTML=html;d.style.left=x+'px';d.style.top=y+'px';W.append(d);
+  if(pick)d.onclick=e=>{e.stopPropagation();const s=e.target.closest('[data-g]');const t={...pick};if(s)t.g=+s.dataset.g;const q=e.target.closest('[data-do]');open={...t,at:pos(d)};if(q&&q.dataset.do==='cond')open.pick=true;if(q&&q.dataset.do==='or'){addOr(t);return}sel=t;render()};return d};
+ const wires=[];let y=12,width=0;
+ const lit=x=>sel&&sel.l===x.l&&sel.c===x.c&&!!sel.a===!!x.a;
+ ls.forEach((L,l)=>{if(L.kind==='empty')return;
+  if(L.kind==='tooltip'){const d=add('label'+(lit({l})?' lit':''),'Tooltip of the first spell',12,y,{l});y+=d.offsetHeight+12;return}
+  if(L.kind==='note'){const d=add('b note'+(lit({l})?' lit':''),`<div class="h">${/^\/castseq/.test(L.raw)?'Sequence':'Other line'}</div><div class="bd">${esc(noteWords(L))}</div>`,12,y,{l});y+=d.offsetHeight+18;width=Math.max(width,290);return}
+  const cmd=add('b command'+(lit({l})?' lit':''),`<div class="h">Start</div><div class="bd">${L.cmd}</div>`,12,y,{l}),X=12+cmd.offsetWidth+46;
+  const bare=L.clauses.length===1&&(!L.clauses[0].groups.length||(!L.clauses[0].groups[0].conds.length&&!L.clauses[0].groups[0].target&&L.clauses[0].groups.length===1));
+  let prev=null,dead=false;const base=y;
+  L.clauses.forEach((c,ci)=>{const f=dead?' faded':'';let chk=null;
+   if(!bare){const gs=c.groups.length?c.groups:[{target:'',conds:[]}];const body=gs.map((g,gi)=>`<div class="sub${sel&&lit({l,c:ci})&&(sel.g||0)===gi&&gs.length>1?' lit':''}" data-g="${gi}">${g.target?`<div style="color:var(--unit)">On ${esc(unitName(g.target))}</div>`:''}${g.conds.map(k=>`<div class="it" style="${k.known?'':'color:var(--warn)'}">${esc(condWords(g,k))}</div>`).join('')||`<div>${ci||gi?'Otherwise':'Always'}</div>`}</div>`).join('<div class="or">or</div>');
+    chk=add('b check'+f+(lit({l,c:ci})&&gs.length<2?' lit':'')+(gs.some(g=>g.conds.some(k=>!k.known))?' warn':''),`<div class="h">${gs.length>1?'When any of these':always(c)?(ci?'Else':'Always'):'When all of these'}</div><div class="bd">${body}${dead?'<div class="reason">Never runs: the option above always matches.</div>':''}<button class="in" data-do="cond">+ condition</button>${mode==='advanced'?'<button class="in" data-do="or">+ or</button>':''}</div>`,X,y,{l,c:ci})}
+   const ax=bare?X+70:X+176+60;const needs=CMDS[L.cmd][1];
+   const act=add('b action'+f+(lit({l,c:ci,a:1})?' lit':''),`<div class="h">${CMDS[L.cmd][2].split(' ')[0]}</div><div class="bd"><div class="act">${needs?icon(c.arg||'?'):''}<span>${esc(needs?(c.arg||'Pick one…'):CMDS[L.cmd][2])}</span></div></div>`,ax,y,{l,c:ci,a:1});
+   width=Math.max(width,ax+162);
+   if(bare){wires.push([cmd,act,'s']);const p=add('plus','+ when…',X-30,y+act.offsetHeight/2+12,{l,c:ci});p.onclick=e=>{e.stopPropagation();sel={l,c:ci};open={l,c:ci,pick:true,at:pos(p)};render()};y+=Math.max(act.offsetHeight,cmd.offsetHeight)+34}
+   else{wires.push(prev?[prev,chk,'n']:[cmd,chk,'s']);wires.push([chk,act,'y']);prev=chk;y+=Math.max(chk.offsetHeight,act.offsetHeight)+24}
+   if(always(c))dead=true});
+  if(L.clauses[0].groups.length||L.clauses.length>1||CMDS[L.cmd][1]){const ox=bare?X+70:X;const p=add('plus','+ option',ox,y-10,null);p.onclick=e=>{e.stopPropagation();sel=null;open={addOption:l,draft:{conds:[],target:''},at:pos(p)};render()};y+=24}
+  y+=8});
+ const p=add('plus','+ command',12,y,null);p.onclick=e=>{e.stopPropagation();sel=null;open={addCmd:true,at:pos(p)};render()};y+=40;
+ W.style.width=width+'px';W.style.height=y+'px';
+ const at=(e,s)=>s==='r'?[e.offsetLeft+e.offsetWidth,e.offsetTop+16]:s==='l'?[e.offsetLeft,e.offsetTop+16]:s==='b'?[e.offsetLeft+30,e.offsetTop+e.offsetHeight]:[e.offsetLeft+30,e.offsetTop];
+ let s=`<svg width="${width}" height="${y}">`;for(const [a,b,k] of wires){if(k==='n'){const[x1,y1]=at(a,'b'),[x2,y2]=at(b,'t');s+=`<path d="M${x1} ${y1}L${x2} ${y2}" stroke="#9a8f80" stroke-width="2" stroke-dasharray="4 4"/>`;add('wl','no',x1+6,(y1+y2)/2-8)}
+  else{const[x1,y1]=at(a,'r'),[x2,y2]=at(b,'l'),m=(x1+x2)/2;s+=`<path d="M${x1} ${y1}C${m} ${y1} ${m} ${y2} ${x2} ${y2}" fill="none" stroke="${k==='y'?'#7fd36b':'#ddd'}" stroke-width="2"/>`;if(k==='y')add('wl y','yes',m-11,y1-8)}}
+ W.insertAdjacentHTML('afterbegin',s+'</svg>')}
+function addOr(t){open={...t,g:0};let i;if(onClause(t.l,t.c,c=>{if(!c.groups.length)c.groups.push({target:'',conds:[]});i=c.groups.push({target:'focus',conds:[]})-1})){sel={l:t.l,c:t.c,g:i};open={...sel,pick:true,at:open&&open.at};render()}}
+const pos=el=>{const a=el.getBoundingClientRect(),w=$('win').getBoundingClientRect();return{l:a.left-w.left,r:a.right-w.left,t:a.top-w.top}};
+
+/* ---- the panel next to the block */
+function drawPanel(ls){const P=$('panel');if(!open){P.style.display='none';return}
+ const keep=P.querySelector('input');const h=(t)=>`<h4><span>${t}</span><button data-a="close" aria-label="Close">✕</button></h4>`;let H='',acts={close:()=>{open=null;render()}};
+ const btn=(label,fn,cls='',dis='')=>{const k='k'+Object.keys(acts).length;acts[k]=fn;return `<button data-a="${k}" class="${cls}" ${dis?'disabled':''}>${label}</button>`};
+ const simple=mode==='simple';
+ const condList=(have,pick)=>['Keys','Target','You'].map(G=>{const o=Object.entries(CONDS).filter(([id,d])=>d[0]===G&&(d[3]||!simple)&&!have.some(c=>c.id===id));return o.length?`<h5>${G}</h5><div class="opts">${o.map(([id,d])=>btn(d[1],()=>pick(id))).join('')}</div>`:''}).join('');
+ const unitList=(now,pick)=>`<h5>On whom</h5><div class="opts">${Object.entries(UNITS).filter(([u,d])=>d[1]||!simple||u===now).map(([u,d])=>btn(d[0],()=>pick(u),u===now?'on':'')).join('')}${UNITS[now]?'':btn(esc(now),()=>{},'on')}</div>`;
+ const addCond=(cs,id)=>{const opp={help:'harm',harm:'help'}[id];const i=cs.findIndex(c=>c.id===opp&&!c.neg);if(i>=0)cs.splice(i,1);cs.push({id,neg:id==='dead',known:true})};
+ const condRows=(g,flip,rm)=>g.conds.map((c,i)=>{const d=CONDS[c.id];return `<div class="cr">${d?`<span class="seg">${btn(d[1],()=>flip(i,false),c.neg?'':'on')}${btn(d[2],()=>flip(i,true),c.neg?'on':'')}</span>`:`<span class="grow" style="color:var(--warn)">${esc((c.neg?'no':'')+c.id)}: unknown</span>`}${btn('✕',()=>rm(i),'rm')}</div>`}).join('');
+ const spells=(kind,now,pick)=>{const src=kind==='item'?ITEMS:BOOK;const q=(open.q||'').toLowerCase().trim();const hit=src.filter(s=>s.toLowerCase().includes(q));
+  const free=open.q&&open.q.trim()&&!src.some(s=>s.toLowerCase()===q)?btn(`${icon('?')}Use “${esc(open.q.trim())}” as typed`,()=>pick(open.q.trim()),'sp'):'';
+  acts.enter=()=>{if(hit.length&&q)pick(hit[0]);else if(q)pick(open.q.trim())};
+  return `<input id="q" placeholder="${kind==='item'?'Search your items':kind==='name'?'Type a name':'Search your spells'}" value="${esc(open.q||'')}"><div class="list">${kind==='name'?'':hit.map(s=>btn(icon(s)+esc(s)+(s===now?' ✓':''),()=>pick(s),'sp')).join('')}${free}</div>`};
+ if(open.add){H=h(CMDS[open.add][0])+spells(CMDS[open.add][1],'',s=>{edit(ls=>{const empty=ls.every(L=>L.kind==='empty');if(empty){ls.length=0;ls.push({raw:'#showtooltip',kind:'tooltip'})}ls.push({kind:'command',fresh:1,cmd:open.add,clauses:[{groups:[],arg:s}]})},false)})}
+ else if(open.addCmd){H=h('Add a command')+'<div class="opts" style="flex-direction:column">'+Object.entries(CMDS).filter(([k,d])=>d[3]||!simple).map(([k,d])=>btn(`${d[0]} <span class="muted">${k}</span>`,()=>{if(d[1]){open={add:k,at:open.at};render()}else edit(ls=>{ls.push({kind:'command',fresh:1,cmd:k,clauses:[{groups:[],arg:''}]})},false)})).join('')+(ls.some(L=>L.kind==='tooltip')?'':btn('Show the spell\'s tooltip <span class="muted">#showtooltip</span>',()=>edit(ls=>{ls.unshift({raw:'#showtooltip',kind:'tooltip'})},false)))+'</div>'+(simple?'<p class="muted">Advanced has more commands.</p>':'')}
+ else if(open.addOption!=null){const l=open.addOption,D=open.draft,L=ls[l];const done=arg=>{edit((ls,t)=>{const a=ls[l].clauses;let i=a.findIndex(always);if(i<0)i=a.length;a.splice(i,0,{groups:[{target:D.target,conds:D.conds}],arg});t.add(ls[l])},false)};
+  if(!open.step2){H=h('New option: when?')+condRows(D,(i,n)=>{D.conds[i].neg=n;render()},i=>{D.conds.splice(i,1);render()})+unitList(D.target,u=>{D.target=u;render()})+condList(D.conds,id=>{addCond(D.conds,id);render()})+`<div class="foot">${btn(CMDS[L.cmd][1]?(CMDS[L.cmd][1]==='item'?'Next: pick an item':CMDS[L.cmd][1]==='spell'?'Next: pick a spell':'Next: type a name'):'Add',()=>{if(CMDS[L.cmd][1]){open.step2=1;render()}else done('')},'',!D.conds.length)}</div>`}
+  else H=h('New option: '+CMDS[L.cmd][0].toLowerCase())+spells(CMDS[L.cmd][1],'',done)}
+ else{const L=ls[open.l];const real=ls.map((x,i)=>i).filter(i=>ls[i].kind==='command'||ls[i].kind==='note');const li=real.indexOf(open.l);
+  const lineFoot=`<div class="foot">${btn('▲ Up',()=>moveLine(real[li-1]-open.l),'',li<=0)}${btn('▼ Down',()=>moveLine(real[li+1]-open.l),'',li===real.length-1)}${btn('Delete',()=>{const l=open.l;edit(ls=>removeLine(ls,l),false)},'del')}</div>`;
+  if(L.kind==='tooltip')H=h('Tooltip')+'<p class="muted">The button shows the tooltip and icon of the spell it would cast.</p><div class="foot">'+btn('Turn off',()=>{const l=open.l;edit(ls=>{ls.splice(l,1)},false)},'del')+'</div>';
+  else if(L.kind==='note')H=h('This line')+`<p>${esc(noteWords(L))}</p><p class="muted">The graph can't change what's in it yet.</p>${btn('Edit in the code',()=>{const t=$('ta');open=null;render();t.focus();t.setSelectionRange(L.e,L.e)},'btn')}`+lineFoot;
+  else if(open.c==null)H=h(CMDS[L.cmd][0])+`<p class="muted">The game tries its options from top to bottom. The first one that matches is used.</p>`+lineFoot;
+  else{const c=L.clauses[open.c],nc=L.clauses.length;
+   const foot=`<div class="foot">${btn('▲ Up',()=>moveClause(-1),'',!open.c)}${btn('▼ Down',()=>moveClause(1),'',open.c===nc-1)}${btn('Delete option',deleteClause,'del')}</div>`;
+   if(open.a){const k=CMDS[L.cmd][1];H=h(CMDS[L.cmd][0])+(k?spells(k,c.arg,s=>onClause(open.l,open.c,c=>{c.arg=s},false)):'<p class="muted">Nothing to pick for this command.</p>')+foot}
+   else{const g=c.groups[open.g||0]||{target:'',conds:[]};
+    H=h(g.conds.length?'When all of these are true':nc===1?'Always':open.c?'Otherwise':'Always')+condRows(g,(i,n)=>onGroup(g=>{g.conds[i].neg=n}),i=>onGroup((g,c)=>{g.conds.splice(i,1);if(c.groups.length===1&&!g.conds.length&&!g.target)c.groups=[]}))
+     +(open.pick?condList(g.conds,id=>{if(onGroup(g=>addCond(g.conds,id))){open.pick=false;render()}})+(simple?'<p class="muted">Advanced has more conditions.</p>':''):btn('+ condition',()=>{open.pick=true;render()},'in'))
+     +unitList(g.target,u=>onGroup((g,c)=>{g.target=u;if(c.groups.length===1&&!g.conds.length&&!u)c.groups=[]}))
+     +(c.groups.length>1?`<div class="foot">${btn('Remove this “or” part',()=>{const i=open.g||0;if(onClause(open.l,open.c,c=>{c.groups.splice(i,1)},false)){sel=null;render()}},'del')}</div>`:'')+foot}}}
+ const caret=keep&&document.activeElement===keep?keep.selectionStart:null;P.innerHTML=H;P.style.display='block';
+ P.querySelectorAll('[data-a]').forEach(b=>b.onclick=e=>{e.stopPropagation();acts[b.dataset.a]()});
+ const q=P.querySelector('input');if(q){q.oninput=()=>{open.q=q.value;drawPanel(parse(text));const z=$('q');z.focus();z.setSelectionRange(z.value.length,z.value.length)};q.onkeydown=e=>{if(e.key==='Enter')acts.enter()};q.focus();if(caret!=null)q.setSelectionRange(caret,caret)}
+ const a=open.at||{l:300,r:400,t:300},W=900,w=250,ph=P.offsetHeight;let x=a.r+8;if(x+w>W-6)x=a.l-w-8;if(x<6)x=W-w-8;P.style.left=x+'px';P.style.top=Math.max(34,Math.min(a.t-10,750-ph))+'px'}
+
+/* ---- the rest */
+$('ta').oninput=()=>{past.push(text);future=[];text=$('ta').value;sel=open=null;render()};
+$('ta').onscroll=()=>{$('hl').scrollTop=$('ta').scrollTop};
+$('undo').onclick=()=>{if(past.length){future.push(text);text=past.pop();open=null;render()}};
+$('redo').onclick=()=>{if(future.length){past.push(text);text=future.pop();open=null;render()}};
+$('mS').onclick=()=>{mode='simple';render()};$('mA').onclick=()=>{mode='advanced';render()};$('tE').onchange=()=>{open=null;render()};
+$('graph').onclick=()=>{open=sel=null;render()};$('graph').onscroll=()=>{if(open&&open.at){open=null;render()}};
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&open){open=null;render()}});
+function load(i){text=SAMPLES[i][1];past=[];future=[];sel=open=null;$('toast').style.display='none';render()}
+$('sample').innerHTML=SAMPLES.map((s,i)=>`<option value="${i}">${s[0]}</option>`).join('');$('sample').onchange=e=>load(+e.target.value);$('reset').onclick=()=>load(+$('sample').value);
+const Q=new URLSearchParams(location.search);$('sample').value=Q.get('m')||2;load(+$('sample').value);if(Q.get('mode'))$('mA').click();
+</script></body></html>
