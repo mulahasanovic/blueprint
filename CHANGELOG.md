@@ -1,5 +1,18 @@
 # Changelog
 
+
+## v0.1.0-alpha.3 (2026-12-16)
+
+### New
+
+- See your macro as a graph: which spell is cast when, with spell icons, from top to bottom.
+- Click a block to find its code, or move through the code and watch the matching block light up.
+- Open the graph in its own window, or hide your macro icons to give it more room.
+
+### Fixed
+
+- Commands on their own, like /stopcasting or /dismount, are now explained too.
+
 ## v0.1.0-alpha.2 (2026-12-15)
 
 Your macro's code is now easier to read: it's coloured, mistakes stand out, and the explanation follows your cursor.
