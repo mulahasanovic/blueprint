@@ -10,10 +10,9 @@ local UI = ns.UI
 local WIDTH, HEIGHT = 860, 756
 local MACRO_ROW_HEIGHT = 32 + 10 + (8 + 2 * 46) + 10 -- tabs, inset, exactly two rows of 15 slots (#32)
 local PROBLEMS_HEIGHT = 110
--- Layout v2 (map #25): the code box is always on top; below it, a row of panes. In M2 the row has
--- one pane, so there are no checkboxes; the M4 graph becomes one more id and brings them back.
+-- Layout v2 (map #25): the code box is always on top; below it, a row of panes with a checkbox each.
 local CODE_HEIGHT = 140 -- about 8 lines of ChatFontNormal: a full 255-character macro
-local PANE_IDS = { "explain" }
+local PANE_IDS = { "explain", "graph" }
 local PANE_TITLES = { explain = "UI_PANE_EXPLAIN", graph = "UI_PANE_GRAPH" }
 
 local frame, doc, panes
@@ -152,6 +151,7 @@ function widgets.load(entry)
     UI.pendingIcon = nil
     widgets.macroBar.selected = entry.name
     widgets.nameBox:SetText(entry.name)
+    widgets.graph:home()
     widgets.code:load(entry.body or "")
     widgets.explainScroll:SetVerticalScroll(0)
     tell("")
@@ -164,6 +164,7 @@ function widgets.newMacro()
     widgets.macroBar.selected = nil
     widgets.macroBar:refresh()
     widgets.nameBox:SetText("")
+    widgets.graph:home()
     widgets.code:load("")
     tell("")
     widgets.nameBox:SetFocus()
@@ -328,6 +329,10 @@ local function saveWindow()
     local point, _, relPoint, x, y = frame:GetPoint()
     local w = ns.db.window
     w.point, w.relPoint, w.x, w.y = point, relPoint, x, y
+    w.width = frame:GetWidth()
+    if widgets.graphWindow.frame:IsShown() then
+        w.graphRect = UI.GraphWindow.rect(widgets.graphWindow.frame)
+    end
 end
 
 local function restoreWindow()
@@ -335,6 +340,9 @@ local function restoreWindow()
     if w and w.point then
         frame:ClearAllPoints()
         frame:SetPoint(w.point, UIParent, w.relPoint or w.point, w.x or 0, w.y or 0)
+    end
+    if w and w.width then
+        frame:SetWidth(math.max(WIDTH, math.min(w.width, UIParent:GetWidth())))
     end
 end
 
@@ -487,7 +495,15 @@ function widgets.followCaret(at)
     if not list then
         return
     end
-    local now, before = at and UI.Follow.at(doc, list, at), widgets.followed
+    -- A block clicked in the graph says which node is meant, until the cursor moves on.
+    local picked = widgets.picked
+    if picked and picked.at ~= at then
+        picked, widgets.picked = nil, nil
+    end
+    local node = at and not picked and UI.Follow.nodeAt(doc, at)
+    local id = picked and picked.id or node and node.id
+    widgets.graph:light(id or nil)
+    local now, before = id and UI.Follow.of(list, id), widgets.followed
     widgets.followed = now
     for i, row in ipairs(list) do
         local was, is = before and before.rows[i], now and now.rows[i]
@@ -526,12 +542,41 @@ function widgets.layoutRows()
     child:SetHeight(-y + 4)
 end
 
-local PANE_BUILDERS = { explain = buildExplainPane }
+---------------------------------------------------------------- the graph (#58, #59, #60)
 
--- Lays the open panes side by side, sharing the width.
+local function buildGraphPane(pane)
+    widgets.graph = UI.Canvas.build(pane, {
+        -- Clicking a block selects its code and marks its sentence.
+        onPick = function(id, span)
+            widgets.pinned = true
+            highlightSpan(span, true)
+            widgets.picked = { at = span.s - 1, id = id }
+            widgets.followCaret(span.s - 1)
+        end,
+        onZoom = function(z)
+            if widgets.zoomLabel then
+                widgets.zoomLabel:SetFormattedText(L.UI_GRAPH_ZOOM, z * 100 + 0.5)
+            end
+        end,
+    })
+end
+
+local PANE_BUILDERS = { explain = buildExplainPane, graph = buildGraphPane }
+
+-- Is the graph in its own window?
+local function graphOut()
+    return widgets.graphOut == true and panes:isOpen("graph")
+end
+
+-- Lays the open panes side by side, sharing the width. A graph in its own window isn't one of them.
 local function layoutPanes()
     local host = widgets.paneHost
-    local open = panes:openIds()
+    local out = graphOut()
+    local open = UI.Room.panes(panes:openIds(), out)
+    local home = out and widgets.graphWindow.content or host
+    if widgets.panes.graph:GetParent() ~= home then
+        widgets.panes.graph:SetParent(home)
+    end
     local gap = 6
     local width = (host:GetWidth() - gap * (#open - 1)) / #open
     for _, id in ipairs(PANE_IDS) do
@@ -546,10 +591,84 @@ local function layoutPanes()
         pane:Show()
     end
     for _, id in ipairs(PANE_IDS) do
-        if widgets.paneToggles[id] then
-            widgets.paneToggles[id]:SetChecked(panes:isOpen(id))
-        end
+        widgets.paneToggles[id]:SetChecked(panes:isOpen(id))
     end
+    if out then
+        local pane = widgets.panes.graph
+        pane:ClearAllPoints()
+        pane:SetAllPoints(home)
+        pane:Show()
+    end
+    -- Zoom and Fit stay with the graph.
+    local fitButton = widgets.fitButton
+    fitButton:SetParent(out and widgets.graphWindow.frame or frame)
+    fitButton:ClearAllPoints()
+    if out then
+        fitButton:SetPoint("BOTTOMRIGHT", home, "TOPRIGHT", 0, 3)
+    else
+        fitButton:SetPoint("RIGHT", widgets.outButton, "LEFT", -4, 0)
+    end
+    fitButton:SetShown(panes:isOpen("graph"))
+    widgets.outButton:SetShown(panes:isOpen("graph"))
+    widgets.outButton:SetText(out and L.UI_GRAPH_BACK or L.UI_GRAPH_OUT)
+    fit(widgets.outButton)
+end
+
+-- Opens the graph in its own window, or puts it back. saved: where that window was, or nil for next to
+-- this one.
+local function setGraphOut(on, saved)
+    local window = widgets.graphWindow
+    widgets.graphOut = on
+    if graphOut() then
+        local camera = widgets.graph.camera
+        local w, h = camera.w, camera.h
+        window:open(saved, w, h)
+        layoutPanes()
+        widgets.graph:fit()
+    else
+        window:close()
+        layoutPanes()
+        widgets.graph:home()
+    end
+    if ns.db then
+        ns.db.window.graphOut = on
+    end
+    saveWindow()
+end
+
+-- Expand hides the macros at the top and gives their room to the panes.
+local function setExpanded(on)
+    widgets.macroRow:SetShown(not on)
+    widgets.macroRow:SetHeight(on and 1 or MACRO_ROW_HEIGHT)
+    widgets.expanded = on
+    widgets.expandButton:SetText(on and L.UI_COLLAPSE or L.UI_EXPAND)
+    fit(widgets.expandButton)
+    if ns.db then
+        ns.db.window.expanded = on
+    end
+end
+
+-- Fit, Own window and Expand, at the right end of the checkbox row.
+local function buildRoomButtons(codeBox)
+    local function tip(b, text)
+        b:SetScript("OnEnter", function(self)
+            GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
+            GameTooltip:SetText(text, nil, nil, nil, nil, true)
+            GameTooltip:Show()
+        end)
+        b:SetScript("OnLeave", function() GameTooltip:Hide() end)
+    end
+    local expand = button(frame, L.UI_EXPAND, function() setExpanded(not widgets.expanded) end)
+    expand:SetPoint("TOPRIGHT", codeBox, "BOTTOMRIGHT", 0, -5)
+    tip(expand, L.UI_EXPAND_TIP)
+    local out = button(frame, L.UI_GRAPH_OUT, function() setGraphOut(not widgets.graphOut) end)
+    out:SetPoint("RIGHT", expand, "LEFT", -4, 0)
+    local fitButton = button(frame, L.UI_GRAPH_FIT, function() widgets.graph:fit() end)
+    fitButton:SetWidth(50)
+    tip(fitButton, L.UI_GRAPH_FIT_TIP)
+    local zoom = fitButton:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
+    zoom:SetPoint("RIGHT", fitButton, "LEFT", -6, 0)
+    widgets.expandButton, widgets.outButton, widgets.fitButton, widgets.zoomLabel = expand, out, fitButton, zoom
 end
 
 ---------------------------------------------------------------- showing the document
@@ -557,8 +676,9 @@ end
 local function refresh(d)
     widgets.counter:SetFormattedText(d.over and L.UI_COUNTER_OVER or L.UI_COUNTER, d.count, d.limit)
     widgets.counter:SetTextColor(UI.Theme.rgba(d.over and "error" or "counter"))
-    widgets.pinned = false
+    widgets.pinned, widgets.picked = false, nil
     showRows(UI.ExplainText.rows(d))
+    widgets.graph:show(d)
     widgets.updateActions()
     local rows = UI.ProblemText.rows(d)
     widgets.problemsTitle:SetFormattedText(L.UI_PROBLEMS, #rows)
@@ -603,6 +723,7 @@ local function build()
     frame:SetToplevel(true)
     frame:SetMovable(true)
     frame:EnableMouse(true)
+    frame:SetResizable(true) -- wider only
     frame:SetClampedToScreen(true)
     frame:RegisterForDrag("LeftButton")
     frame:SetScript("OnDragStart", frame.StartMoving)
@@ -687,11 +808,11 @@ local function build()
     codeBox:SetHeight(CODE_HEIGHT)
     buildCodePane(codeBox)
 
-    -- Pane toggles: native checkboxes, side by side, only when there is more than one pane. A ticked
-    -- box shows its pane; the last ticked one won't untick.
+    -- Pane toggles: native checkboxes, side by side. A ticked box shows its pane; the last ticked one
+    -- won't untick.
     widgets.paneToggles = {}
     local prev
-    for _, id in ipairs(#PANE_IDS > 1 and PANE_IDS or {}) do
+    for _, id in ipairs(PANE_IDS) do
         local t = CreateFrame("CheckButton", nil, frame, "UICheckButtonTemplate")
         t:SetSize(24, 24)
         local label = t.Text or t.text -- the field name differs between client versions
@@ -704,11 +825,17 @@ local function build()
         -- Clicking the label toggles too (found in game: only the box did).
         t:SetHitRectInsets(0, -(label:GetStringWidth() + 4), 0, 0)
         t:SetScript("OnClick", function(self)
-            if panes:toggle(id) then
+            -- With the graph in its own window, What it does is the only pane left here.
+            local isLast = id == "explain" and graphOut() and panes:isOpen(id)
+            if not isLast and panes:toggle(id) then
                 if ns.db then
                     ns.db.window.panes = panes:state()
                 end
-                layoutPanes()
+                if id == "graph" and widgets.graphOut then
+                    setGraphOut(true, ns.db and ns.db.window.graphRect)
+                else
+                    layoutPanes()
+                end
             else
                 self:SetChecked(true)
                 ns.Print(L.UI_LAST_PANE)
@@ -743,16 +870,20 @@ local function build()
 
     -- The pane row fills the space between the toggles and the Problems strip.
     local host = CreateFrame("Frame", nil, frame)
-    local above = widgets.paneToggles[PANE_IDS[1]] or codeBox
-    host:SetPoint("TOPLEFT", above, "BOTTOMLEFT", above == codeBox and 0 or 4, -6)
+    host:SetPoint("TOPLEFT", widgets.paneToggles[PANE_IDS[1]], "BOTTOMLEFT", 4, -6)
     host:SetPoint("BOTTOMRIGHT", problemsBox, "TOPRIGHT", 0, 20)
     widgets.paneHost, widgets.panes = host, {}
+    buildRoomButtons(codeBox)
+    widgets.graphWindow = UI.GraphWindow.build(frame, {
+        onClose = function() setGraphOut(false) end,
+        onMoved = function() saveWindow() end,
+    })
+    UI.GraphWindow.grip(frame, function() saveWindow() end)
     for _, id in ipairs(PANE_IDS) do
         local pane = create("Frame", host, "InsetFrameTemplate")
         PANE_BUILDERS[id](pane)
         widgets.panes[id] = pane
     end
-    host:SetScript("OnSizeChanged", layoutPanes)
 
     -- Escape closes the window: Blizzard hides UISpecialFrames entries from its own secure Escape
     -- path. The game menu's Escape-handler registry looked cleaner, but an add-on handler there
@@ -785,9 +916,12 @@ local function build()
     doc = UI.Document.new(ns.Lookups)
     doc:onChange(refresh)
     doc:setText("")
-    layoutPanes()
     restoreWindow()
+    layoutPanes()
+    host:SetScript("OnSizeChanged", layoutPanes)
+    setExpanded(ns.db ~= nil and ns.db.window.expanded == true)
     restoreDraft()
+    widgets.wantsGraphOut = ns.db ~= nil and ns.db.window.graphOut == true -- once the window is open
     frame:Hide()
 end
 
@@ -797,7 +931,17 @@ function UI.Toggle()
     end
     frame:SetShown(not frame:IsShown())
     if frame:IsShown() then
+        -- The screen may have changed size since last time (UI scale, resolution).
+        local width = UIParent:GetWidth()
+        if frame.SetResizeBounds then
+            frame:SetResizeBounds(WIDTH, HEIGHT, math.max(WIDTH, width), HEIGHT)
+        end
+        frame:SetWidth(math.max(WIDTH, math.min(frame:GetWidth(), width)))
         widgets.macroBar:refresh()
+        if widgets.wantsGraphOut or graphOut() then
+            widgets.wantsGraphOut = nil
+            setGraphOut(true, ns.db and ns.db.window.graphRect)
+        end
     end
 end
 
@@ -809,6 +953,11 @@ function UI.DebugState()
     return {
         shown = frame:IsShown(),
         panes = panes:openIds(),
+        graph = widgets.graph:state(),
+        graphOut = graphOut(),
+        expanded = widgets.expanded,
+        width = frame:GetWidth(),
+        screen = { UIParent:GetWidth(), UIParent:GetHeight() },
         text = doc.text,
         same = widgets.code:text() == doc.text, -- the box without its colours
         followed = widgets.followed and ((widgets.followed.id or "row") .. "@" .. widgets.followed.first) or nil,

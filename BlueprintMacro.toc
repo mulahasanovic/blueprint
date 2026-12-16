@@ -32,6 +32,7 @@ Model\Layout.lua
 
 UI\Theme.lua
 UI\Panes.lua
+UI\Room.lua
 UI\Document.lua
 UI\ExplainText.lua
 UI\ProblemText.lua
@@ -49,6 +50,12 @@ UI\CodeView\Highlight.lua
 UI\CodeView\Follow.lua
 UI\CodeView\Keys.lua
 UI\CodeView\CodeView.lua
+UI\Canvas\BlockText.lua
+UI\Canvas\Link.lua
+UI\Canvas\Camera.lua
+UI\Canvas\Blocks.lua
+UI\Canvas\Canvas.lua
+UI\GraphWindow.lua
 UI\MainFrame.lua
 
 #@debug@

@@ -72,6 +72,7 @@ contains a clean `BlueprintMacro/` folder.
   .pkgmeta
   Core/        Namespace, events, SavedVariables (BlueprintMacroDB), combat-lockdown queue
   Model/Graph.lua  macro → the graph's blocks and wires (pure Lua, like Macro/). Spec: docs/spec/graph.md
+  Model/Layout.lua where those blocks go, from their measured sizes (pure Lua)
   Macro/
     Lexer.lua      macro text → tokens (commands, [conditions], @unit, spells, ; , etc.).
                    Lossless: every byte, whitespace included, belongs to a token, so the
@@ -95,7 +96,8 @@ contains a clean `BlueprintMacro/` folder.
   UI/
     Theme.lua      every colour, named by purpose. UI code never writes a colour itself
     MainFrame.lua  window, mode toggle (Graph / Code / Split), Simple/Advanced switch
-    Canvas/        pan, zoom, grid, node widgets, sockets, wires (CreateLine), selection, undo
+    Canvas/        the graph pane: block texts, links to the code, camera (no frames), then widgets
+    Room.lua, GraphWindow.lua  the graph in its own window; windows never leave the game screen
     CodeView/      multi-line EditBox with colouring, line ↔ node mapping
     SpellPanel/    searchable spell list from the spellbook, drag source
     MacroList/     the player's existing macros, import/export, save to slot

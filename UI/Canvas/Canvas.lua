@@ -1,0 +1,352 @@
+-- The graph pane (#59, #60): draws the macro as blocks and wires, and moves around in it. What to draw
+-- comes from Model/ (blocks, layout), the words from BlockText, what to light from Link and the view
+-- from Camera; this file only turns them into widgets. Widgets are reused, never thrown away.
+--
+-- Found in game (#55): text wraps differently at each zoom, so zooming measures and lays out again; and
+-- everything sits on whole screen pixels, or thin borders vanish on one side while dragging.
+local _, ns = ...
+ns.UI = ns.UI or {}
+local UI = ns.UI
+
+local Canvas = {}
+UI.Canvas = Canvas
+
+local View = {}
+
+local SCROLL_STEP, ZOOM_STEP = 40, 1.1
+local DRAG_START = 4 -- the mouse moves this far before a click becomes a drag
+local WIRE, PIN = 2, 9
+local DASH, DASH_GAP = 4, 3
+local FADED = 0.4
+local WIRE_COLOUR = { start = "wireStart", yes = "wireYes", no = "wireNo" }
+
+---------------------------------------------------------------- whole pixels
+
+local function pixelsPerUnit(frame)
+    local _, height = GetPhysicalScreenSize()
+    return frame:GetEffectiveScale() * height / 768
+end
+
+---------------------------------------------------------------- reused widgets
+
+-- The next widget of a kind ("blocks", "lines", "pins", "words"), made on first use.
+function View:take(kind, make)
+    local pool = self.pools[kind]
+    pool.used = pool.used + 1
+    local w = pool[pool.used]
+    if not w then
+        w = make()
+        pool[pool.used] = w
+    end
+    w:Show()
+    return w
+end
+
+function View:hideUnused()
+    for _, pool in pairs(self.pools) do
+        for i = pool.used + 1, #pool do
+            pool[i]:Hide()
+        end
+    end
+end
+
+---------------------------------------------------------------- wires
+
+function View:line(x1, y1, x2, y2, name, alpha)
+    local world = self.world
+    local l = self:take("lines", function() return world:CreateLine(nil, "ARTWORK") end)
+    l:SetThickness(WIRE)
+    l:SetColorTexture(UI.Theme.rgba(name))
+    l:SetAlpha(alpha)
+    l:SetStartPoint("TOPLEFT", world, x1, -y1)
+    l:SetEndPoint("TOPLEFT", world, x2, -y2)
+end
+
+function View:pin(point, name, alpha)
+    local world = self.world
+    local p = self:take("pins", function() return world:CreateTexture(nil, "OVERLAY") end)
+    p:SetTexture("Interface\\CharacterFrame\\TempPortraitAlphaMask") -- a white disc
+    p:SetVertexColor(UI.Theme.rgba(name))
+    p:SetAlpha(alpha)
+    p:SetSize(PIN, PIN)
+    p:ClearAllPoints()
+    p:SetPoint("CENTER", world, "TOPLEFT", point[1], -point[2])
+end
+
+function View:wire(wire)
+    local name, alpha, points = WIRE_COLOUR[wire.kind], wire.faded and FADED or 1, wire.points
+    local first, last = points[1], points[#points]
+    if wire.kind == "no" then -- dashed, with the word next to it
+        local x, y = first[1], first[2]
+        while y < last[2] do
+            self:line(x, y, x, math.min(y + DASH, last[2]), name, alpha)
+            y = y + DASH + DASH_GAP
+        end
+        local world = self.world
+        local word = self:take("words", function()
+            return world:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
+        end)
+        word:SetText(ns.L.GRAPH_NO)
+        word:SetAlpha(alpha)
+        word:ClearAllPoints()
+        word:SetPoint("LEFT", world, "TOPLEFT", x + 6, -(first[2] + last[2]) / 2)
+        return
+    end
+    for i = 2, #points do
+        self:line(points[i - 1][1], points[i - 1][2], points[i][1], points[i][2], name, alpha)
+    end
+    self:pin(first, name, alpha)
+    self:pin(last, name, alpha)
+end
+
+---------------------------------------------------------------- drawing
+
+-- Draws the document again: after a change, and at each zoom. Waits while the pane is hidden.
+function View:draw()
+    if not self.doc then
+        return
+    end
+    if not self.frame:IsVisible() then
+        self.stale = true
+        return
+    end
+    self.stale = false
+    local world, doc = self.world, self.doc
+    world:SetScale(self.camera.z) -- before measuring
+    local k = pixelsPerUnit(world)
+    local function snap(v, min)
+        return math.max(min or 0, math.floor(v * k + 0.5)) / k
+    end
+
+    for _, pool in pairs(self.pools) do
+        pool.used = 0
+    end
+    if self.graphOf ~= doc.result then
+        self.graph = ns.Model.Graph.build(doc.result, doc.report, doc.explanation, ns.L)
+        self.graphOf = doc.result
+    end
+    local plan = ns.Model.Layout.plan(self.graph)
+    self.cards = {}
+    for i, box in ipairs(plan.boxes) do
+        local content = UI.BlockText.of(box)
+        local widget = self:take("blocks", function() return UI.Blocks.new(world, self.events) end)
+        UI.Blocks.fill(widget, box, content, snap)
+        self.cards[i] = { box = box, content = content, widget = widget }
+    end
+    local placed = ns.Model.Layout.place(plan, snap)
+    for _, card in ipairs(self.cards) do
+        card.widget:ClearAllPoints()
+        card.widget:SetPoint("TOPLEFT", world, "TOPLEFT", card.box.x, -card.box.y)
+    end
+    for _, wire in ipairs(placed.wires) do
+        self:wire(wire)
+    end
+    self:hideUnused()
+    world:SetSize(math.max(1, placed.w), math.max(1, placed.h))
+    self.hint:SetShown(#plan.boxes == 0)
+    self.problems = UI.Link.problems(doc, self.cards)
+    self.camera:setGraph(placed.w, placed.h)
+    self:paint()
+    self:look()
+end
+
+-- Borders and lit parts only; the blocks stay where they are.
+function View:paint()
+    local lit = self.litId and UI.Link.of(self.cards or {}, self.litId)
+    for c, card in ipairs(self.cards or {}) do
+        UI.Blocks.paint(card.widget, function(p)
+            return lit ~= nil and lit.parts[UI.Link.key(c, p)] == true
+        end, self.problems[c])
+    end
+    return lit
+end
+
+-- Moves the graph to where the camera is, landing on a whole pixel wherever the window is.
+function View:look()
+    local camera, frame, world = self.camera, self.frame, self.world
+    local k = pixelsPerUnit(frame)
+    local left, top = frame:GetLeft() or 0, frame:GetTop() or 0
+    local x = math.floor((left + camera.x) * k + 0.5) / k - left
+    local y = math.floor((top - camera.y) * k + 0.5) / k - top
+    world:ClearAllPoints()
+    world:SetPoint("TOPLEFT", frame, "TOPLEFT", x / camera.z, y / camera.z)
+    self.onZoom(camera.z)
+end
+
+---------------------------------------------------------------- what the window calls
+
+-- doc: UI/Document.lua, already up to date.
+function View:show(doc)
+    self.doc, self.litId = doc, nil
+    self:draw()
+end
+
+-- Another macro was opened: back to the top, at normal size.
+function View:home()
+    self.camera:home()
+    self:draw()
+end
+
+-- Lights the block for a node id, or none (nil), and brings it into view if it's out of sight.
+function View:light(id)
+    if id == self.litId then
+        return
+    end
+    self.litId = id
+    if self.stale or not self.cards then
+        return
+    end
+    local lit = self:paint()
+    local box = lit and self.cards[lit.first].box
+    if box and not self.drag and self.camera:reveal(box.x, box.y, box.w, box.h) then
+        self:look()
+    end
+end
+
+-- The whole graph in view. The graph's size changes a little with the zoom, so it takes two rounds.
+function View:fit()
+    self.camera:home()
+    self.camera:setPane(self.frame:GetWidth(), self.frame:GetHeight())
+    self:draw()
+    for _ = 1, 2 do
+        self.camera.z = self.camera:fitZoom()
+        self:draw()
+    end
+    self.camera:moveTo(0, 0)
+    self:look()
+end
+
+---------------------------------------------------------------- the mouse
+
+function View:cursor()
+    local x, y = GetCursorPosition()
+    local scale = self.frame:GetEffectiveScale()
+    return x / scale, y / scale
+end
+
+local function onDrag(self)
+    local drag = self.drag
+    if not drag or not IsMouseButtonDown("LeftButton") then -- let go where no frame saw it
+        self:stopDrag()
+        return
+    end
+    local x, y = self:cursor()
+    if not drag.moved and math.abs(x - drag.fromX) + math.abs(y - drag.fromY) < DRAG_START then
+        return
+    end
+    if not drag.moved then
+        drag.moved = true
+        GameTooltip:Hide()
+    end
+    self.camera:moveTo(drag.x + x - drag.fromX, drag.y - (y - drag.fromY))
+    self:look()
+end
+
+function View:startDrag()
+    local x, y = self:cursor()
+    self.drag = { fromX = x, fromY = y, x = self.camera.x, y = self.camera.y }
+    self.frame:SetScript("OnUpdate", function() onDrag(self) end)
+end
+
+-- Returns whether the mouse had moved far enough to be a drag.
+function View:stopDrag()
+    local moved = self.drag and self.drag.moved or false
+    self.drag = nil
+    self.frame:SetScript("OnUpdate", nil)
+    return moved
+end
+
+function View:wheel(delta)
+    local camera = self.camera
+    if IsControlKeyDown() then
+        local x, y = self:cursor()
+        camera:zoomAt(camera.z * (delta > 0 and ZOOM_STEP or 1 / ZOOM_STEP), x - self.frame:GetLeft(),
+            self.frame:GetTop() - y)
+        self:draw()
+    elseif IsShiftKeyDown() then
+        camera:moveBy(delta * SCROLL_STEP, 0)
+        self:look()
+    else
+        camera:moveBy(0, delta * SCROLL_STEP)
+        self:look()
+    end
+end
+
+-- For the debug harness.
+function View:state()
+    local lit = self.litId and self.cards and UI.Link.of(self.cards, self.litId)
+    return { blocks = self.pools.blocks.used, lines = self.pools.lines.used, zoom = self.camera.z,
+        lit = lit and lit.first, stale = self.stale }
+end
+
+-- The byte span of a node, or nil for one without text.
+function View:spanOf(id)
+    return UI.ExplainText.span(self.doc, UI.ExplainText.LINK .. ":" .. id)
+end
+
+-- pane: the frame to fill. opts:
+--   onPick(id, span)   a block was clicked
+--   onZoom(z)          the view changed
+function Canvas.build(pane, opts)
+    local frame = CreateFrame("Frame", nil, pane)
+    frame:SetPoint("TOPLEFT", 4, -4)
+    frame:SetPoint("BOTTOMRIGHT", -4, 4)
+    frame:SetClipsChildren(true)
+    local view = { frame = frame, camera = UI.Camera.new(), onZoom = opts.onZoom, problems = {},
+        pools = { blocks = { used = 0 }, lines = { used = 0 }, pins = { used = 0 }, words = { used = 0 } } }
+    for k, v in pairs(View) do
+        view[k] = v
+    end
+    local back = frame:CreateTexture(nil, "BACKGROUND")
+    back:SetAllPoints()
+    back:SetColorTexture(UI.Theme.rgba("canvas"))
+    view.world = CreateFrame("Frame", nil, frame)
+    view.world:SetSize(1, 1)
+    view.hint = frame:CreateFontString(nil, "OVERLAY", "GameFontDisable")
+    view.hint:SetPoint("TOPLEFT", 10, -10)
+    view.hint:SetText(ns.L.UI_GRAPH_HINT)
+
+    -- Blocks take the mouse from the pane, so they pass a drag on.
+    view.events = {
+        onDown = function(button)
+            if button == "LeftButton" then
+                view:startDrag()
+            end
+        end,
+        onUp = function(button, part)
+            if button ~= "LeftButton" or view:stopDrag() or not part then
+                return
+            end
+            local span = view:spanOf(part.node)
+            if span then
+                opts.onPick(part.node, span)
+            end
+        end,
+        onEnter = function(owner, part)
+            local span = not view.drag and part and view:spanOf(part.node)
+            if span then -- the exact code
+                local r, g, b, a = UI.Theme.rgba("text")
+                GameTooltip:SetOwner(owner, "ANCHOR_RIGHT")
+                GameTooltip:SetText(UI.ExplainText.escape(view.doc.text:sub(span.s, span.e)), r, g, b, a, true)
+                GameTooltip:Show()
+            end
+        end,
+        onLeave = function() GameTooltip:Hide() end,
+    }
+    frame:EnableMouse(true)
+    frame:EnableMouseWheel(true)
+    frame:SetScript("OnMouseDown", function(_, button) view.events.onDown(button) end)
+    frame:SetScript("OnMouseUp", function(_, button) view.events.onUp(button) end)
+    frame:SetScript("OnMouseWheel", function(_, delta) view:wheel(delta) end)
+    frame:SetScript("OnHide", function() view:stopDrag() end)
+    frame:SetScript("OnShow", function()
+        if view.stale then
+            view:draw()
+        end
+    end)
+    frame:SetScript("OnSizeChanged", function(_, w, h)
+        view.camera:setPane(w, h)
+        view:look()
+    end)
+    return view
+end

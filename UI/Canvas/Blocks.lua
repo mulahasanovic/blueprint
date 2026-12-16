@@ -1,0 +1,140 @@
+-- The graph's block widgets (#59): a title bar, and a part per bracket or sequence step. A block is
+-- filled from its box (Model/Layout.lua) and its words (BlockText.lua), and reused for the next graph.
+-- Everything is sized in whole screen pixels: thinner borders vanish while the graph moves (#55).
+local _, ns = ...
+ns.UI = ns.UI or {}
+local UI = ns.UI
+
+local Blocks = {}
+UI.Blocks = Blocks
+
+local WIDTH = { check = 150, action = 136, sequence = 156, note = 240 }
+local COMMAND_MIN, LABEL_MAX = 62, 300
+local HEAD, PAD, ICON = 18, 7, 20
+local OR_HEIGHT = 13
+local FADED = 0.42
+
+-- events: onDown(button), onUp(part or nil), onEnter(frame, part), onLeave(), shared by all blocks.
+local function listen(f, events, partOf)
+    f:SetScript("OnMouseDown", function(_, button) events.onDown(button) end)
+    f:SetScript("OnMouseUp", function(_, button) events.onUp(button, partOf()) end)
+    f:SetScript("OnEnter", function(self) events.onEnter(self, partOf()) end)
+    f:SetScript("OnLeave", events.onLeave)
+end
+
+local function newPart(block)
+    local p = CreateFrame("Button", nil, block)
+    p.lit = p:CreateTexture(nil, "BACKGROUND")
+    p.lit:SetAllPoints()
+    p.text = p:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+    p.text:SetJustifyH("LEFT")
+    p.text:SetJustifyV("TOP")
+    p.text:SetWordWrap(true)
+    p.text:SetSpacing(2)
+    p.word = p:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall") -- "or", above a stacked bracket
+    p.word:SetPoint("BOTTOM", p, "TOP", 0, 1)
+    listen(p, block.events, function() return p.part end)
+    return p
+end
+
+function Blocks.new(world, events)
+    local f = CreateFrame("Button", nil, world)
+    f.events, f.parts = events, {}
+    f.edge = f:CreateTexture(nil, "BACKGROUND", nil, -2)
+    f.edge:SetAllPoints()
+    f.body = f:CreateTexture(nil, "BACKGROUND", nil, -1)
+    f.head = f:CreateTexture(nil, "BORDER")
+    f.title = f:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+    f.title:SetPoint("TOPLEFT", PAD, -4)
+    f.icon = f:CreateTexture(nil, "ARTWORK")
+    listen(f, events, function() return f.parts[1].part end)
+    return f
+end
+
+local function widthOf(f, box, content)
+    if WIDTH[box.kind] then
+        return WIDTH[box.kind]
+    end
+    -- A command or a label is as wide as its text.
+    local text = f.parts[1].text
+    text:SetWidth(0)
+    text:SetText(content.parts[1].text)
+    local width = math.max(text:GetStringWidth() + 1, box.kind == "command" and f.title:GetStringWidth() or 0) + 2 * PAD
+    return math.max(COMMAND_MIN, math.min(LABEL_MAX, width))
+end
+
+local function paintHead(f, name)
+    f.head:SetShown(name ~= nil)
+    if name then
+        f.head:SetTexture("Interface\\Buttons\\WHITE8X8") -- the gradient gives it its colour
+        f.head:SetGradient("HORIZONTAL", CreateColor(UI.Theme.rgba(name)), CreateColor(UI.Theme.rgba(name .. "End")))
+    end
+end
+
+-- Shows a box's words and sets box.w and box.h. snap(length, min pixels): to whole pixels.
+function Blocks.fill(f, box, content, snap)
+    for i = #f.parts + 1, #content.parts do
+        f.parts[i] = newPart(f)
+    end
+    local head = content.head and HEAD or 0
+    f.title:SetText(content.title or "")
+    paintHead(f, content.head)
+    f.icon:SetShown(content.icon ~= nil)
+    if content.icon then
+        f.icon:SetTexture(content.icon)
+        f.icon:SetSize(ICON, ICON)
+        f.icon:SetPoint("TOPLEFT", PAD, -head - 5)
+    end
+
+    local width = snap(widthOf(f, box, content))
+    local border = snap(1, 1)
+    local left = content.icon and PAD + ICON + 6 or PAD
+    local y = head + 3
+    for i, part in ipairs(content.parts) do
+        local p = f.parts[i]
+        local stacked = content.stacked and i > 1
+        y = y + (stacked and OR_HEIGHT or 0)
+        p.part = part
+        p.word:SetText(stacked and ns.L.GRAPH_OR or "")
+        p.text:ClearAllPoints()
+        p.text:SetPoint("TOPLEFT", left - 3, -3)
+        p.text:SetWidth(width - left - PAD)
+        p.text:SetText(part.text)
+        p:SetAlpha(part.faded and not content.faded and FADED or 1)
+        local height = p.text:GetStringHeight() + 5
+        p:ClearAllPoints()
+        p:SetPoint("TOPLEFT", 3, -y)
+        p:SetSize(width - 6, height)
+        p:Show()
+        y = y + height
+    end
+    for i = #content.parts + 1, #f.parts do
+        f.parts[i]:Hide()
+    end
+    box.w = width
+    box.h = snap(math.max(y, content.icon and head + ICON + 8 or 0) + 4)
+    f:SetSize(box.w, box.h)
+    f:SetAlpha(content.faded and FADED or 1)
+    f.body:ClearAllPoints()
+    f.body:SetPoint("TOPLEFT", border, -border)
+    f.body:SetPoint("BOTTOMRIGHT", -border, border)
+    f.body:SetColorTexture(UI.Theme.rgba("block"))
+    f.head:ClearAllPoints()
+    f.head:SetPoint("TOPLEFT", border, -border)
+    f.head:SetPoint("TOPRIGHT", -border, -border)
+    f.head:SetHeight(snap(HEAD))
+    f.isLabel = box.kind == "label"
+    f.count = #content.parts
+end
+
+-- The border and the lit part. isLit(part index) → bool; problem: "error", "warning" or nil.
+function Blocks.paint(f, isLit, problem)
+    local any = false
+    for i = 1, f.count do
+        local lit = isLit(i)
+        any = any or lit
+        f.parts[i].lit:SetShown(lit and f.count > 1)
+        f.parts[i].lit:SetColorTexture(UI.Theme.rgba("partLit"))
+    end
+    f.edge:SetColorTexture(UI.Theme.rgba(any and "blockLit" or problem or (f.isLabel and "labelEdge" or "blockEdge")))
+end

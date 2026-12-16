@@ -32,6 +32,23 @@ local COLOURS = {
     dimmed = "ff888888",        -- the other phrases of that sentence
     band = "2973a6ff",          -- behind the sentence the cursor is in
 
+    -- The graph: blocks with a coloured title bar (left to right), and the wires
+    canvas = "ff0a0908",
+    block = "ff191b20",
+    blockEdge = "ff000000",
+    blockLit = "ff8fb8ff",      -- the block the cursor is in
+    partLit = "4073a6ff",       -- the bracket or step the cursor is in
+    headCommand = "ff6b2f8a", headCommandEnd = "ff2c1838",
+    headCheck = "ff2f6a35", headCheckEnd = "ff16301a",
+    headAction = "ff8a6a10", headActionEnd = "ff3a2c08",
+    headNote = "ff454545", headNoteEnd = "ff333333",
+    label = "ffcbbfae",         -- the #showtooltip note above the blocks
+    labelEdge = "ff4a3d2a",
+    reason = "ffdddddd",        -- why an option never runs
+    wireStart = "ffdddddd",
+    wireYes = "ff7fd36b",
+    wireNo = "ff9a8f80",
+
     counter = "ffb3b3b3",
     panel = "ff0f0d0a",         -- behind the icon picker and the Shorten preview
     dialog = "e6000000",        -- behind questions

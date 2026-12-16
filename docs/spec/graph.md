@@ -4,8 +4,8 @@ Built in [#56](https://github.com/mulahasanovic/blueprint/issues/56) from the de
 ([#53](https://github.com/mulahasanovic/blueprint/issues/53)). Terms follow `CONTEXT.md`.
 
 The graph is a **decision ladder**: the game tries a Command's options from top to bottom and stops at
-the first match. The model says which blocks and wires there are. It holds no positions (layout, #57)
-and no frames. It is rebuilt from the text after every change and never saved.
+the first match. The model says which blocks and wires there are. It holds no positions (see
+[Layout](#layout-modellayoutlua)) and no frames. It is rebuilt from the text after every change and never saved.
 
 Wording comes from the Explainer (`Explainer.phrases`), so both panes say the same. Facts such as
 "never runs" come from `report.analysis`. The model works out neither itself.
@@ -65,8 +65,44 @@ In reading order. Every block has `key` (unique in the graph), `node` and `kind`
 
 The last check has no `no` wire: if it fails, the Command does nothing.
 
+## Layout (Model/Layout.lua)
+
+Pure Lua, in the "Blueprint" look picked in [#54](https://github.com/mulahasanovic/blueprint/issues/54).
+
+```lua
+local plan = ns.Model.Layout.plan(graph)      -- plan.boxes[i] = { key, kind, blocks, group, first? }
+-- measure: set box.w and box.h on every box
+local placed = ns.Model.Layout.place(plan, round)   -- sets box.x and box.y
+-- placed = { w, h, wires = { { from, to, kind, faded?, points = { { x, y }, ... } } } }
+```
+
+- x runs right and y runs down. `round` is optional and moves positions onto the caller's grid.
+- Labels come first, then one group per Line. In a group: the command left, checks in the middle in
+  macro order, actions right. Boxes never overlap.
+- **Neighbouring** checks that lead to the same action share one box ("or"), with one `yes` wire. Checks
+  with another action's check between them stay apart, so reading down is always the real order.
+
+## Drawing (UI/Canvas/)
+
+| File | What |
+|---|---|
+| `BlockText.lua` | A box's title and parts. A part is what can be lit, clicked and hovered: a bracket, a sequence step, or the whole block. |
+| `Link.lua` | Node id → parts to light, and which boxes have a problem. |
+| `Camera.lua` | Pan, zoom (50–160%), Fit, and bringing a block into view. |
+| `Blocks.lua`, `Canvas.lua` | The widgets, reused for every redraw, and the mouse. |
+
+Found in game (#55), and kept in `Canvas.lua` and `Blocks.lua`:
+
+- Text wraps differently at each zoom, so zooming measures and lays out again.
+- Positions, sizes and borders are whole screen pixels, or thin borders vanish on one side while the
+  graph moves.
+- Below 50% the game stops shrinking text.
+
+`UI/Room.lua` decides where the main window and the graph's own window go: always inside the game screen.
+
 ## Tests
 
 `tests/graph_spec.lua` covers each block kind and odd case. On every fixture it checks that keys are
 unique, node ids exist, no block is empty, everything is connected to the group's first block, and every
-non-empty Line is in the graph.
+non-empty Line is in the graph. `tests/layout_spec.lua` does the same for the layout, and
+`tests/ui_window_spec.lua` opens the real window on a fake screen (`tests/helpers/window.lua`).

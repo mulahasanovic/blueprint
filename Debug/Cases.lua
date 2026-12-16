@@ -565,6 +565,9 @@ local function windowState(ctx)
         .. " bytes=" .. #text .. " count=" .. ctx.show(st.count) .. " problems=" .. ctx.show(st.problems)
         .. " colours=" .. ctx.show(st.colours) .. " same=" .. ctx.show(st.same)
         .. " followed=" .. ctx.show(st.followed) .. " text=" .. ctx.show(text)
+        .. (" graph=%d blocks, %d lines, zoom %d%%, lit %s, own window %s, expanded %s, width %d, screen %dx%d"):format(
+            st.graph.blocks, st.graph.lines, st.graph.zoom * 100 + 0.5, tostring(st.graph.lit),
+            tostring(st.graphOut), tostring(st.expanded), st.width, st.screen[1], st.screen[2])
 end
 
 add({
@@ -587,10 +590,10 @@ add({
 
 add({
     id = "ui.panes", ticket = "#37", kind = "guided",
-    question = "Is the code box always on top, tall enough for a full macro, with What it does below it?",
-    steps = "Open the window. Paste a long macro (8 lines, or one near 255 characters): it should fit in the "
-        .. "code box without scrolling, and What it does fills the space below. There are no pane checkboxes "
-        .. "until the graph arrives. Click Run.",
+    question = "Is the code box always on top, with What it does and Graph next to each other below it?",
+    steps = "Open the window. Both checkboxes are ticked the first time. Paste a long macro (8 lines, or one near "
+        .. "255 characters): it fits in the code box without scrolling. Untick one pane: the other takes all the "
+        .. "room. Try to untick the last one: it stays. /reload: your choice is still there. Click Run.",
     run = windowState,
 })
 
@@ -887,5 +890,69 @@ add({
         .. "up without flicker, also while typing. With a macro too long for the pane, go from the first line "
         .. "to the last: the pane scrolls. Click a phrase in What it does: the same phrase stays marked. Click "
         .. "the name box: the marks go away. Put the cursor back in a spell, then click Run.",
+    run = windowState,
+})
+
+---------------------------------------------------------------- M4: the graph
+
+add({
+    id = "graph.draw", ticket = "#59", kind = "guided",
+    question = "Does the graph show your macros correctly: the right spells, icons and conditions, with wires that "
+        .. "go to the right blocks?",
+    steps = "Open several of your own macros, with conditions and a /castsequence. Compare the graph with What it "
+        .. "does. Open one without conditions, one with /say, and a new empty one: it shows a hint. Type in the "
+        .. "middle of a macro: the graph follows without a hitch. Hover a block: the tooltip shows its exact code. "
+        .. "Click Run.",
+    run = windowState,
+})
+
+add({
+    id = "graph.move", ticket = "#59", kind = "guided",
+    question = "Can you move around in the graph without the window moving, and are all block edges always there?",
+    steps = "Open a macro that doesn't fit the pane. Drag the background, then drag from a block. Wheel scrolls, "
+        .. "Shift+wheel goes sideways, Ctrl+wheel zooms to the mouse, Fit shows everything. Try to drag the graph "
+        .. "away completely: a piece always stays. At about 60%, 80% and 130%, drag slowly: every block keeps all "
+        .. "four edges, also orange and blue ones, and text stays inside its block. Nothing shows outside the pane. "
+        .. "Open another macro: it starts at the top, at 100%. Click Run.",
+    run = windowState,
+})
+
+add({
+    id = "graph.link", ticket = "#60", kind = "guided",
+    question = "Do the code, the graph and What it does point at the same thing?",
+    steps = "Paste /cast [@mouseover,help][help] A; [comabt] Flsh Heal and some lines of your own. Move the cursor "
+        .. "through the code: the matching block gets a blue edge, and in a block with several brackets or steps the "
+        .. "right one lights up. If its block is out of sight, the graph moves to it; otherwise it stays still. "
+        .. "Click blocks, brackets and sequence steps: their code is selected and their sentence gets a band. The "
+        .. "blocks for comabt and Flsh Heal have an orange edge. Make the macro longer than 255 characters: the "
+        .. "blocks past the limit get a red edge. Click Run.",
+    run = windowState,
+})
+
+add({
+    id = "graph.room", ticket = "#58", kind = "guided",
+    question = "Do Expand and a wider window make room, and are they remembered?",
+    steps = "Click Expand: your macros hide and the panes grow; click Show my macros: they come back. Drag the bottom "
+        .. "right corner: the window gets wider, never taller and never wider than the screen. Close the window and "
+        .. "/reload: width and Expand are still the same. Click Run.",
+    run = windowState,
+})
+
+add({
+    id = "graph.window", ticket = "#58", kind = "guided",
+    question = "Does the graph's own window show the whole graph and always stay inside the game screen?",
+    steps = "Click Own window: the graph opens next to the main window and everything fits. Both windows are inside "
+        .. "the screen. Drag it into each corner and resize it as big as it goes: it never leaves the screen. Click "
+        .. "in the code and in the graph: they still follow each other. Untick and tick Graph; close and open with "
+        .. "/bpm; /reload: it comes back where it was. Click Bring back, then Own window again and its X. Change the "
+        .. "UI scale with the graph in its own window and open /bpm again. Click Run.",
+    run = windowState,
+})
+
+add({
+    id = "graph.combat", ticket = "#59", kind = "guided",
+    question = "Does the graph work in combat without an error or a blocked action?",
+    steps = "In combat: open the window, open a macro, type in it, drag, zoom, click a block, use Own window, Bring "
+        .. "back and Expand. Click Run while still in combat.",
     run = windowState,
 })

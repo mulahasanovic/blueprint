@@ -7,7 +7,7 @@ local Follow = {}
 ns.UI.Follow = Follow
 
 -- The smallest node the caret is in or touches; the one to its right when two are as small.
-local function nodeAt(doc, caret)
+function Follow.nodeAt(doc, caret)
     local best, bestSize
     ns.Macro.Parser.walk(doc.result, function(n)
         if n.e >= n.s and caret >= n.s - 1 and caret <= n.e then
@@ -48,8 +48,12 @@ end
 -- row belongs to the caret's place. id is the phrase's node, or nil when the whole rows are meant (the
 -- caret is on the command, a bracket, ...). Looks at the node, then at its parents (path ids).
 function Follow.at(doc, rows, caret)
-    local node = nodeAt(doc, caret)
-    local id = node and node.id
+    local node = Follow.nodeAt(doc, caret)
+    return Follow.of(rows, node and node.id)
+end
+
+-- The same for a node id (a block in the graph was clicked, #60).
+function Follow.of(rows, id)
     while id do
         local found = pick(rows, id, says)
         if found then
