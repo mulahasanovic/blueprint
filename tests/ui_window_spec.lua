@@ -357,4 +357,317 @@ insulate("the window", function()
         assert.is_true(side:IsVisible())
         part("Casts Smite")
     end)
+
+    ---------------------------------------------------------------- the edit panel (#69)
+
+    -- A small button of the panel, with its opposite or its list around it.
+    local function choose(label)
+        env.click(assert(find("Button", function(f) return f.label and f.label.text == label end),
+            "no choice " .. label))
+    end
+    local function says(text)
+        return find("FontString", function(f) return f.text and f.text:find(text, 1, true) end) ~= nil
+    end
+    local function panel()
+        local f = assert(find("Button", function(b) return b.label end)
+            or find("Button", function(b) return b.text == ns.L.EDIT_IN_CODE end), "no panel")
+        while f.w ~= 268 or f.kind ~= "Frame" do f = f.parent end
+        return f
+    end
+    local function within(inner, outer)
+        local l, b, r, t = env.rect(inner)
+        local L, B, R, T = env.rect(outer)
+        assert.is_true(l >= L and b >= B and r <= R and t <= T,
+            ("%.0f %.0f %.0f %.0f not in %.0f %.0f %.0f %.0f"):format(l, b, r, t, L, B, R, T))
+    end
+
+    it("opens the panel next to a clicked block, without covering it", function()
+        start()
+        type(MACRO)
+        assert.is_nil(state().editing)
+        local block = part("Your target is friendly")
+        env.click(block)
+        assert.truthy(state().editing)
+        local p = panel()
+        within(p, BlueprintMacroFrame)
+        local l, _, r = env.rect(p)
+        local blockL, _, blockR = env.rect(block)
+        assert.is_true(l >= blockR or r <= blockL)
+    end)
+
+    it("changes the macro with each click, one undo step at a time", function()
+        start()
+        type("/cast [help] Heal; Smite")
+        env.click(part("Your target is friendly"))
+        choose("Isn't friendly")
+        assert.are.equal("/cast [nohelp] Heal; Smite", state().text)
+        choose("Your focus")
+        press("+ condition")
+        choose("In combat")
+        assert.are.equal("/cast [@focus,nohelp,combat] Heal; Smite", state().text)
+        assert.is_true(state().same)
+        assert.are.equal("1.1.g1", state().editing)
+        press("Undo")
+        assert.are.equal("/cast [@focus,nohelp] Heal; Smite", state().text)
+        assert.is_nil(state().editing)
+        press("Undo")
+        press("Undo")
+        assert.are.equal("/cast [help] Heal; Smite", state().text)
+        press("Redo")
+        assert.are.equal("/cast [nohelp] Heal; Smite", state().text)
+        env.edit.ctrl = true
+        env.edit.key("Z") -- the same steps
+        env.edit.ctrl = false
+        assert.are.equal("/cast [help] Heal; Smite", state().text)
+    end)
+
+    it("keeps every button inside the panel, none over another", function()
+        start()
+        type("/cast [@raid7,nomod:lshift,comabt,harm] Heal; Smite")
+        env.click(part("can be attacked"))
+        for _ = 1, 2 do
+            local p, seen = panel(), {}
+            local pl, _, pr = env.rect(p)
+            for _, f in ipairs(env.frames) do
+                if f.kind == "Button" and f.parent.parent and f.parent.parent.parent == p and f:IsVisible() then
+                    local l, b, r, t = env.rect(f)
+                    assert.is_true(l > pl and r < pr)
+                    for _, o in ipairs(seen) do
+                        assert.is_true(l >= o[3] - 0.01 or r <= o[1] + 0.01 or b >= o[4] - 0.01 or t <= o[2] + 0.01)
+                    end
+                    seen[#seen + 1] = { l, b, r, t }
+                end
+            end
+            assert.is_true(#seen > 9)
+            if find("Button", function(f) return f.text == "+ condition" end) then press("+ condition") end
+        end
+    end)
+
+    it("keeps a long condition clear of its x, and shows the top again when the panel gets shorter", function()
+        start(nil, { schemaVersion = 2, window = { graphOut = true,
+            graphRect = { x = 10, y = 10, w = 320, h = 240 } } })
+        type("/cast [noactionbar:1/2/3] Heal; Smite")
+        env.click(part("page 1"))
+        local p = panel()
+        local function inPanel(f)
+            while f do
+                if f == p then return true end
+                f = f.parent
+            end
+        end
+        local text = assert(find("FontString", function(f)
+            return inPanel(f) and f.text and f.text:lower():find("action bar page", 1, true)
+        end))
+        local cross = find("Button", function(f) return f.template == "UIPanelCloseButton" and f.w == 20 end)
+        assert.is_true(select(3, env.rect(text)) <= (env.rect(cross)))
+        press("+ condition")
+        local scroll = cross.parent.points[1][2]
+        scroll:SetVerticalScroll(300)
+        choose("Form or stance")
+        assert.is_true(scroll:GetVerticalScroll() <= math.max(0, cross.parent:GetHeight() - scroll:GetHeight()))
+    end)
+
+    it("stays open when the window gets other room, and follows its block", function()
+        start()
+        type(MACRO)
+        env.click(part("Your target is friendly"))
+        press("Hide macros")
+        assert.truthy(state().editing)
+        within(panel(), BlueprintMacroFrame)
+        press("Show macros")
+        assert.truthy(state().editing)
+    end)
+
+    it("works on after an error while changing the text", function()
+        start()
+        type(MACRO)
+        env.click(part("Your target is friendly"))
+        local rows = ns.UI.ProblemText.rows
+        ns.UI.ProblemText.rows = function() error("broken") end
+        pcall(choose, "Isn't friendly")
+        ns.UI.ProblemText.rows = rows
+        type(MACRO)
+        env.click(part("Your target is friendly"))
+        env.edit.type("x")
+        assert.is_nil(state().editing)
+    end)
+
+    it("undoes two quick clicks one by one", function()
+        start()
+        type("/cast [help,combat] Heal; Smite")
+        env.click(part("Your target is friendly"))
+        choose("Isn't friendly")
+        choose("Not in combat")
+        press("Undo")
+        assert.are.equal("/cast [nohelp,combat] Heal; Smite", state().text)
+    end)
+
+    it("opens right next to the block at every zoom", function()
+        start()
+        type(MACRO)
+        for _, steps in ipairs({ -5, 9 }) do
+            zoomBy(steps)
+            local block = part("Your target is friendly")
+            env.click(block)
+            local l, _, r = env.rect(panel())
+            local blockL, _, blockR = env.rect(block)
+            assert.is_true(math.min(math.abs(l - blockR), math.abs(blockL - r)) < 12)
+        end
+    end)
+
+    it("stays with the option when its block changes kind", function()
+        start()
+        type("/cast Heal")
+        env.click(part("Casts Heal"))
+        choose("Your mouseover target")
+        assert.are.equal("/cast [@mouseover] Heal", state().text)
+        assert.are.equal("1.1.g1", state().editing)
+        choose("Your target")
+        assert.are.equal("/cast Heal", state().text)
+        assert.are.equal("1.1", state().editing)
+        press("+ condition")
+        choose("Shift is held")
+        assert.are.equal("/cast [mod:shift] Heal", state().text)
+        env.click(assert(find("Button", function(f)
+            return f.template == "UIPanelCloseButton" and f.w == 20
+        end)))
+        assert.are.equal("/cast Heal", state().text)
+    end)
+
+    it("has Undo and Redo only when there is something to undo or redo", function()
+        start()
+        local function enabled(label)
+            return find("Button", function(f) return f.text == label end):IsEnabled()
+        end
+        assert.are.same({ false, false }, { enabled("Undo"), enabled("Redo") })
+        type("/cast A")
+        assert.are.same({ true, false }, { enabled("Undo"), enabled("Redo") })
+        press("Undo")
+        assert.are.same({ false, true }, { enabled("Undo"), enabled("Redo") })
+        press("New")
+        assert.are.same({ false, false }, { enabled("Undo"), enabled("Redo") })
+    end)
+
+    it("refuses a change past 255 characters and offers Shorten", function()
+        start()
+        local text = "/cast [modifier:shift] " .. ("a"):rep(225) .. "; Smite"
+        type(text)
+        env.click(part("holding Shift"))
+        press("+ condition")
+        choose("In combat")
+        assert.are.equal(text, state().text)
+        assert.is_true(says("262 characters"))
+        local message = find("FontString", function(f) return f.text and f.text:find("262", 1, true) end)
+        local top = select(4, env.rect(message))
+        for _, f in ipairs(env.frames) do -- on top, so a small window shows it too
+            assert.is_true(not (f.label and f:IsVisible()) or select(4, env.rect(f)) < top)
+        end
+        press(ns.L.UI_SHORTEN)
+        assert.is_nil(state().editing)
+        press(ns.L.UI_SHORTEN_USE)
+        env.click(part("holding Shift"))
+        press("+ condition")
+        choose("In combat")
+        assert.is_true(state().text:find("[mod:shift,combat]", 1, true) ~= nil)
+    end)
+
+    it("still lets you make a macro that's too long shorter", function()
+        start()
+        type("/cast [help,combat] " .. ("a"):rep(250) .. "; Smite")
+        env.click(part("Your target is friendly"))
+        choose("Isn't friendly") -- longer
+        assert.is_true(says("Not changed"))
+        env.click(find("Button", function(f) return f.template == "UIPanelCloseButton" and f.w == 20 end))
+        assert.is_nil(state().text:find("help", 1, true))
+    end)
+
+    it("goes to the code for a line it can't edit", function()
+        start()
+        type("/say hi\n/cast A")
+        env.edit.blur()
+        env.click(part("hi"))
+        press(ns.L.EDIT_IN_CODE)
+        assert.is_true(env.edit.box:HasFocus())
+        assert.are.equal("/say hi", (ns.UI.Highlight.strip(env.edit.box.text:sub(1, env.edit.box.pos))))
+        assert.is_nil(state().editing)
+    end)
+
+    it("closes with Escape, a click next to the blocks, typing, and with its window", function()
+        start()
+        local function open()
+            type(MACRO)
+            env.click(part("Casts Smite"))
+            assert.truthy(state().editing)
+        end
+        open()
+        env.edit.box.scripts.OnEscapePressed(env.edit.box) -- while the code has the keyboard
+        assert.is_nil(state().editing)
+        assert.is_true(env.edit.box:HasFocus())
+        open()
+        panel():fire("OnKeyDown", "ESCAPE")
+        assert.is_nil(state().editing)
+        assert.is_true(state().shown)
+        open()
+        local view = part("Casts Smite")
+        while not view.scripts.OnMouseWheel do view = view.parent end
+        env.click(view)
+        assert.is_nil(state().editing)
+        open()
+        env.edit.type("x")
+        assert.is_nil(state().editing)
+        open()
+        ns.UI.Toggle()
+        ns.UI.Toggle()
+        env.settle()
+        assert.is_nil(state().editing)
+        open()
+        press("Own window")
+        assert.is_nil(state().editing)
+    end)
+
+    for _, screen in ipairs({ { 1024, 768 }, { 1366, 768 }, { 2133, 1200 } }) do
+        it(("keeps the panel inside the graph's own window on a %d x %d screen, however small"):format(
+            screen[1], screen[2]), function()
+            for _, size in ipairs({ { 320, 240 }, { 700, 500 } }) do
+                start({ width = screen[1], height = screen[2] }, { schemaVersion = 2, window = { graphOut = true,
+                    graphRect = { x = 10, y = 10, w = size[1], h = size[2] } } })
+                type(MACRO)
+                for _, text in ipairs({ "It is friendly", "Casts Smite", "Otherwise", "/cast" }) do
+                    env.click(part(text))
+                    within(panel(), sideWindow())
+                    local add = find("Button", function(f) return f.text == ns.L.EDIT_ADD_CONDITION end)
+                    if add then
+                        env.click(add)
+                        within(panel(), sideWindow())
+                    end
+                end
+            end
+        end)
+    end
+
+    it("moves with its block", function()
+        start()
+        type(MACRO)
+        env.click(part("It is friendly"))
+        local p, view = panel(), part("Casts Smite")
+        while not view.scripts.OnMouseWheel do view = view.parent end
+        local top = select(4, env.rect(p))
+        view:fire("OnMouseWheel", -1)
+        assert.are_not.equal(top, (select(4, env.rect(p))))
+        within(p, BlueprintMacroFrame)
+    end)
+
+    it("doesn't take the keyboard in combat, and still edits", function()
+        start()
+        type(MACRO)
+        _G.InCombatLockdown = function() return true end
+        local asked = false
+        env.click(part("Your target is friendly"))
+        panel().EnableKeyboard = function() asked = true end
+        choose("Isn't friendly")
+        panel():fire("OnKeyDown", "ESCAPE")
+        assert.is_false(asked)
+        assert.truthy(state().text:find("[nohelp]", 1, true))
+        _G.InCombatLockdown = function() return false end
+    end)
 end)

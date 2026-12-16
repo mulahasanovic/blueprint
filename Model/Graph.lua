@@ -156,10 +156,29 @@ end
 
 -- Is a check worth showing for a command's only option? Not without a bracket, nor for a bracket with
 -- no conditions, unless it says who the spell is cast on.
-local function decidesNothing(ctx, cmd, clause)
+local function decidesNothing(phrases, cmd, clause)
     local only = clause.groups[1]
     return only == nil or (#clause.groups == 1 and #only.conditions == 0
-        and not (only.target and ctx.phrases.aim(cmd, clause) == "on"))
+        and not (only.target and phrases.aim(cmd, clause) == "on"))
+end
+
+-- The options the graph shows: not an empty one after the last semicolon.
+local function optionsOf(phrases, cmd)
+    local options = {}
+    for _, clause in ipairs(cmd.clauses or {}) do
+        if not phrases.isTrailing(cmd, clause) then
+            options[#options + 1] = clause
+        end
+    end
+    return options
+end
+
+-- Does the graph leave out the check block of this command's only option? Also returns that option, or
+-- nil when the command has none. phrases: Explainer.phrases(...).
+function Graph.hidesCheck(phrases, cmd)
+    local options = optionsOf(phrases, cmd)
+    local only = options[1] or (cmd.clauses or {})[1]
+    return #options == 0 or (#options == 1 and decidesNothing(phrases, cmd, only)), only
 end
 
 local function commandGroup(ctx, line)
@@ -175,16 +194,11 @@ local function commandGroup(ctx, line)
 
     local start = add({ key = cmd.id, node = cmd.id, kind = "command",
         segments = { ctx.phrases.code(cmd.word, cmd.id) } })
-    local options = {}
-    for _, clause in ipairs(cmd.clauses) do
-        if not ctx.phrases.isTrailing(cmd, clause) then
-            options[#options + 1] = clause
-        end
-    end
+    local options = optionsOf(ctx.phrases, cmd)
     if #options == 0 then
         options[1] = ctx.phrases.emptyClause()
     end
-    if #options == 1 and decidesNothing(ctx, cmd, options[1]) then
+    if #options == 1 and decidesNothing(ctx.phrases, cmd, options[1]) then
         local only = options[1].groups[1]
         wire(start, add(actionBlock(ctx, cmd, options[1], only and only.target)), "start")
         return { node = line.id, blocks = blocks, wires = wires }

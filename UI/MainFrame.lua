@@ -139,6 +139,8 @@ local function buildCodePane(pane)
             return doc.result.tokens, doc.report.diagnostics
         end,
         onSave = function() widgets.saveMacro() end,
+        onHistory = function() widgets.updateHistory() end,
+        onEscape = function() return widgets.editPanel:close() end,
         onShiftTab = function()
             widgets.nameBox:SetFocus()
             widgets.nameBox:HighlightText()
@@ -567,15 +569,26 @@ local function saveZoom(z)
     end
 end
 
+-- Selects a node's code, marks its sentence and lights its block.
+local function pick(id)
+    local span = widgets.graph:spanOf(id)
+    if span then
+        widgets.pinned = true
+        highlightSpan(span, true)
+        widgets.picked = { at = span.s - 1, id = id }
+        widgets.followCaret(span.s - 1)
+    end
+end
+
 local function buildGraphPane(pane)
     widgets.graph = UI.Canvas.build(pane, {
-        -- Clicking a block selects its code and marks its sentence.
-        onPick = function(id, span)
-            widgets.pinned = true
-            highlightSpan(span, true)
-            widgets.picked = { at = span.s - 1, id = id }
-            widgets.followCaret(span.s - 1)
+        onPick = function(id)
+            pick(id)
+            widgets.editPanel:open(id)
         end,
+        onBackground = function() widgets.editPanel:close() end,
+        onMove = function() widgets.editPanel:place() end,
+        onHide = function() widgets.editPanel:close() end,
         onZoom = function(z)
             if widgets.zoomLabel then
                 widgets.zoomLabel:SetFormattedText(L.UI_GRAPH_ZOOM, z * 100 + 0.5)
@@ -621,8 +634,10 @@ local function layoutPanes()
     layoutCode(#open == 0)
     local gap = 6
     local width = (host:GetWidth() - gap * (#open - 1)) / math.max(1, #open)
-    for _, id in ipairs(PANE_IDS) do
-        widgets.panes[id]:Hide()
+    for _, id in ipairs(PANE_IDS) do -- only those that close: hiding the graph closes its edit panel
+        if not panes:isOpen(id) then
+            widgets.panes[id]:Hide()
+        end
     end
     for i, id in ipairs(open) do
         local pane = widgets.panes[id]
@@ -661,6 +676,7 @@ end
 local function setGraphOut(on, saved)
     local window = widgets.graphWindow
     widgets.graphOut = on
+    widgets.editPanel:close()
     if graphOut() then
         local camera = widgets.graph.camera
         local w, h = camera.w, camera.h
@@ -717,7 +733,36 @@ local function buildRoomButtons(codeBox)
     tip(fitButton, L.UI_GRAPH_FIT_TIP)
     local zoom = fitButton:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
     zoom:SetPoint("RIGHT", fitButton, "LEFT", -6, 0)
+    -- Right of the checkboxes.
+    widgets.undo = button(frame, L.EDIT_UNDO, function() widgets.code:undo() end)
+    widgets.redo = button(frame, L.EDIT_REDO, function() widgets.code:undo(true) end)
+    for _, b in ipairs({ widgets.undo, widgets.redo }) do
+        b:SetWidth(math.max(60, b:GetTextWidth() + 24))
+    end
+    local lastLabel = widgets.paneLabels[#widgets.paneLabels]
+    widgets.undo:SetPoint("LEFT", widgets.paneToggles[PANE_IDS[#PANE_IDS]], "RIGHT", lastLabel:GetStringWidth() + 20, 0)
+    widgets.redo:SetPoint("LEFT", widgets.undo, "RIGHT", 4, 0)
     widgets.expandButton, widgets.outButton, widgets.fitButton, widgets.zoomLabel = expand, out, fitButton, zoom
+end
+
+-- Undo and Redo, next to the code they share their steps with (#69).
+function widgets.updateHistory()
+    if widgets.undo then
+        local history = widgets.code.history
+        widgets.undo:SetEnabled(history:canUndo())
+        widgets.redo:SetEnabled(history:canRedo())
+    end
+end
+
+local function buildEditing()
+    widgets.editPanel = UI.EditPanel.build(frame, {
+        doc = function() return doc end,
+        code = function() return widgets.code end,
+        window = function() return graphOut() and widgets.graphWindow.frame or frame end,
+        block = function(id) return widgets.graph:blockOf(id) end,
+        pick = pick,
+        shorten = function() widgets.shortenPreview:open(doc) end,
+    })
 end
 
 ---------------------------------------------------------------- showing the document
@@ -728,6 +773,7 @@ local function refresh(d)
     widgets.counter:SetTextColor(UI.Theme.rgba(d.over and "error" or near and "warning" or "counter"))
     widgets.pinned, widgets.picked = false, nil
     showRows(UI.ExplainText.rows(d))
+    widgets.editPanel:changed()
     widgets.graph:show(d)
     widgets.updateActions()
     local rows = UI.ProblemText.rows(d)
@@ -857,6 +903,7 @@ local function build()
     widgets.codeBox = codeBox
     layoutCode(false)
     buildCodePane(codeBox)
+    buildEditing()
 
     -- Pane toggles: native checkboxes, side by side. A ticked box shows its pane; the last ticked one
     -- won't untick.
@@ -971,6 +1018,7 @@ local function build()
     setExpanded(ns.db ~= nil and ns.db.window.expanded == true)
     widgets.graph:home(savedZoom())
     restoreDraft()
+    widgets.updateHistory()
     widgets.wantsGraphOut = ns.db ~= nil and ns.db.window.graphOut == true -- once the window is open
     frame:Hide()
 end
@@ -1008,6 +1056,9 @@ function UI.DebugState()
         expanded = widgets.expanded,
         width = frame:GetWidth(),
         screen = { UIParent:GetWidth(), UIParent:GetHeight() },
+        editing = widgets.editPanel.id,
+        undo = widgets.code.history:canUndo(),
+        redo = widgets.code.history:canRedo(),
         text = doc.text,
         same = widgets.code:text() == doc.text, -- the box without its colours
         followed = widgets.followed and ((widgets.followed.id or "row") .. "@" .. widgets.followed.first) or nil,

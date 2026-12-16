@@ -57,6 +57,9 @@ UI\Canvas\Link.lua
 UI\Canvas\Camera.lua
 UI\Canvas\Blocks.lua
 UI\Canvas\Canvas.lua
+UI\EditPanel\Choices.lua
+UI\EditPanel\Content.lua
+UI\EditPanel\EditPanel.lua
 UI\GraphWindow.lua
 UI\MainFrame.lua
 

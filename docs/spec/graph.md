@@ -100,6 +100,22 @@ Found in game (#55), and kept in `Canvas.lua` and `Blocks.lua`:
 
 `UI/Room.lua` decides where the main window and the graph's own window go: always inside the game screen.
 
+## Editing (UI/EditPanel/, #69)
+
+A click on a block selects its code and opens a panel next to it. `Choices.lua` lists what can be picked,
+`Content.lua` says what the panel shows for a node id, as data, and `EditPanel.lua` draws it and makes the
+edits (`Macro/Edits.lua`, `docs/spec/round-trip.md`).
+
+- Each change is one undo step in the code box's history and applies at once. The stored macro changes
+  only with Save.
+- A change that would pass 255 characters is refused, with Shorten if that helps. One that makes a macro
+  that's already too long shorter is always fine.
+- After a change the panel stays with the same Clause, also when its block changes kind
+  (`Content.after`). Any other change of the text closes it.
+- When the graph leaves out the check block (`/cast A`), the command and the action show the conditions.
+- Lines the graph can't change, and for now actions and commands with several Clauses, show "Edit in the code".
+- The panel stays inside the window the graph is in (`Room.beside`) and scrolls when it's too tall.
+
 ## Tests
 
 `tests/graph_spec.lua` covers each block kind and odd case. On every fixture it checks that keys are

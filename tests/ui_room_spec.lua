@@ -56,6 +56,18 @@ describe("UI.Room", function()
         assert.are.same({}, Room.panes({ "graph" }, true)) -- the code box takes the room
     end)
 
+    it("puts a panel right of a block, else left, else below or above it, else over it", function()
+        local bounds = { x = 6, y = 26, w = 848, h = 700 }
+        local function at(x, y, w, h) return { Room.beside(bounds, { x = x, y = y, w = 150, h = 60 }, w, h) } end
+        assert.are.same({ 258, 300 }, at(100, 300, 268, 200))
+        assert.are.same({ 324, 300 }, at(600, 300, 268, 200))
+        assert.are.same({ 258, 526 }, at(100, 650, 268, 200)) -- moved up to fit
+        assert.are.same({ 100, 368 }, at(100, 300, 700, 200))
+        assert.are.same({ 100, 392 }, at(100, 600, 700, 200))
+        assert.are.same({ 100, 126 }, at(100, 300, 700, 600))
+        assert.are.same({ 258, 26 }, at(100, -500, 268, 200)) -- its block is out of sight
+    end)
+
     it("opens both panes for players coming from alpha.2", function()
         local ids = { "explain", "graph" }
         assert.are.same(ids, ns.UI.Panes.new(ids, nil):openIds())

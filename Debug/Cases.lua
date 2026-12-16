@@ -608,6 +608,7 @@ local function windowState(ctx)
         .. (" graph=%d blocks, %d lines, zoom %d%%, lit %s, own window %s, expanded %s, width %d, screen %dx%d"):format(
             st.graph.blocks, st.graph.lines, st.graph.zoom * 100 + 0.5, tostring(st.graph.lit),
             tostring(st.graphOut), tostring(st.expanded), st.width, st.screen[1], st.screen[2])
+        .. " editing=" .. tostring(st.editing) .. " undo=" .. tostring(st.undo) .. " redo=" .. tostring(st.redo)
 end
 
 add({
@@ -989,6 +990,40 @@ add({
         .. "in the code and in the graph: they still follow each other. Untick and tick Graph; close and open with "
         .. "/bpm; /reload: it comes back where it was. Click Bring back, then Own window again and its X. Change the "
         .. "UI scale with the graph in its own window and open /bpm again. Click Run.",
+    run = windowState,
+})
+
+add({
+    id = "edit.panel", ticket = "#69", kind = "guided",
+    question = "Can you change conditions and the target from the panel next to a block, without touching the code?",
+    steps = "Paste /cast [@mouseover,help][help] A; B. Click a block with a condition: a panel opens next to "
+        .. "it, inside the window, and its text fits its buttons. Switch a condition to its opposite, remove "
+        .. "one with its x, add one with + condition, pick another target: the code and the graph follow at "
+        .. "once, and the rest of the code stays as it was. Drag and zoom the graph: the panel stays with "
+        .. "its block. Close it with Escape (the window stays), with its x, and with a click next to the "
+        .. "blocks. Paste /cast A and click its block: you can add a condition there too. Paste /say hi: its "
+        .. "panel takes you to the code. Click Run.",
+    run = windowState,
+})
+
+add({
+    id = "edit.undo", ticket = "#69", kind = "guided",
+    question = "Do Undo and Redo, and the 255 limit, work for changes from the panel?",
+    steps = "Make a few quick changes in the panel and type something in the code. Undo takes them back one "
+        .. "by one, Redo brings them back, and Ctrl+Z in the code box uses the same steps. The buttons are "
+        .. "grey when there's nothing to undo or redo. Fill a macro up to about 250 characters and add a "
+        .. "condition: nothing changes, and the panel says why. If it offers Shorten, use it and add the "
+        .. "condition again. Click Run.",
+    run = windowState,
+})
+
+add({
+    id = "edit.window", ticket = "#69", kind = "guided",
+    question = "Does the panel stay inside the graph's own window, and does it work in combat?",
+    steps = "Click Own window, make that window as small as it goes and click blocks at its edges: the panel "
+        .. "stays inside it, and scrolls when it doesn't fit. Then, in combat: open the panel, change a "
+        .. "condition, undo it, and close it with its x. No error and no blocked action. Click Run while "
+        .. "still in combat.",
     run = windowState,
 })
 

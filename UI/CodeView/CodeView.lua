@@ -111,12 +111,28 @@ function View:load(text)
     self:setText(text)
     self.opening = false
     self.history = UI.History.new(text)
+    self.onHistory()
 end
 
 -- Replaces the text as one undoable step (fixes, Shorten, word deletes).
 function View:replace(text, caret)
     self:setText(text, caret)
-    self.history:record(text, self.tracked, GetTime())
+    self.history:record(text, self.tracked, GetTime(), true)
+    self.onHistory()
+end
+
+-- Goes a step back, or forward again. Does nothing when there is none.
+function View:undo(redo)
+    local state
+    if redo then
+        state = self.history:redo()
+    else
+        state = self.history:undo()
+    end
+    if state then
+        self:setText(state.text, state.cursor)
+        self.onHistory()
+    end
 end
 
 -- Highlights plain offsets from (inclusive) to (exclusive).
@@ -144,11 +160,13 @@ end
 -- pane: the frame to fill; scroll: its scroll frame. opts:
 --   onChange(text) → tokens, diagnostics   the text changed; returns what to colour it by
 --   onCaret(at)   the caret moved to a plain position; nil when the box isn't in use
+--   onHistory()   there may be something else to undo or redo
+--   onEscape() → true when it took the key; otherwise Escape leaves the box
 --   onSave(), onShiftTab(), onFocusLost()
 function CodeView.build(pane, scroll, opts)
     local edit = CreateFrame("EditBox", nil, scroll)
     local view = { edit = edit, history = UI.History.new(""), onChange = opts.onChange, onSave = opts.onSave,
-        onCaret = opts.onCaret }
+        onCaret = opts.onCaret, onHistory = opts.onHistory or function() end }
     for k, v in pairs(View) do
         view[k] = v
     end
@@ -156,7 +174,11 @@ function CodeView.build(pane, scroll, opts)
     edit:SetAutoFocus(false)
     edit:SetFontObject(ChatFontNormal)
     edit:SetMaxLetters(0) -- no limit: a long paste must arrive whole so Shorten can help (#26)
-    edit:SetScript("OnEscapePressed", edit.ClearFocus)
+    edit:SetScript("OnEscapePressed", function()
+        if not (opts.onEscape and opts.onEscape()) then
+            edit:ClearFocus()
+        end
+    end)
     edit:SetScript("OnEditFocusGained", function() view:caretMoved() end)
     edit:SetScript("OnEditFocusLost", function()
         opts.onFocusLost()
@@ -174,6 +196,7 @@ function CodeView.build(pane, scroll, opts)
         -- Typing and pasting. WoW's own word delete is left out: ours replaces it as one step (Keys.lua).
         if userInput and not view.wordDelete then
             view.history:record(text, caret, GetTime())
+            view.onHistory()
         end
         view:update(text, caret)
     end)

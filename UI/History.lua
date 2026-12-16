@@ -19,16 +19,18 @@ function History.new(text)
     return h
 end
 
--- Records the box's text after a change. now is a time in seconds (GetTime() in game).
-function Mixin:record(text, cursor, now)
+-- Records the box's text after a change. now is a time in seconds (GetTime() in game). single: always a
+-- step of its own, also for the typing after it (a change made with a button).
+function Mixin:record(text, cursor, now, single)
     local current = self.states[self.i]
     if text == current.text then
         return
     end
     local delta = #text - #current.text
-    local kind = (delta < 0 and "delete") or (delta <= 4 and "type") or "paste"
+    local kind = (single and "single") or (delta < 0 and "delete") or (delta <= 4 and "type") or "paste"
     local atTop = self.i == #self.states
-    if atTop and kind ~= "paste" and kind == self.lastKind and self.lastTime and now - self.lastTime < GROUP_SECONDS
+    local groups = kind ~= "paste" and kind ~= "single"
+    if atTop and groups and kind == self.lastKind and self.lastTime and now - self.lastTime < GROUP_SECONDS
         and self.i > 1 then
         self.states[self.i] = { text = text, cursor = cursor } -- same group: replace the top
     else
@@ -42,6 +44,14 @@ function Mixin:record(text, cursor, now)
         self.i = #self.states
     end
     self.lastKind, self.lastTime = kind, now
+end
+
+function Mixin:canUndo()
+    return self.i > 1
+end
+
+function Mixin:canRedo()
+    return self.i < #self.states
 end
 
 -- The state to show, or nil when there is nothing to undo / redo.

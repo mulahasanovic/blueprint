@@ -150,7 +150,12 @@ function M.install(screen)
     function Region:GetFrameLevel() return 1 end
     function Region:SetChecked(v) self.checked = v end
     function Region:GetChecked() return self.checked end
-    function Region:IsEnabled() return true end
+    function Region:SetEnabled(v) self.disabled = not v end
+    function Region:IsEnabled() return not self.disabled end
+    function Region:SetScrollChild(child)
+        child:ClearAllPoints()
+        child:SetPoint("TOPLEFT", self, "TOPLEFT", 0, 0)
+    end
     function Region:GetVerticalScroll() return self.scroll or 0 end
     function Region:SetVerticalScroll(v) self.scroll = v end
     function Region:GetVerticalScrollRange() return 0 end
@@ -160,7 +165,7 @@ function M.install(screen)
     function Region:SetStartPoint(_, _, x, y) self.from = { x, y } end
     function Region:SetEndPoint(_, _, x, y) self.to = { x, y } end
 
-    _G.CreateFrame = function(kind, name, parent)
+    _G.CreateFrame = function(kind, name, parent, template)
         local f
         if kind == "EditBox" then
             f = makeEdit(kind)
@@ -175,6 +180,7 @@ function M.install(screen)
             f = region(kind, parent)
         end
         if name then _G[name] = f end
+        rawset(f, "template", template)
         return f
     end
 
@@ -220,6 +226,7 @@ function M.install(screen)
         f:fire("OnMouseUp", "LeftButton")
     end
     function env.click(f)
+        assert(not f.disabled, "that button is disabled")
         if f.scripts.OnMouseDown then
             env.press(f)
             env.release(f)

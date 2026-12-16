@@ -32,6 +32,25 @@ function Room.dock(screen, main, wantW, wantH)
     return main, Room.inside(screen, { x = screen.w - w, y = main.y, w = w, h = h })
 end
 
+-- Where a w x h panel goes next to a block: right of it, else left, else below or above, else over it.
+-- Always inside bounds. All rectangles are { x, y, w, h }, y down.
+function Room.beside(bounds, block, w, h)
+    local gap, right, bottom = 8, bounds.x + bounds.w, bounds.y + bounds.h
+    local x, y = block.x + block.w + gap, block.y
+    if x + w > right then
+        x = block.x - gap - w
+    end
+    if x < bounds.x then
+        x = block.x
+        if block.y + block.h + gap + h <= bottom then
+            y = block.y + block.h + gap
+        elseif block.y - gap - h >= bounds.y then
+            y = block.y - gap - h
+        end
+    end
+    return math.max(bounds.x, math.min(x, right - w)), math.max(bounds.y, math.min(y, bottom - h))
+end
+
 -- The panes to show in the main window: without a graph that has its own window. That can leave none;
 -- then the code box takes the room.
 function Room.panes(openIds, graphOut)

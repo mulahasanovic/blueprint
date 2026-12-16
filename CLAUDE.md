@@ -98,6 +98,8 @@ contains a clean `BlueprintMacro/` folder.
     Theme.lua      every colour, named by purpose. UI code never writes a colour itself
     MainFrame.lua  window, mode toggle (Graph / Code / Split), Simple/Advanced switch
     Canvas/        the graph pane: block texts, links to the code, camera (no frames), then widgets
+    EditPanel/     the panel next to a clicked block: Choices (what it offers), Content (what it shows,
+                   as data), EditPanel (widgets, edits, undo steps, the limit)
     Room.lua, GraphWindow.lua  the graph in its own window; windows never leave the game screen
     CodeView/      multi-line EditBox with colouring, line ↔ node mapping
     SpellPanel/    searchable spell list from the spellbook, drag source

@@ -49,8 +49,15 @@ local COLOURS = {
     wireYes = "ff7fd36b",
     wireNo = "ff9a8f80",
 
+    -- The edit panel next to a block: small buttons, and the ones that are chosen
+    edge = "ff8a6a2e",
+    choice = "ff2a241c",
+    choiceEdge = "ff5a4a32",
+    choiceOn = "ff2f5a35",
+    choiceOnEdge = "ff62a56c",
+
     counter = "ffb3b3b3",
-    panel = "ff0f0d0a",         -- behind the icon picker and the Shorten preview
+    panel = "ff0f0d0a",         -- behind the icon picker, the Shorten preview and the edit panel
     dialog = "e6000000",        -- behind questions
 }
 Theme.COLOURS = COLOURS

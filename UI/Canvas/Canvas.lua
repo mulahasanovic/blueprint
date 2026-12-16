@@ -171,6 +171,13 @@ function View:look()
     world:ClearAllPoints()
     world:SetPoint("TOPLEFT", frame, "TOPLEFT", x / camera.z, y / camera.z)
     self.onZoom(camera.z)
+    self.onMove()
+end
+
+-- The widget of the block a node belongs to, or nil.
+function View:blockOf(id)
+    local found = self.cards and UI.Link.of(self.cards, id)
+    return found and self.cards[found.first].widget
 end
 
 ---------------------------------------------------------------- what the window calls
@@ -286,15 +293,18 @@ function View:spanOf(id)
 end
 
 -- pane: the frame to fill. opts:
---   onPick(id, span)   a block was clicked
+--   onPick(id)         a block was clicked
 --   onZoom(z)          the view changed
 --   onPickZoom(z)      the player zoomed with the wheel
+--   onBackground()     a click next to the blocks
+--   onMove()           the blocks are somewhere else on the screen
+--   onHide()           the pane is hidden
 function Canvas.build(pane, opts)
     local frame = CreateFrame("Frame", nil, pane)
     frame:SetPoint("TOPLEFT", 4, -4)
     frame:SetPoint("BOTTOMRIGHT", -4, 4)
     frame:SetClipsChildren(true)
-    local view = { frame = frame, camera = UI.Camera.new(), onZoom = opts.onZoom,
+    local view = { frame = frame, camera = UI.Camera.new(), onZoom = opts.onZoom, onMove = opts.onMove,
         onPickZoom = opts.onPickZoom, problems = {},
         pools = { blocks = { used = 0 }, lines = { used = 0 }, pins = { used = 0 }, words = { used = 0 } } }
     for k, v in pairs(View) do
@@ -317,12 +327,15 @@ function Canvas.build(pane, opts)
             end
         end,
         onUp = function(button, part)
-            if button ~= "LeftButton" or view:stopDrag() or not part then
+            if button ~= "LeftButton" or view:stopDrag() then
+                return
+            elseif not part then
+                opts.onBackground()
                 return
             end
             local span = view:spanOf(part.node)
             if span then
-                opts.onPick(part.node, span)
+                opts.onPick(part.node)
             end
         end,
         onEnter = function(owner, part)
@@ -341,7 +354,10 @@ function Canvas.build(pane, opts)
     frame:SetScript("OnMouseDown", function(_, button) view.events.onDown(button) end)
     frame:SetScript("OnMouseUp", function(_, button) view.events.onUp(button) end)
     frame:SetScript("OnMouseWheel", function(_, delta) view:wheel(delta) end)
-    frame:SetScript("OnHide", function() view:stopDrag() end)
+    frame:SetScript("OnHide", function()
+        view:stopDrag()
+        opts.onHide()
+    end)
     frame:SetScript("OnShow", function()
         if view.stale then
             view:draw()

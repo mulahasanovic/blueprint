@@ -83,17 +83,7 @@ local function onKeyDown(view, key)
         deleteWord(view, key, selected)
     elseif key == "Z" or key == "Y" then
         local redo = key == "Y" or shift
-        local state
-        if redo then
-            state = view.history:redo()
-        else
-            state = view.history:undo()
-        end
-        if state then
-            C_Timer.After(0, function()
-                view:setText(state.text, state.cursor)
-            end)
-        end
+        C_Timer.After(0, function() view:undo(redo) end)
     end
 end
 
