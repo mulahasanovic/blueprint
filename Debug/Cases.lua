@@ -1007,6 +1007,18 @@ add({
 })
 
 add({
+    id = "edit.spell", ticket = "#70", kind = "guided",
+    question = "Can you change the spell from the panel, with your own spells and with any other name?",
+    steps = "Paste /cast [help] Heal; Smite and click a Then block: your spells are listed with their icons, without "
+        .. "passive ones, and the current one is marked. Type a part of a name: the list follows and the search box "
+        .. "stays in sight while you scroll. Press Enter: the first match is in the macro and the panel closes. Do it "
+        .. "again by clicking a spell. Type a spell of another class and press Enter: it's used as typed. Type A; B: "
+        .. "the panel says why not. Escape closes only the panel. Paste /cast Heal, click its Then block and use When "
+        .. "and on whom. Paste /use Hearthstone and change the item. Try one change in combat. Click Run.",
+    run = windowState,
+})
+
+add({
     id = "edit.undo", ticket = "#69", kind = "guided",
     question = "Do Undo and Redo, and the 255 limit, work for changes from the panel?",
     steps = "Make a few quick changes in the panel and type something in the code. Undo takes them back one "

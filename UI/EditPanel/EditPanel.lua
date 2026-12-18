@@ -12,6 +12,7 @@ local WIDTH, PAD, TOP = 268, 10, 30
 local INNER = WIDTH - 2 * PAD - 14 -- room for the scroll bar
 local MARGIN, TITLE_BAR = 6, 26 -- what stays free of the window around it
 local CHOICE_HEIGHT, GAP = 20, 4
+local SEARCH_HEIGHT, LIST_MAX = 28, 400 -- the search box above the spells, and how tall the panel gets with it
 
 local Panel = {}
 
@@ -31,6 +32,25 @@ local function choiceButton(parent)
     return b
 end
 
+-- A line of the spell list: icon and name.
+local function spellButton(parent)
+    local b = CreateFrame("Button", nil, parent)
+    b:SetSize(INNER, CHOICE_HEIGHT)
+    b.lit = b:CreateTexture(nil, "BACKGROUND")
+    b.lit:SetAllPoints()
+    b.lit:SetColorTexture(UI.Theme.rgba("choiceOn"))
+    b.icon = b:CreateTexture(nil, "ARTWORK")
+    b.icon:SetSize(16, 16)
+    b.icon:SetPoint("LEFT", 2, 0)
+    b.label = b:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+    b.label:SetPoint("LEFT", 24, 0)
+    b.label:SetWidth(INNER - 26)
+    b.label:SetJustifyH("LEFT")
+    b.label:SetWordWrap(false)
+    b:SetHighlightTexture("Interface\\QuestFrame\\UI-QuestTitleHighlight", "ADD")
+    return b
+end
+
 local MAKE = {
     texts = function(parent)
         local fs = parent:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
@@ -39,6 +59,7 @@ local MAKE = {
         return fs
     end,
     choices = choiceButton,
+    spells = spellButton,
     buttons = function(parent)
         local b = CreateFrame("Button", nil, parent, "UIPanelButtonTemplate")
         b:SetHeight(20)
@@ -150,7 +171,33 @@ function DRAW.buttons(self, item, y)
     return y + 24
 end
 
+function DRAW.spell(self, item, y)
+    local b = self:take("spells")
+    b.label:SetText(item.text)
+    b.icon:SetShown(item.icon ~= nil)
+    b.icon:SetTexture(item.icon)
+    b.lit:SetShown(item.on)
+    b:SetScript("OnClick", function() self:act(item.action) end)
+    self:at(b, 0, y)
+    return y + CHOICE_HEIGHT
+end
+
+-- The search box is above the scrolling part, so it stays in sight.
+function Panel:showSearch(hint)
+    local search = self.search
+    self.top = TOP + (hint and SEARCH_HEIGHT or 0)
+    self.scroll:SetPoint("TOPLEFT", PAD, -self.top)
+    if not hint then
+        search:ClearFocus()
+    end
+    search:SetShown(hint ~= nil)
+    if hint and search.Instructions then
+        search.Instructions:SetText(hint)
+    end
+end
+
 function Panel:draw()
+    self.state.spells = self.spells
     local content = UI.EditContent.of(self.opts.doc(), self.id, self.state)
     if not content then
         self:close()
@@ -160,6 +207,8 @@ function Panel:draw()
         pool.used = 0
     end
     self.title:SetText(content.title)
+    self:showSearch(content.search)
+    self.enter = content.enter
     local y = 0
     for _, item in ipairs(content.items) do
         y = DRAW[item.kind](self, item, y)
@@ -193,7 +242,7 @@ function Panel:place()
     local scale = block:GetEffectiveScale() / window:GetEffectiveScale()
     local bounds = { x = MARGIN, y = TITLE_BAR, w = window:GetWidth() - 2 * MARGIN,
         h = window:GetHeight() - TITLE_BAR - MARGIN }
-    local height = math.min(self.height + TOP + PAD, bounds.h)
+    local height = math.min(self.height + self.top + PAD, bounds.h, self.search:IsShown() and LIST_MAX or bounds.h)
     local x, y = UI.Room.beside(bounds, { x = (block:GetLeft() or 0) * scale - (window:GetLeft() or 0),
         y = (window:GetTop() or 0) - (block:GetTop() or 0) * scale, w = block:GetWidth() * scale,
         h = block:GetHeight() * scale }, WIDTH, height)
@@ -213,10 +262,11 @@ function Panel:edit(action)
         ns.Error(("The edit panel couldn't do %s on %s: %s"):format(action.edit, action.id, tostring(reason)))
         return
     end
-    self.state = {}
+    local before = self.state
+    self.state = { conditions = true } -- an edited option stays on its conditions
     local count = ns.Macro.Compiler.charCount(text)
     if count > doc.limit and count > doc.count then
-        self.state.refused = count
+        self.state = { refused = count, conditions = before.conditions, query = before.query }
         self.scroll:SetVerticalScroll(0) -- where it says so
     elseif text ~= doc.text then
         local id = self.id
@@ -225,8 +275,16 @@ function Panel:edit(action)
         self.editing = false
         self.id = UI.EditContent.after(doc, id)
         if self.id then
-            self.opts.pick(self.id)
+            local picked = action.edit == "setAction" -- done: show the spell
+            self.opts.pick(picked and self.id:match("^%d+%.%d+") .. ".a" or self.id)
+            if picked then
+                self:close()
+                return
+            end
         end
+    elseif action.edit == "setAction" then -- the same spell again
+        self:close()
+        return
     end
     if self.id then
         self:draw()
@@ -240,8 +298,11 @@ function Panel:act(action)
     if action.edit then
         self:edit(action)
     elseif action.pick then
-        self.state = { picking = true }
+        self.state = { picking = true, conditions = true }
         self.scroll:SetVerticalScroll(0)
+        self:draw()
+    elseif action.conditions then
+        self.state = { conditions = true }
         self:draw()
     elseif action.code then
         self:close()
@@ -257,17 +318,34 @@ end
 
 -- id: the node of the block that was clicked.
 function Panel:open(id)
-    self.id, self.state = id, {}
+    self.id, self.state, self.spells = id, {}, self.opts.spells()
     self.scroll:SetVerticalScroll(0)
+    self.search:SetText("")
     self.frame:Show()
     self:draw()
+    if self.search:IsShown() then
+        self.search:SetFocus()
+    end
+end
+
+-- Something was typed in the search box.
+function Panel:find(query)
+    if self.id and query ~= (self.state.query or "") then
+        self.state = { query = query }
+        self.scroll:SetVerticalScroll(0)
+        self:draw()
+    end
 end
 
 -- Returns whether it was open.
 function Panel:close()
     local open = self.id ~= nil
     self.id = nil
+    self.search:ClearFocus()
     self.frame:Hide()
+    if open then
+        self.opts.onClose()
+    end
     return open
 end
 
@@ -279,8 +357,8 @@ function Panel:changed()
 end
 
 -- opts: doc() and code() return the document and the code view; window() the window the graph is in;
--- block(id) the widget of a node's block; pick(id) selects a node in the code and the graph; shorten()
--- opens the Shorten preview.
+-- block(id) the widget of a node's block; pick(id) selects a node in the code and the graph; spells() the
+-- player's spells; shorten() opens the Shorten preview; onClose() runs after it closed.
 function EditPanel.build(parent, opts)
     local frame = CreateFrame("Frame", nil, parent)
     frame:Hide()
@@ -306,10 +384,27 @@ function EditPanel.build(parent, opts)
     scroll:SetScrollChild(child)
 
     local panel = { frame = frame, scroll = scroll, child = child, title = title, opts = opts, state = {},
-        pools = { texts = { used = 0 }, choices = { used = 0 }, buttons = { used = 0 }, crosses = { used = 0 } } }
+        pools = { texts = { used = 0 }, choices = { used = 0 }, buttons = { used = 0 }, crosses = { used = 0 },
+            spells = { used = 0 } } }
     for k, v in pairs(Panel) do
         panel[k] = v
     end
+    local ok, search = pcall(CreateFrame, "EditBox", nil, frame, "SearchBoxTemplate")
+    if not ok then
+        search = CreateFrame("EditBox", nil, frame, "InputBoxTemplate")
+    end
+    search:SetSize(INNER, 20)
+    search:SetPoint("TOPLEFT", PAD + 6, -TOP)
+    search:SetAutoFocus(false)
+    search:HookScript("OnTextChanged", function(self) panel:find(self:GetText()) end)
+    search:SetScript("OnEnterPressed", function()
+        if panel.enter then
+            panel:act(panel.enter)
+        end
+    end)
+    search:SetScript("OnEscapePressed", function() panel:close() end)
+    search:Hide()
+    panel.search, panel.top = search, TOP
     local x = CreateFrame("Button", nil, frame, "UIPanelCloseButton")
     x:SetSize(22, 22)
     x:SetPoint("TOPRIGHT", -2, -2)

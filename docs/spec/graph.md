@@ -112,8 +112,13 @@ edits (`Macro/Edits.lua`, `docs/spec/round-trip.md`).
   that's already too long shorter is always fine.
 - After a change the panel stays with the same Clause, also when its block changes kind
   (`Content.after`). Any other change of the text closes it.
-- When the graph leaves out the check block (`/cast A`), the command and the action show the conditions.
-- Lines the graph can't change, and for now actions and commands with several Clauses, show "Edit in the code".
+- When the graph leaves out the check block (`/cast A`), the command shows the conditions, and
+  the action leads to them with "When and on whom".
+- An action opens a search box over the player's castable spells (`Lookups.spells`, `Search.filter`); any other
+  name can be typed. Items and names are typed only (`Choices.TAKES`). Picking one closes the panel. While the
+  search box has the keyboard, the block stays marked.
+- Lines the graph can't change, sequences, actions that take nothing, and for now commands with several
+  Clauses show "Edit in the code".
 - The panel stays inside the window the graph is in (`Room.beside`) and scrolls when it's too tall.
 
 ## Tests

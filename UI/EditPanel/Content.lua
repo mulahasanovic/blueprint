@@ -1,15 +1,18 @@
 -- What the edit panel shows for a block (#69), as data: no frames here.
 --
--- Content.of returns { id, title, items } or nil when there is no such place. An item is one of
+-- Content.of returns { id, title, items, search?, enter? } or nil when there is no such place. search: the
+-- hint of a search box on top; enter: the action Enter does in it. An item is one of
 --   { kind = "heading", text }
 --   { kind = "text", text, colour? }            colour: a Theme name
 --   { kind = "row", text?, buttons, remove }    a condition: its two opposites, and the action of its x
 --   { kind = "choices", buttons }               small buttons, as many on a line as fit
 --   { kind = "buttons", buttons }               ordinary buttons
+--   { kind = "spell", text, icon?, on, action } a line of the spell list
 -- A button is { text, on?, action }, and an action one of
 --   { edit, id, value }   a function of Macro/Edits.lua and what to call it with
 --   { pick = true }       show the conditions to add
 --   { code = caret }      go to the code
+--   { conditions = true } show the conditions instead of the spells
 --   { shorten = true }    open the Shorten preview
 local _, ns = ...
 ns.UI = ns.UI or {}
@@ -166,6 +169,50 @@ local function conditions(doc, at, id, state)
     return { id = id, title = title, items = items }
 end
 
+local PICK = { spell = { "EDIT_PICK_SPELL", "EDIT_SEARCH_SPELL" }, item = { "EDIT_PICK_ITEM", "EDIT_TYPE_ITEM" },
+    name = { "EDIT_PICK_NAME", "EDIT_TYPE_NAME" } }
+
+-- What can be picked for an option's action: "spell", "item", "name" or nil for nothing.
+local function takes(cmd, clause)
+    local action = clause and clause.action
+    if cmd.mode == "list" then
+        return nil -- the steps of a sequence
+    end
+    return UI.EditChoices.TAKES[cmd.cmd] or (action and action.kind ~= "empty" and "name") or nil
+end
+
+-- The spell list and what's typed above it. hidden: the graph has no block for the conditions.
+local function picker(at, state, hidden)
+    local L, items, enter = ns.L, {}, nil
+    local cmd, clause = at.line.command, at.clause
+    local what = takes(cmd, clause)
+    local id, now = (clause or cmd).id, clause and clause.action.name
+    local typed = (state.query or ""):match("^%s*(.-)%s*$")
+    local function add(name, text, icon)
+        local action = { edit = "setAction", id = id, value = name }
+        items[#items + 1] = { kind = "spell", text = text, icon = icon, on = name == now, action = action }
+        enter = enter or (typed ~= "" and action) or nil
+    end
+    if hidden then
+        items[1] = { kind = "buttons", buttons = { { text = L.EDIT_CONDITIONS, action = { conditions = true } } } }
+    end
+    if typed:find("[;%[%]]") then
+        items[#items + 1] = { kind = "text", colour = "warning", text = L.EDIT_BAD_NAME }
+    else
+        local known = false
+        for _, spell in ipairs(what == "spell" and UI.Search.filter(state.spells or {}, typed) or {}) do
+            if not spell.passive then
+                known = known or spell.name:lower() == typed:lower()
+                add(spell.name, UI.ExplainText.escape(spell.name), spell.icon)
+            end
+        end
+        if typed ~= "" and not known then
+            add(typed, L.EDIT_USE_TYPED:format(UI.ExplainText.escape(typed)))
+        end
+    end
+    return { id = id, title = L[PICK[what][1]], search = L[PICK[what][2]], enter = enter, items = items }
+end
+
 -- What a block does, and the way to its code.
 local function other(doc, at, id)
     local L, line, items = ns.L, at.line, {}
@@ -183,8 +230,11 @@ local function other(doc, at, id)
     return { id = id, title = title, items = items }
 end
 
--- id: the block's node. state: { picking?, refused? }: is the list to add a condition open, and how many
--- characters the last, refused change would have made.
+-- id: the block's node. state, all optional:
+--   picking      the list to add a condition is open
+--   refused      how many characters the last, refused change would have made
+--   conditions   show the conditions where the spells would be
+--   spells       your spells, from Lookups.spells(); query: what's typed in the search box
 function Content.of(doc, id, state)
     local at = locate(doc, id)
     if not at then
@@ -199,8 +249,20 @@ function Content.of(doc, id, state)
     elseif at.group or (at.clause and at.inner == "") then
         content = conditions(doc, at, at.group and at.group.id or at.clause.id, state)
     elseif hidden then -- the other blocks stand in for it
+        local onAction = at.inner == ".a"
         at.clause, at.group = only, only and only.groups[1]
-        content = conditions(doc, at, (at.group or at.clause or at.line.command).id, state)
+        local what = takes(at.line.command, only)
+        local empty = not only or only.action.kind == "empty"
+        if empty then -- a spell or item is missing; a name isn't: /target [@focus] is whole without one
+            onAction = what ~= "name"
+        end
+        if what and onAction and not state.conditions then
+            content = picker(at, state, true)
+        else
+            content = conditions(doc, at, (at.group or at.clause or at.line.command).id, state)
+        end
+    elseif at.inner == ".a" and takes(at.line.command, at.clause) then
+        content = picker(at, state, false)
     else
         content = other(doc, at, id)
     end

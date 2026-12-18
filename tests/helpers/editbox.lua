@@ -39,6 +39,10 @@ function M.install(deferred)
         if box.scripts[name] then
             box.scripts[name](box, ...)
         end
+        local hooks = rawget(box, "hooks")
+        if hooks and hooks[name] then
+            hooks[name](box, ...)
+        end
     end
 
     local function editBox()
@@ -52,7 +56,17 @@ function M.install(deferred)
         end
         function b:HighlightText(s, e) self.marked = self.text:sub(s + 1, e) end
         function b:HasFocus() return self.focus == true end
-        function b:SetFocus()
+        function b:ClearFocus()
+            if self.focus then
+                self.focus = false
+                fire(self, "OnEditFocusLost")
+            end
+        end
+        function b:SetFocus() -- only one box has the keyboard
+            if env.box ~= self then
+                env.box:ClearFocus()
+                env.box = self
+            end
             self.focus = true
             fire(self, "OnEditFocusGained")
         end

@@ -2,7 +2,7 @@
 local M = require("tests.helpers.macro").load()
 local ns = { Macro = M }
 for _, path in ipairs({ "Locales/enUS.lua", "UI/Theme.lua", "UI/ExplainText.lua",
-    "UI/ProblemText.lua", "UI/Document.lua",
+    "UI/ProblemText.lua", "UI/Document.lua", "UI/Search.lua",
     "Model/Graph.lua", "UI/EditPanel/Choices.lua", "UI/EditPanel/Content.lua" }) do
     assert(loadfile(path))("BlueprintMacro", ns)
 end
@@ -127,7 +127,7 @@ end)
 describe("EditPanel content: other blocks", function()
     it("edits the conditions from the spell or the command when there's no check block", function()
         for _, id in ipairs({ "1.1.a", "1.cmd" }) do
-            local content = of("/cast Heal", id)
+            local content = of("/cast Heal", id, { conditions = true })
             assert.are.equal(L.GRAPH_ALWAYS, content.title)
             assert.are.equal("/cast [@focus] Heal", apply("/cast Heal", buttons(content)["Your focus"].action))
         end
@@ -139,12 +139,12 @@ describe("EditPanel content: other blocks", function()
         for _, text in ipairs({ "/target [@focus]", "/focus [@mouseover]", "/stopmacro [@focus]", "/cast [] Heal",
             "/cast A;", "/cast", "/cast ;", "/stopcasting" }) do
             for _, id in ipairs({ "1.cmd", "1.1.a" }) do
-                local b = buttons(of(text, id, {}))
+                local b = buttons(of(text, id, { conditions = true }))
                 assert.truthy(b[L.EDIT_ADD_CONDITION], text .. " " .. id)
                 apply(text, b["Your pet"].action)
             end
         end
-        local b = buttons(of("/target [@focus]", "1.cmd"))
+        local b = buttons(of("/target [@focus]", "1.1.a")) -- needs no name
         assert.is_true(b["Your focus"].on)
         assert.are.equal("/target", apply("/target [@focus]", b["Your target"].action))
     end)
@@ -152,7 +152,7 @@ describe("EditPanel content: other blocks", function()
     it("sends you to the code for what it can't edit", function()
         for _, case in ipairs({ { "/say hi", "1" }, { "/cast [help Heal", "1" }, { "/foo bar", "1" }, { "# note", "1" },
             { "/castsequence [help] A, B", "1.1.a" }, { "/castsequence [help] A, B", "1.1.seq.2" },
-            { "/cast [help] A; B", "1.1.a" }, { "/cast [help] A; B", "1.cmd" }, { "#showtooltip", "1" } }) do
+            { "/stopcasting [help]", "1.1.a" }, { "/cast [help] A; B", "1.cmd" }, { "#showtooltip", "1" } }) do
             local b = buttons(of(case[1], case[2]))
             assert.are.equal(#case[1], assert(b[L.EDIT_IN_CODE], case[1]).action.code, case[1])
             assert.is_nil(b[L.EDIT_ADD_CONDITION], case[1])
@@ -172,6 +172,82 @@ describe("EditPanel content: other blocks", function()
         assert.is_nil(buttons(tight)[L.UI_SHORTEN])
         -- Shortening saves a few characters here, but not enough for this change.
         assert.is_nil(buttons(of("/cast [target=focus] Heal; Smite", "1.1.g1", { refused = 290 }))[L.UI_SHORTEN])
+    end)
+end)
+
+describe("EditPanel content: picking a spell", function()
+    local SPELLS = { { name = "Smite", icon = 1 }, { name = "Meditation", icon = 2, passive = true },
+        { name = "Flash Heal", icon = 3 }, { name = "Heal", icon = 4 } }
+    local TEXT = "/cast [help] Heal; Smite"
+
+    local function pick(text, id, query, more)
+        local state = { spells = SPELLS, query = query }
+        for k, v in pairs(more or {}) do state[k] = v end
+        return of(text, id, state)
+    end
+    local function names(content)
+        local out = {}
+        for i, item in ipairs(items(content, "spell")) do out[i] = item.text end
+        return out
+    end
+
+    it("lists your castable spells with their icons, and marks the one it casts now", function()
+        local content = pick(TEXT, "1.1.a")
+        assert.are.same({ "Flash Heal", "Heal", "Smite" }, names(content))
+        local rows = items(content, "spell")
+        assert.are.same({ 3, false, true, false }, { rows[1].icon, rows[1].on, rows[2].on, rows[3].on })
+        assert.are.equal("/cast [help] Flash Heal; Smite", apply(TEXT, rows[1].action))
+        assert.are.equal(L.EDIT_PICK_SPELL, content.title)
+        assert.truthy(content.search)
+        assert.is_nil(content.enter)
+    end)
+
+    it("searches, best match first, and Enter takes it", function()
+        local content = pick(TEXT, "1.2.a", " heal ")
+        assert.are.same({ "Heal", "Flash Heal" }, names(content))
+        assert.are.equal("/cast [help] Heal; Heal", apply(TEXT, content.enter))
+    end)
+
+    it("takes any other name as typed, for other classes and ranks", function()
+        local content = pick(TEXT, "1.2.a", " Frostbolt(Rank 2) ")
+        assert.are.same({ L.EDIT_USE_TYPED:format("Frostbolt(Rank 2)") }, names(content))
+        assert.are.equal("/cast [help] Heal; Frostbolt(Rank 2)", apply(TEXT, content.enter))
+        -- Part of one of your spells: that one first, your text below it.
+        assert.are.same({ "Smite", L.EDIT_USE_TYPED:format("Smit") }, names(pick(TEXT, "1.2.a", "Smit")))
+    end)
+
+    it("refuses a name that would change the macro's structure", function()
+        for _, bad in ipairs({ "A; B", "[combat] A", "A]" }) do
+            local content = pick(TEXT, "1.2.a", bad)
+            assert.are.same({}, names(content))
+            assert.is_nil(content.enter)
+            assert.are.equal(L.EDIT_BAD_NAME, items(content, "text")[1].text)
+        end
+    end)
+
+    it("lets you type items and names", function()
+        local item = pick("/use [combat] Mana Potion; 13", "1.1.a")
+        assert.are.equal(L.EDIT_PICK_ITEM, item.title)
+        assert.are.same({}, names(item))
+        assert.are.equal("/use [combat] Hearthstone; 13",
+            apply("/use [combat] Mana Potion; 13", pick("/use [combat] Mana Potion; 13", "1.1.a", "Hearthstone").enter))
+        assert.are.equal(L.EDIT_PICK_NAME, pick("/target [combat] Bob; Al", "1.1.a").title)
+    end)
+
+    it("fills in a command that has no spell yet", function()
+        for text, id in pairs({ ["/cast"] = "1.cmd", ["/cast [help]"] = "1.1.a", ["/cast [help] ; A"] = "1.1.a" }) do
+            local done = M.Parser.parse(apply(text, pick(text, id, "Heal").enter))
+            assert.are.equal("Heal", done.lines[1].command.clauses[1].action.name)
+        end
+    end)
+
+    it("leads to the conditions when the graph has no block for them", function()
+        assert.is_true(buttons(pick("/cast Heal", "1.1.a"))[L.EDIT_CONDITIONS].action.conditions)
+        assert.is_nil(buttons(pick(TEXT, "1.1.a"))[L.EDIT_CONDITIONS])
+        local content = pick("/cast Heal", "1.1.a", nil, { conditions = true })
+        assert.truthy(buttons(content)[L.EDIT_ADD_CONDITION])
+        assert.is_nil(content.search)
+        assert.is_nil(pick("/cast Heal", "1.cmd").search) -- the command block is about when
     end)
 end)
 

@@ -48,5 +48,14 @@ function Choices.find(condition)
     return condition.known and byKey[key] or nil
 end
 
+-- What the text after a command is, for those the panel can fill in: a spell from your spellbook, or an
+-- item or name you type.
+Choices.TAKES = {
+    cast = "spell", cancelaura = "spell", petautocaston = "spell", petautocastoff = "spell",
+    petautocasttoggle = "spell", pingspell = "spell",
+    use = "item", usetoy = "item", equip = "item", pingitem = "item",
+    target = "name", targetexact = "name", assist = "name",
+}
+
 -- Units for the Target override. "target" stands for none: your target.
 Choices.UNITS = { "target", "mouseover", "focus", "player", "pet", "targettarget", "cursor", "party1", "boss1" }

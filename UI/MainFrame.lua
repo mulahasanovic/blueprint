@@ -503,8 +503,8 @@ end
 -- (#45). at: a caret position, or nil for none.
 function widgets.followCaret(at)
     local list, rows = widgets.rowList, widgets.rows
-    if not list then
-        return
+    if not list or (at == nil and widgets.editPanel.id) then
+        return -- typing in the edit panel: its block stays marked
     end
     -- A block clicked in the graph says which node is meant, until the cursor moves on.
     local picked = widgets.picked
@@ -761,6 +761,12 @@ local function buildEditing()
         window = function() return graphOut() and widgets.graphWindow.frame or frame end,
         block = function(id) return widgets.graph:blockOf(id) end,
         pick = pick,
+        spells = function() return ns.Lookups.spells() end,
+        onClose = function()
+            if not widgets.code.edit:HasFocus() then
+                widgets.followCaret(nil) -- it kept its block lit
+            end
+        end,
         shorten = function() widgets.shortenPreview:open(doc) end,
     })
 end
