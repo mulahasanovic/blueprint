@@ -586,6 +586,26 @@ local function buildGraphPane(pane)
             pick(id)
             widgets.editPanel:open(id)
         end,
+        onAdd = function(add, node)
+            local panel = widgets.editPanel
+            if add == "condition" then
+                pick(node)
+                panel:open(node, { picking = true })
+            elseif add == "when" then
+                pick(node .. ".cmd")
+                panel:open(node .. ".cmd", { picking = true, conditions = true })
+            else -- about no block yet, so none is marked
+                panel:close()
+                widgets.code.edit:ClearFocus()
+                highlightSpan(nil)
+                widgets.followCaret(nil)
+            end
+            if add == "start" then
+                panel:open("+command", { command = "/cast" })
+            elseif add == "option" or add == "command" then
+                panel:open("+" .. add .. (node ~= "" and "." .. node or ""))
+            end
+        end,
         onBackground = function() widgets.editPanel:close() end,
         onMove = function() widgets.editPanel:place() end,
         onHide = function() widgets.editPanel:close() end,

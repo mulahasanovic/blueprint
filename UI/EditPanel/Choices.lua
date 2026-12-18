@@ -39,6 +39,10 @@ add("you", "pet")
 add("you", "channeling")
 add("you", "form")
 
+function Choices.byKey(key)
+    return byKey[key]
+end
+
 -- The choice a Condition of the AST is, or nil when it isn't one of them.
 function Choices.find(condition)
     local key = condition.canonical
@@ -56,6 +60,18 @@ Choices.TAKES = {
     use = "item", usetoy = "item", equip = "item", pingitem = "item",
     target = "name", targetexact = "name", assist = "name",
 }
+
+-- The commands "+ command" offers: the word, and the locale key of what it does.
+Choices.COMMANDS = {
+    { word = "/cast", key = "EDIT_CMD_cast" }, { word = "/use", key = "EDIT_CMD_use" },
+    { word = "/stopcasting", key = "EDIT_CMD_stopcasting" }, { word = "/target", key = "EDIT_CMD_target" },
+    { word = "/focus", key = "EDIT_CMD_focus" }, { word = "/cancelaura", key = "EDIT_CMD_cancelaura" },
+    { word = "/startattack", key = "EDIT_CMD_startattack" }, { word = "/petattack", key = "EDIT_CMD_petattack" },
+    { word = "/dismount", key = "EDIT_CMD_dismount" },
+}
+
+-- Conditions that can't both be true: adding one takes the other away.
+Choices.OPPOSITE = { help = "harm", harm = "help" }
 
 -- Units for the Target override. "target" stands for none: your target.
 Choices.UNITS = { "target", "mouseover", "focus", "player", "pet", "targettarget", "cursor", "party1", "boss1" }

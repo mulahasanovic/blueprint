@@ -117,8 +117,18 @@ edits (`Macro/Edits.lua`, `docs/spec/round-trip.md`).
 - An action opens a search box over the player's castable spells (`Lookups.spells`, `Search.filter`); any other
   name can be typed. Items and names are typed only (`Choices.TAKES`). Picking one closes the panel. While the
   search box has the keyboard, the block stays marked.
-- Lines the graph can't change, sequences, actions that take nothing, and for now commands with several
-  Clauses show "Edit in the code".
+- Lines the graph can't change, sequences, actions that take nothing, and the Start block of a command
+  with several Clauses show "Edit in the code".
+- **"+" buttons (#71).** `Content.adds` says which ones there are, `Layout.plan` / `place` put them where they
+  cover no block or wire. "+ condition" is inside a check block with one bracket, "+ when…" stands in for a
+  check block the graph leaves out, "+ option" is below a command's Clauses (only once it has an action),
+  and "+ command" is last. They aren't nodes: ids like `+option.2` and `+command` name them.
+- A new option is a draft in the panel's state (conditions, target, then its action) and is written only when
+  complete, above the Clause that always matches. Where the unit is the name (`/target [@focus]`), picking one
+  completes it and no name is asked for. Friend and enemy replace each other in a draft.
+- An empty graph shows "Cast a spell", which also writes `#showtooltip`.
+- Up, Down and Delete act on the Clause, or on the whole line when it has one Clause. Deleting doesn't ask: Undo
+  brings it back. The panel follows what moved (`Content.next`) and closes after a delete.
 - The panel stays inside the window the graph is in (`Room.beside`) and scrolls when it's too tall.
 
 ## Tests

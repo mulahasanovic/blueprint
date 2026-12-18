@@ -45,6 +45,7 @@ local COLOURS = {
     label = "ffcbbfae",         -- the #showtooltip note above the blocks
     labelEdge = "ff4a3d2a",
     reason = "ffdddddd",        -- why an option never runs
+    add = "ffcbb57a",           -- the "+" buttons
     wireStart = "ffdddddd",
     wireYes = "ff7fd36b",
     wireNo = "ff9a8f80",

@@ -12,6 +12,7 @@ local LABEL_GAP, GROUP_GAP, CHECK_GAP, ACTION_GAP = 6, 18, 20, 12
 local START_COLUMN, ACTION_COLUMN = 26, 34 -- room for the wires between columns
 local START_PIN = 24    -- the start wire joins near the top of a tall box
 local NO_PIN = 20       -- the "no" wire runs down near the left edge
+local ADD_GAP = 6        -- around a "+" button
 local CURVE_STEPS = 12  -- straight pieces per curve
 
 ---------------------------------------------------------------- which boxes
@@ -62,16 +63,35 @@ end
 
 -- graph: Model/Graph.lua. Returns { boxes, groups, labels }; every box has key, kind ("label" or a
 -- block kind), blocks (more than one for stacked brackets) and group; first marks a command's first
--- check. Set w and h on each box, then place.
-function Layout.plan(graph)
-    local plan = { boxes = {}, labels = {}, groups = {} }
+-- check, and grows a check with room for "+ condition".
+-- adds, optional: the "+" buttons wanted, { command = bool, [line id] = { condition, when, option } }.
+-- They come back as plan.adds, each { add = "when" | "option" | "command", node = line id or "" }.
+-- Set w and h on each box and each add, then place.
+function Layout.plan(graph, adds)
+    local plan = { boxes = {}, labels = {}, groups = {}, adds = {} }
+    local function add(kind, node)
+        plan.adds[#plan.adds + 1] = { add = kind, node = node }
+        return plan.adds[#plan.adds]
+    end
     for i, label in ipairs(graph.labels) do
         local box = { key = "label" .. label.node, kind = "label", group = 0,
             blocks = { { key = "label" .. label.node, kind = "label", node = label.node, lines = label.lines } } }
         plan.labels[i], plan.boxes[#plan.boxes + 1] = box, box
     end
     for i, group in ipairs(graph.groups) do
-        plan.groups[i] = planGroup(plan, group, i)
+        local planned, wanted = planGroup(plan, group, i), adds and adds[group.node] or {}
+        plan.groups[i], planned.adds = planned, {}
+        for _, run in ipairs(planned.runs) do
+            run.check.grows = wanted.condition and #run.check.blocks == 1 or nil
+        end
+        for _, kind in ipairs({ "when", "option" }) do
+            if wanted[kind] then
+                planned.adds[#planned.adds + 1] = add(kind, group.node)
+            end
+        end
+    end
+    if adds and adds.command then
+        plan.command = add("command", "")
     end
     return plan
 end
@@ -102,8 +122,8 @@ local function curve(x1, y1, x2, y2)
     return points
 end
 
--- plan: from Layout.plan, with w and h on every box. round: optional, moves a position onto the caller's
--- grid (whole screen pixels). Sets x and y on the boxes. Returns { w, h, wires }, each wire
+-- plan: from Layout.plan, with w and h on every box and add. round: optional, moves a position onto the caller's
+-- grid (whole screen pixels). Sets x and y on them. Returns { w, h, wires }, each wire
 -- { from, to, kind, faded?, points } by box key.
 function Layout.place(plan, round)
     round = round or function(v) return v end
@@ -158,7 +178,18 @@ function Layout.place(plan, round)
             wire(check, action, "yes", allFaded(check))
             previous = check
         end
+        local addX = checkX
+        for i, add in ipairs(group.adds) do -- in a row below everything else of the command
+            local below = put(add, addX, bottom + ADD_GAP)
+            addX = add.x + add.w + ADD_GAP
+            if i == #group.adds then
+                bottom = below
+            end
+        end
         y = bottom + GROUP_GAP
+    end
+    if plan.command then
+        put(plan.command, MARGIN, y)
     end
     return out
 end

@@ -125,7 +125,8 @@ function View:draw()
         self.graph = ns.Model.Graph.build(doc.result, doc.report, doc.explanation, ns.L)
         self.graphOf = doc.result
     end
-    local plan = ns.Model.Layout.plan(self.graph)
+    local plan = ns.Model.Layout.plan(self.graph, #self.graph.groups + #self.graph.labels > 0
+        and UI.EditContent.adds(doc) or nil)
     self.cards = {}
     for i, box in ipairs(plan.boxes) do
         local content = UI.BlockText.of(box)
@@ -133,7 +134,17 @@ function View:draw()
         UI.Blocks.fill(widget, box, content, snap)
         self.cards[i] = { box = box, content = content, widget = widget }
     end
+    self.addWidgets = {}
+    for _, add in ipairs(plan.adds) do
+        local b = self:take("adds", function() return UI.Blocks.newAdd(world, self.events) end)
+        UI.Blocks.fillAdd(b, add, snap)
+        self.addWidgets["+" .. add.add .. (add.node ~= "" and "." .. add.node or "")] = { add = add, widget = b }
+    end
     local placed = ns.Model.Layout.place(plan, snap)
+    for _, a in pairs(self.addWidgets) do
+        a.widget:ClearAllPoints()
+        a.widget:SetPoint("TOPLEFT", world, "TOPLEFT", a.add.x, -a.add.y)
+    end
     for _, card in ipairs(self.cards) do
         card.widget:ClearAllPoints()
         card.widget:SetPoint("TOPLEFT", world, "TOPLEFT", card.box.x, -card.box.y)
@@ -144,6 +155,7 @@ function View:draw()
     self:hideUnused()
     world:SetSize(math.max(1, placed.w), math.max(1, placed.h))
     self.hint:SetShown(#plan.boxes == 0)
+    self.start:SetShown(#plan.boxes == 0)
     self.problems = UI.Link.problems(doc, self.cards)
     self.camera:setGraph(placed.w, placed.h)
     self:paint()
@@ -174,8 +186,12 @@ function View:look()
     self.onMove()
 end
 
--- The widget of the block a node belongs to, or nil.
+-- The widget of the block a node belongs to, or of a "+" button ("+command", "+option.2"), or nil.
 function View:blockOf(id)
+    if id:sub(1, 1) == "+" then
+        local add = self.addWidgets and self.addWidgets[id]
+        return add and add.widget or (self.start:IsShown() and self.start) or nil
+    end
     local found = self.cards and UI.Link.of(self.cards, id)
     return found and self.cards[found.first].widget
 end
@@ -296,6 +312,8 @@ end
 --   onPick(id)         a block was clicked
 --   onZoom(z)          the view changed
 --   onPickZoom(z)      the player zoomed with the wheel
+--   onAdd(add, node)   a "+" button: "condition" (node: the bracket), "when" or "option" (node: the line),
+--                      "command", or "start" on an empty graph
 --   onBackground()     a click next to the blocks
 --   onMove()           the blocks are somewhere else on the screen
 --   onHide()           the pane is hidden
@@ -306,7 +324,8 @@ function Canvas.build(pane, opts)
     frame:SetClipsChildren(true)
     local view = { frame = frame, camera = UI.Camera.new(), onZoom = opts.onZoom, onMove = opts.onMove,
         onPickZoom = opts.onPickZoom, problems = {},
-        pools = { blocks = { used = 0 }, lines = { used = 0 }, pins = { used = 0 }, words = { used = 0 } } }
+        pools = { blocks = { used = 0 }, lines = { used = 0 }, pins = { used = 0 }, words = { used = 0 },
+            adds = { used = 0 } } }
     for k, v in pairs(View) do
         view[k] = v
     end
@@ -316,8 +335,14 @@ function Canvas.build(pane, opts)
     view.world = CreateFrame("Frame", nil, frame)
     view.world:SetSize(1, 1)
     view.hint = frame:CreateFontString(nil, "OVERLAY", "GameFontDisable")
-    view.hint:SetPoint("TOPLEFT", 10, -10)
+    view.hint:SetPoint("TOP", frame, "CENTER", 0, -8)
+    view.hint:SetWidth(240)
     view.hint:SetText(ns.L.UI_GRAPH_HINT)
+    view.start = CreateFrame("Button", nil, frame, "UIPanelButtonTemplate") -- an empty macro starts here
+    view.start:SetText(ns.L.EDIT_START)
+    view.start:SetSize(math.max(140, view.start:GetTextWidth() + 40), 26)
+    view.start:SetPoint("BOTTOM", frame, "CENTER", 0, 4)
+    view.start:SetScript("OnClick", function() opts.onAdd("start", "") end)
 
     -- Blocks take the mouse from the pane, so they pass a drag on.
     view.events = {
@@ -332,6 +357,9 @@ function Canvas.build(pane, opts)
             elseif not part then
                 opts.onBackground()
                 return
+            elseif part.add then
+                opts.onAdd(part.add, part.node)
+                return
             end
             local span = view:spanOf(part.node)
             if span then
@@ -339,7 +367,7 @@ function Canvas.build(pane, opts)
             end
         end,
         onEnter = function(owner, part)
-            local span = not view.drag and part and view:spanOf(part.node)
+            local span = not view.drag and part and not part.add and view:spanOf(part.node)
             if span then -- the exact code
                 local r, g, b, a = UI.Theme.rgba("text")
                 GameTooltip:SetOwner(owner, "ANCHOR_RIGHT")

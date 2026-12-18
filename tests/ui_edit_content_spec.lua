@@ -41,7 +41,8 @@ local function buttons(content)
 end
 
 local function apply(text, action)
-    local edits = assert(M.Edits[action.edit](M.Parser.parse(text), action.id, action.value))
+    local edits, why = M.Edits[action.edit](M.Parser.parse(text), action.id, action.value)
+    assert(edits, ("%s on %q: %s"):format(action.edit, text, tostring(why)))
     return assert(M.Compiler.apply(text, edits))
 end
 
@@ -251,6 +252,141 @@ describe("EditPanel content: picking a spell", function()
     end)
 end)
 
+describe("EditPanel content: moving and deleting", function()
+    local TEXT = "/cast [help] A; [harm] B; C\n/say hi\n/stopcasting"
+
+    local function foot(text, id, state) return buttons(of(text, id, state)) end
+
+    it("moves an option among the options, and stops at the ends", function()
+        local b = foot(TEXT, "1.2.g1")
+        assert.are.equal("/cast [harm] B; [help] A; C\n/say hi\n/stopcasting", apply(TEXT, b[L.EDIT_UP].action))
+        assert.are.equal("/cast [help] A; C; [harm] B\n/say hi\n/stopcasting", apply(TEXT, b[L.EDIT_DOWN].action))
+        assert.is_true(foot(TEXT, "1.1.a")[L.EDIT_UP].disabled)
+        assert.is_true(foot(TEXT, "1.3")[L.EDIT_DOWN].disabled)
+        assert.is_true(foot("/cast [help] A; B;", "1.2")[L.EDIT_DOWN].disabled) -- nothing after the last ;
+    end)
+
+    it("moves a whole line from its command, its note or its only option", function()
+        assert.are.equal("/say hi\n/cast [help] A; [harm] B; C\n/stopcasting",
+            apply(TEXT, foot(TEXT, "1.cmd")[L.EDIT_DOWN].action))
+        assert.are.equal("/cast [help] A; [harm] B; C\n/stopcasting\n/say hi",
+            apply(TEXT, foot(TEXT, "2")[L.EDIT_DOWN].action))
+        assert.are.equal("/cast [help] A; [harm] B; C\n/stopcasting\n/say hi",
+            apply(TEXT, foot(TEXT, "3.cmd")[L.EDIT_UP].action))
+        assert.is_nil(foot("#showtooltip\n/cast A", "2.1.a")[L.EDIT_UP]) -- nowhere to go
+    end)
+
+    it("deletes an option, an \"or\", a line, and the tooltip", function()
+        assert.are.equal("/cast [help] A; C\n/say hi\n/stopcasting",
+            apply(TEXT, foot(TEXT, "1.2.a")[L.EDIT_DELETE_OPTION].action))
+        assert.are.equal("/cast [help] A; [harm] B; C\n/stopcasting",
+            apply(TEXT, foot(TEXT, "2")[L.EDIT_DELETE_LINE].action))
+        assert.are.equal("", apply("#showtooltip\n/cast A", foot("#showtooltip\n/cast A", "2.cmd",
+            { conditions = true })[L.EDIT_DELETE_COMMAND].action))
+        assert.are.equal("/cast A", apply("#showtooltip\n/cast A", foot("#showtooltip\n/cast A", "1")[
+            L.EDIT_DELETE_LINE].action))
+        assert.are.equal("/cast [harm] A; B", apply("/cast [help][harm] A; B",
+            foot("/cast [help][harm] A; B", "1.1.g1")[L.EDIT_DELETE_OR].action))
+        assert.is_nil(foot(TEXT, "1.1.g1")[L.EDIT_DELETE_OR])
+    end)
+end)
+
+describe("EditPanel content: something new", function()
+    local TEXT = "/cast [help] Heal; Smite"
+
+    local function step(text, id, label, state)
+        local b = assert(buttons(of(text, id, state))[label], "no " .. label)
+        return b.action
+    end
+
+    it("asks when, then what, and writes the option above the one that always matches", function()
+        local first = of(TEXT, "+option.1")
+        assert.are.equal(L.EDIT_NEW_OPTION, first.title)
+        assert.is_nil(buttons(first)[L.EDIT_NEXT_SPELL]) -- not without a condition
+        local state = step(TEXT, "+option.1", L.EDIT_COND_combat, {})
+        state = step(TEXT, "+option.1", L.EDIT_COND_NO_combat, state)
+        state = step(TEXT, "+option.1", "Your focus", state)
+        assert.is_true(buttons(of(TEXT, "+option.1", state))["Your focus"].on)
+        state = step(TEXT, "+option.1", L.EDIT_NEXT_SPELL, state)
+        state.query = "Renew"
+        assert.are.equal("/cast [help] Heal; [@focus,nocombat] Renew; Smite",
+            apply(TEXT, of(TEXT, "+option.1", state).enter))
+        state.query = nil
+        assert.is_false(buttons(of(TEXT, "+option.1", step(TEXT, "+option.1", L.EDIT_CONDITIONS, state)))[
+            L.EDIT_COND_combat].on) -- and back
+    end)
+
+    it("asks for a name or a unit, not both, where the unit is the name", function()
+        local text = "/target Bob"
+        local state = step(text, "+option.1", L.EDIT_COND_combat, {})
+        assert.truthy(buttons(of(text, "+option.1", state))[L.EDIT_NEXT_NAME])
+        state = step(text, "+option.1", "Your focus", state)
+        assert.is_nil(buttons(of(text, "+option.1", state))[L.EDIT_NEXT_NAME])
+        assert.are.equal("/target [@focus,combat]; Bob",
+            apply(text, step(text, "+option.1", L.EDIT_ADD_OPTION, state)))
+        for _, whole in ipairs({ "/target [@focus,harm]", "/focus [@mouseover,help]" }) do
+            assert.is_true(Content.adds(document(whole))["1"].option, whole)
+            state = step(whole, "+option.1", "Your pet", step(whole, "+option.1", L.EDIT_COND_combat, {}))
+            assert.are.equal(whole .. "; [@pet,combat]",
+                apply(whole, step(whole, "+option.1", L.EDIT_ADD_OPTION, state)))
+        end
+    end)
+
+    it("doesn't offer the tooltip when #show is there", function()
+        for _, item in ipairs(items(of("#show Heal\n/cast Heal", "+command"), "spell")) do
+            assert.are_not.equal(L.EDIT_ADD_TOOLTIP, item.text)
+        end
+    end)
+
+    it("lets friend and enemy replace each other, and takes conditions out again", function()
+        local state = step(TEXT, "+option.1", L.EDIT_COND_help, {})
+        state = step(TEXT, "+option.1", L.EDIT_COND_harm, state)
+        assert.are.equal(1, #state.draft.conditions)
+        local row = items(of(TEXT, "+option.1", state), "row")[1]
+        assert.are.equal(0, #row.remove.draft.conditions)
+    end)
+
+    it("adds commands: at once, or after picking what they need", function()
+        local function row(text, label)
+            for _, item in ipairs(items(of(text, "+command"), "spell")) do
+                if item.text == label then return item.action end
+            end
+        end
+        assert.are.equal("/cast A\n/stopcasting", apply("/cast A", row("/cast A", L.EDIT_CMD_stopcasting)))
+        local state = row("/cast A", L.EDIT_CMD_use)
+        state.query = "Hearthstone"
+        assert.are.equal("/cast A\n/use Hearthstone", apply("/cast A", of("/cast A", "+command", state).enter))
+        assert.are.equal("#showtooltip\n/cast A", apply("/cast A", row("/cast A", L.EDIT_ADD_TOOLTIP)))
+        assert.is_nil(row("#showtooltip\n/cast A", L.EDIT_ADD_TOOLTIP))
+        assert.are.equal("#showtooltip\n/cast Heal",
+            apply("", of("", "+command", { command = "/cast", query = "Heal" }).enter))
+    end)
+
+    it("offers only commands the game knows, with no problems in the result", function()
+        for _, c in ipairs(Choices.COMMANDS) do
+            local text = apply("", { edit = "addCommand", id = c.word, value = Choices.TAKES[c.word:sub(2)]
+                and { name = "Heal" } or nil })
+            for _, d in ipairs(document(text).report.diagnostics) do
+                assert.are_not.equal("error", d.severity, text)
+                assert.are_not.equal("warning", d.severity, text)
+            end
+            assert.truthy(rawget(L, c.key))
+        end
+    end)
+
+    it("says where the graph gets its + buttons", function()
+        local adds = Content.adds(document(
+            "/cast [help] A; B\n/stopcasting\n/cast A\n/cast\n/say hi\n/castsequence [help] A, B"))
+        assert.is_true(adds.command)
+        assert.are.same({ condition = true, when = false, option = true }, adds["1"])
+        assert.are.same({ condition = true, when = true, option = false }, adds["2"])
+        assert.are.same({ condition = true, when = true, option = true }, adds["3"])
+        assert.are.same({ condition = true, when = true, option = false }, adds["4"]) -- first its own spell
+        assert.is_nil(adds["5"])
+        assert.are.same({ condition = true, when = false, option = false }, adds["6"])
+    end)
+end)
+
 describe("EditPanel content: after an edit", function()
     it("stays with the same option", function()
         local function after(text, id) return Content.after(document(text), id) end
@@ -289,7 +425,7 @@ describe("EditPanel choices", function()
                 for _, picking in ipairs({ true, false }) do
                     local content = Content.of(doc, n.id, { picking = picking })
                     for _, b in pairs(buttons(content)) do
-                        if b.action.edit then apply(text, b.action) end
+                        if b.action.edit and not b.disabled then apply(text, b.action) end
                     end
                 end
             end)

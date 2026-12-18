@@ -138,3 +138,32 @@ function Blocks.paint(f, isLit, problem)
     end
     f.edge:SetColorTexture(UI.Theme.rgba(any and "blockLit" or problem or (f.isLabel and "labelEdge" or "blockEdge")))
 end
+
+-- A "+" button next to the blocks. add: from Model/Layout.lua; gets its size here.
+local ADD_TEXT = { when = "EDIT_WHEN", option = "EDIT_OPTION", command = "EDIT_NEW" }
+
+function Blocks.newAdd(world, events)
+    local b = CreateFrame("Button", nil, world)
+    b.edge = b:CreateTexture(nil, "BACKGROUND", nil, -2)
+    b.edge:SetAllPoints()
+    b.edge:SetColorTexture(UI.Theme.rgba("choiceEdge"))
+    b.body = b:CreateTexture(nil, "BACKGROUND", nil, -1)
+    b.body:SetColorTexture(UI.Theme.rgba("choice"))
+    b.words = b:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+    b.words:SetPoint("CENTER")
+    b.words:SetTextColor(UI.Theme.rgba("add"))
+    b:SetHighlightTexture("Interface\\QuestFrame\\UI-QuestTitleHighlight", "ADD")
+    listen(b, events, function() return b.part end)
+    return b
+end
+
+function Blocks.fillAdd(b, add, snap)
+    b.words:SetText(ns.L[ADD_TEXT[add.add]])
+    b.part = { add = add.add, node = add.node, text = b.words:GetText() }
+    add.w, add.h = snap(b.words:GetStringWidth() + 14), snap(18)
+    b:SetSize(add.w, add.h)
+    local border = snap(1, 1)
+    b.body:ClearAllPoints()
+    b.body:SetPoint("TOPLEFT", border, -border)
+    b.body:SetPoint("BOTTOMRIGHT", -border, border)
+end

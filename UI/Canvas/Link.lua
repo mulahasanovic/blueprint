@@ -15,7 +15,9 @@ end
 local function eachPart(cards, fn)
     for c, card in ipairs(cards) do
         for p, part in ipairs(card.content.parts) do
-            fn(c, p, part)
+            if not part.add then
+                fn(c, p, part)
+            end
         end
     end
 end

@@ -162,10 +162,10 @@ local function decidesNothing(phrases, cmd, clause)
         and not (only.target and phrases.aim(cmd, clause) == "on"))
 end
 
--- The options the graph shows: not an empty one after the last semicolon.
-local function optionsOf(phrases, cmd)
+-- The Clauses of a command the graph shows: not an empty one after the last semicolon.
+function Graph.options(phrases, cmd)
     local options = {}
-    for _, clause in ipairs(cmd.clauses or {}) do
+    for _, clause in ipairs(cmd and cmd.clauses or {}) do
         if not phrases.isTrailing(cmd, clause) then
             options[#options + 1] = clause
         end
@@ -176,7 +176,7 @@ end
 -- Does the graph leave out the check block of this command's only option? Also returns that option, or
 -- nil when the command has none. phrases: Explainer.phrases(...).
 function Graph.hidesCheck(phrases, cmd)
-    local options = optionsOf(phrases, cmd)
+    local options = Graph.options(phrases, cmd)
     local only = options[1] or (cmd.clauses or {})[1]
     return #options == 0 or (#options == 1 and decidesNothing(phrases, cmd, only)), only
 end
@@ -194,7 +194,7 @@ local function commandGroup(ctx, line)
 
     local start = add({ key = cmd.id, node = cmd.id, kind = "command",
         segments = { ctx.phrases.code(cmd.word, cmd.id) } })
-    local options = optionsOf(ctx.phrases, cmd)
+    local options = Graph.options(ctx.phrases, cmd)
     if #options == 0 then
         options[1] = ctx.phrases.emptyClause()
     end

@@ -163,7 +163,11 @@ function DRAW.buttons(self, item, y)
     for _, data in ipairs(item.buttons) do
         local b = self:take("buttons")
         b:SetText(data.text)
-        b:SetWidth(b:GetTextWidth() + 24)
+        b:SetWidth(math.min(INNER, b:GetTextWidth() + 24))
+        b:SetEnabled(not data.disabled)
+        if x > 0 and x + b:GetWidth() > INNER then
+            x, y = 0, y + 24
+        end
         b:SetScript("OnClick", function() self:act(data.action) end)
         self:at(b, x, y)
         x = x + b:GetWidth() + GAP
@@ -266,21 +270,28 @@ function Panel:edit(action)
     self.state = { conditions = true } -- an edited option stays on its conditions
     local count = ns.Macro.Compiler.charCount(text)
     if count > doc.limit and count > doc.count then
-        self.state = { refused = count, conditions = before.conditions, query = before.query }
+        self.state = before -- still there to try something else
+        self.state.refused, self.state.picking = count, nil
         self.scroll:SetVerticalScroll(0) -- where it says so
     elseif text ~= doc.text then
         local id = self.id
         self.editing = true
         securecallfunction(code.replace, code, text, edits[1].s - 1 + #edits[1].replacement)
         self.editing = false
-        self.id = UI.EditContent.after(doc, id)
+        if before.picking then
+            self.scroll:SetVerticalScroll(0) -- the list is gone: show the new condition
+        end
+        local stays
+        self.id, stays = UI.EditContent.next(doc, id, action, edits)
+        if action.edit:match("^move") then
+            self.state = { conditions = before.conditions }
+        end
         if self.id then
-            local picked = action.edit == "setAction" -- done: show the spell
-            self.opts.pick(picked and self.id:match("^%d+%.%d+") .. ".a" or self.id)
-            if picked then
-                self:close()
-                return
-            end
+            self.opts.pick(self.id)
+        end
+        if not stays then
+            self:close()
+            return
         end
     elseif action.edit == "setAction" then -- the same spell again
         self:close()
@@ -301,6 +312,8 @@ function Panel:act(action)
         self.state = { picking = true, conditions = true }
         self.scroll:SetVerticalScroll(0)
         self:draw()
+    elseif action.draft or action.command then
+        self:step({ draft = action.draft, naming = action.naming, command = action.command })
     elseif action.conditions then
         self.state = { conditions = true }
         self:draw()
@@ -316,22 +329,29 @@ end
 
 ---------------------------------------------------------------- what the window calls
 
--- id: the node of the block that was clicked.
-function Panel:open(id)
-    self.id, self.state, self.spells = id, {}, self.opts.spells()
+-- Shows the panel in another state, with an empty search box that's ready to type in.
+function Panel:step(state)
+    self.state = state
     self.scroll:SetVerticalScroll(0)
     self.search:SetText("")
-    self.frame:Show()
     self:draw()
     if self.search:IsShown() then
         self.search:SetFocus()
     end
 end
 
+-- id: the node of the block that was clicked, or a "+" button's. state: what to start with, as in
+-- Content.lua, e.g. { picking = true }.
+function Panel:open(id, state)
+    self.id, self.state, self.spells, self.isOpen = id, {}, self.opts.spells(), true
+    self.frame:Show()
+    self:step(state or {})
+end
+
 -- Something was typed in the search box.
 function Panel:find(query)
     if self.id and query ~= (self.state.query or "") then
-        self.state = { query = query }
+        self.state.query, self.state.refused = query, nil
         self.scroll:SetVerticalScroll(0)
         self:draw()
     end
@@ -339,7 +359,8 @@ end
 
 -- Returns whether it was open.
 function Panel:close()
-    local open = self.id ~= nil
+    local open = self.isOpen == true
+    self.isOpen = false
     self.id = nil
     self.search:ClearFocus()
     self.frame:Hide()

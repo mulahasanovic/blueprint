@@ -1019,6 +1019,19 @@ add({
 })
 
 add({
+    id = "edit.build", ticket = "#71", kind = "guided",
+    question = "Can you build a macro from nothing in the graph, without touching the code box?",
+    steps = "Click New, then Cast a spell in the empty graph, and pick a spell. Use + when... to add a condition. "
+        .. "Use + option: pick a condition and a target, then Next, then a spell; nothing is written before the "
+        .. "spell is picked. Use + condition inside a block. Use + command for Stop casting and for Use an item. "
+        .. "Click a block: Up, Down and Delete move and remove the option, and on a Start block the whole command; "
+        .. "Up and Down are grey at the ends. Undo takes it all back. The + buttons never cover a block or a wire, "
+        .. "also after zooming, and you can drag the graph from one. Try it once in the graph's own window. "
+        .. "Click Run.",
+    run = windowState,
+})
+
+add({
     id = "edit.undo", ticket = "#69", kind = "guided",
     question = "Do Undo and Redo, and the 255 limit, work for changes from the panel?",
     steps = "Make a few quick changes in the panel and type something in the code. Undo takes them back one "

@@ -11,11 +11,19 @@ local M, Layout = ns.Macro, ns.Model.Layout
 local WIDTH = { label = 200, command = 62, check = 150, action = 136, sequence = 156, note = 240 }
 
 -- A placed plan; a box's height grows with what's in it, as text would.
-local function place(text, round)
+-- adds: where "+" buttons are wanted, as EditContent.adds gives them; "all" for every place there is.
+local function place(text, round, adds)
     local result = M.Parser.parse(text)
     local report = M.Validator.validate(result, {})
     local graph = ns.Model.Graph.build(result, report, M.Explainer.explain(result, report, ns.L), ns.L)
-    local plan = Layout.plan(graph)
+    if adds == "all" then
+        adds = { command = true }
+        for _, g in ipairs(graph.groups) do adds[g.node] = { condition = true, when = true, option = true } end
+    end
+    local plan = Layout.plan(graph, adds)
+    for _, add in ipairs(plan.adds) do
+        add.w, add.h = 12 + 6 * #add.add, 16
+    end
     for i, box in ipairs(plan.boxes) do
         box.w, box.h = WIDTH[box.kind], 30 + 17 * #box.blocks + (i * 7) % 23
     end
@@ -83,6 +91,24 @@ describe("Model.Layout", function()
         assert.is_true(out.w > 0)
     end)
 
+    it("puts + option under the last check, + when under a bare spell and + command last", function()
+        local function adds(text, wanted)
+            local plan = place(text, nil, wanted)
+            local out = {}
+            for i, a in ipairs(plan.adds) do out[i] = a.add .. " " .. a.node end
+            return out, plan
+        end
+        local some = { command = true, ["1"] = { condition = true, option = true }, ["2"] = { when = true } }
+        local out, plan = adds("/cast [help] A; B\n/stopcasting", some)
+        assert.are.same({ "option 1", "when 2", "command " }, out)
+        local check = plan.boxes[4]
+        assert.are.equal("check", check.kind)
+        assert.are.equal(check.x, plan.adds[1].x)
+        assert.is_true(plan.adds[1].y >= check.y + check.h)
+        assert.is_true(check.grows)
+        assert.are.same({}, (adds("/cast A", nil)))
+    end)
+
     it("is empty for an empty macro", function()
         local plan, out = place("")
         assert.are.same({}, plan.boxes)
@@ -112,6 +138,23 @@ describe("Model.Layout", function()
                     local above = lastCheck[a.group]
                     assert.is_true(above == nil or above.y + above.h <= a.y)
                     lastCheck[a.group] = a
+                end
+            end
+            -- The same with every "+" button: clear of each other, the boxes and the wires.
+            local full, size = place(text, nil, "all")
+            local all = {}
+            for _, list in ipairs({ full.boxes, full.adds }) do
+                for _, b in ipairs(list) do all[#all + 1] = b end
+            end
+            for _, a in ipairs(full.adds) do
+                assert.is_true(a.x >= 0 and a.x + a.w <= size.w and a.y + a.h <= size.h)
+                for _, b in ipairs(all) do
+                    assert.is_true(a == b or not overlap(a, b), a.add .. " overlaps " .. (b.key or b.add))
+                end
+                for _, w in ipairs(size.wires) do
+                    for _, p in ipairs(w.points) do
+                        assert.is_false(p[1] > a.x and p[1] < a.x + a.w and p[2] > a.y and p[2] < a.y + a.h)
+                    end
                 end
             end
             local want = 0

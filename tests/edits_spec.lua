@@ -149,6 +149,9 @@ describe("Edits: options", function()
     end)
 
     it("refuses one without conditions: it would block everything after it", function()
+        -- The game ignores a condition it doesn't know, so [x] always matches.
+        assert.are.equal("/cast [combat] New; [x] b",
+            (edit("/cast [x] b", "addOption", "1.cmd", { conditions = { { name = "combat" } }, name = "New" })))
         refuses("needsCondition", "/cast X", "addOption", "1.cmd", { conditions = {}, unit = "focus", name = "New" })
     end)
 

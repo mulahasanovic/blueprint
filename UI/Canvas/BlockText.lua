@@ -71,7 +71,8 @@ local function sequenceParts(block)
 end
 
 -- box: from Model/Layout.lua. Returns { title, head, parts, stacked, icon, faded }.
---   parts[i] = { node, nodes, text, faded }: node is what a click selects; nodes are the ids inside it
+--   parts[i] = { node, nodes, text, faded, add }: node is what a click selects; nodes are the ids inside
+--             it; add marks a "+" button
 --   head      the title bar's theme colour; nil for a label, which has no title
 function BlockText.of(box)
     local L, block, head = ns.L, box.blocks[1], HEADS[box.kind]
@@ -92,6 +93,10 @@ function BlockText.of(box)
         out.stacked = #box.blocks > 1
         if block.always and block.items[1] and not box.first then
             out.title = L.GRAPH_HEAD_ELSE
+        end
+        if box.grows then
+            out.parts[#out.parts + 1] = { node = block.node, nodes = {}, add = "condition",
+                text = coloured("add", L.EDIT_ADD_CONDITION) }
         end
     elseif box.kind == "sequence" then
         out.parts = sequenceParts(block)

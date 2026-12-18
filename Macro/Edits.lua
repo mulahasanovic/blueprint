@@ -336,7 +336,11 @@ end
 
 local function alwaysMatches(clause)
     for _, g in ipairs(clause.groups) do
-        if #g.conditions == 0 then
+        local always = true
+        for _, c in ipairs(g.conditions) do -- the game ignores one it doesn't know
+            always = always and not c.known and not c.negated
+        end
+        if always then
             return true
         end
     end
