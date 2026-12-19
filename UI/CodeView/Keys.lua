@@ -69,6 +69,9 @@ local function onKeyDown(view, key)
     local arrow = key == "LEFT" or key == "RIGHT"
     local selected = view.selectAnchor
     view.wordDelete = nil
+    if not key:find("SHIFT") then -- that's for Shift-click
+        view.marked = nil
+    end
     if not (ctrl and shift and arrow) then
         view.selectAnchor = nil
     end
@@ -90,6 +93,9 @@ end
 function Keys.attach(view)
     view.edit:SetScript("OnMouseDown", function()
         view.selectAnchor = nil -- a click ends a word selection
+        if not ns.Lookups.isHolding() then -- putting a spell down isn't one
+            view.marked = nil
+        end
     end)
     view.edit:SetScript("OnKeyDown", function(_, key)
         onKeyDown(view, key)

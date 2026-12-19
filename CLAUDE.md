@@ -102,7 +102,8 @@ contains a clean `BlueprintMacro/` folder.
                    as data), EditPanel (widgets, edits, undo steps, the limit)
     Room.lua, GraphWindow.lua  the graph in its own window; windows never leave the game screen
     CodeView/      multi-line EditBox with colouring, line ↔ node mapping
-    SpellPanel/    searchable spell list from the spellbook, drag source
+    Insert.lua     what a dropped or Shift-clicked spell or item becomes in the code (no frames)
+    Drops.lua      takes spells and items from Blizzard's spellbook and bags; no spell panel of our own
     MacroList/     the player's existing macros, import/export, save to slot
   Locales/     enUS first; all user-facing strings go through L[]
   Debug/       in-game test harness (/bpm debug): cases, runner, report. Listed in the TOC

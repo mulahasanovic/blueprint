@@ -863,6 +863,20 @@ add({
 })
 
 add({
+    id = "ui.drop", ticket = "#50", kind = "guided",
+    question = "Do drops and Shift-clicks from the spellbook and bags write the right text in the code?",
+    steps = "Empty the code box and drag a spell with ranks onto it: /cast Name(Rank N) and a new line. Type "
+        .. "/cast and a space, then Shift-click a spell: only the name is added. Undo takes each one back in one "
+        .. "step. Click a spell onto the cursor, then click the box: it's written once. Try a potion (/use) and "
+        .. "gear without a use (/equip). Click a spell "
+        .. "onto the cursor and put it down in the middle of a line: note where it lands. Click a spell's block in "
+        .. "the graph, then Shift-click another: it's swapped. Shift-click a profession, and a pet's spell if you "
+        .. "have one. A passive spell is refused, with a message that fits. With chat open, "
+        .. "Shift-click goes to chat only. Drop one in combat too. Click Run.",
+    run = windowState,
+})
+
+add({
     id = "ui.shorten", ticket = "#31", kind = "guided",
     question = "Over 255, does Shorten show a before/after preview and bring the macro under the limit?",
     steps = "Paste a long macro with lots of spaces (for example a guide macro written as [ @mouseover , help , "

@@ -127,4 +127,99 @@ describe("Core/Lookups", function()
             assert.are.equal(2061, report.resolved[result.lines[1].command.clauses[1].action].id)
         end)
     end)
+
+    -- Names, ranks and links as logged in game (#80).
+    insulate("a dropped or Shift-clicked spell or item", function()
+        local RES = "|cff71d5ff|Hspell:10881:0|h[Resurrection (Rank 4)]|h|r"
+        local POTION = "|cnIQ1:|Hitem:6149::::::::54:1487:::::::::|h[Greater Mana Potion]|h|r"
+        local STAFF = "|cnIQ1:|Hitem:35::::::::54:1487:::::::::|h[Bent Staff]|h|r"
+        local ns, cursor
+        before_each(function()
+            local names = { [10881] = "Resurrection", [1706] = "Levitate", [20554] = "Berserking", [81] = "Dodge" }
+            local small = { [10881] = "Rank 4", [20554] = "Racial", [81] = "Passive" }
+            _G.C_Spell = {
+                GetSpellName = function(id) return names[id] end,
+                GetSpellSubtext = function(id) return small[id] or "" end,
+                IsSpellPassive = function(id) return id == 81 end,
+            }
+            local function item(of) return tostring(of):match("6149") and "Greater Mana Potion"
+                or tostring(of):match("item:35:") and "Bent Staff" or nil end
+            _G.C_Item = { GetItemInfo = item,
+                GetItemSpell = function(of) return item(of) == "Greater Mana Potion" and "Restore Mana" or nil end }
+            cursor = {}
+            _G.GetCursorInfo = function() return unpack(cursor, 1, 5) end
+            _G.issecretvalue = nil
+            ns = load()
+        end)
+
+        it("reads the spell on the cursor, rank and other small text included", function()
+            cursor = { "spell", 12, "spell", 10881, 2006 }
+            assert.is_true(ns.Lookups.isHolding())
+            assert.are.same({ name = "Resurrection(Rank 4)", command = "/cast" }, ns.Lookups.held())
+            cursor = { "spell", 3, "spell", 1706, 1706 }
+            assert.are.same({ name = "Levitate", command = "/cast" }, ns.Lookups.held())
+            cursor = { "spell", 3, "spell", 20554, 20554 }
+            assert.are.same({ name = "Berserking(Racial)", command = "/cast" }, ns.Lookups.held())
+            cursor = { "spell", 3, "spell", 81, 81 }
+            assert.are.same({ name = "Dodge", passive = true }, ns.Lookups.held())
+        end)
+
+        it("takes a pet's spell, whose ID comes second", function()
+            cursor = { "petaction", 1706, 4 }
+            assert.is_true(ns.Lookups.isHolding())
+            assert.are.same({ name = "Levitate", command = "/cast" }, ns.Lookups.held())
+        end)
+
+        -- Without its rank it would be another spell.
+        it("gives nothing while the rank isn't loaded", function()
+            cursor = { "spell", 3, "spell", 1706, 1706 }
+            _G.C_Spell.IsSpellDataCached = function() return false end
+            assert.is_nil(ns.Lookups.held())
+            _G.C_Spell.IsSpellDataCached = function() return true end
+            assert.are.equal("Levitate", ns.Lookups.held().name)
+            _G.C_Spell.GetSpellSubtext = function() return nil end
+            assert.is_nil(ns.Lookups.held())
+        end)
+
+        it("reads a profession's link by the name in it", function()
+            local link = "|cffffd000|Htrade:Player-1-0A:2550:185|h[Cooking]|h|r"
+            assert.are.same({ name = "Cooking", command = "/cast" }, (ns.Lookups.linked(link)))
+        end)
+
+        it("uses an item that does something, and equips one that doesn't", function()
+            cursor = { "item", 6149, POTION }
+            assert.are.same({ name = "Greater Mana Potion", command = "/use" }, ns.Lookups.held())
+            cursor = { "item", 35, STAFF }
+            assert.are.same({ name = "Bent Staff", command = "/equip" }, ns.Lookups.held())
+        end)
+
+        it("leaves anything else on the cursor alone", function()
+            assert.is_false(ns.Lookups.isHolding())
+            cursor = { "macro", 3 }
+            assert.is_false(ns.Lookups.isHolding())
+            assert.is_nil(ns.Lookups.held())
+        end)
+
+        it("reads spell and item links, and says when a link is something else", function()
+            local entry, ours = ns.Lookups.linked(RES)
+            assert.are.same({ name = "Resurrection(Rank 4)", command = "/cast" }, entry)
+            assert.is_true(ours)
+            assert.are.same({ name = "Greater Mana Potion", command = "/use" }, (ns.Lookups.linked(POTION)))
+            assert.are.same({ nil, false }, { ns.Lookups.linked("|Hquest:1:2|h[A quest]|h") })
+            assert.are.same({ nil, false }, { ns.Lookups.linked(nil) })
+            entry, ours = ns.Lookups.linked("|Hitem:99::::|h[Not loaded]|h")
+            assert.is_nil(entry)
+            assert.is_true(ours)
+        end)
+
+        it("gives nothing for a secret value (Midnight)", function()
+            cursor = { "spell", 12, "spell", 10881, 2006 }
+            _G.issecretvalue = function(v) return v == "Resurrection" end
+            assert.is_nil(ns.Lookups.held())
+            _G.issecretvalue = function(v) return v == "spell" end
+            assert.is_false(ns.Lookups.isHolding())
+            _G.issecretvalue = function(v) return v == RES end
+            assert.are.same({ nil, false }, { ns.Lookups.linked(RES) })
+        end)
+    end)
 end)

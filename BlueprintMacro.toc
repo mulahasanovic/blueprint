@@ -48,6 +48,8 @@ UI\Confirm.lua
 UI\TextNav.lua
 UI\History.lua
 UI\Drafts.lua
+UI\Insert.lua
+UI\Drops.lua
 UI\CodeView\Highlight.lua
 UI\CodeView\Follow.lua
 UI\CodeView\Keys.lua

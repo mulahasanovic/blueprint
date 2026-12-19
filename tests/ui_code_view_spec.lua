@@ -6,12 +6,13 @@ insulate("UI.CodeView", function()
 
     local function setup(deferred)
         env = editbox.install(deferred)
-        ns = { L = setmetatable({}, { __index = function(_, k) return k end }) }
+        ns = { L = setmetatable({}, { __index = function(_, k) return k end }),
+            Lookups = { isHolding = function() return false end } }
         for _, path in ipairs(require("tests.helpers.macro").FILES) do
             assert(loadfile(path))("BlueprintMacro", ns)
         end
         for _, path in ipairs({ "UI/Theme.lua", "UI/ExplainText.lua", "UI/TextNav.lua", "UI/History.lua",
-            "UI/CodeView/Highlight.lua", "UI/CodeView/Keys.lua", "UI/CodeView/CodeView.lua" }) do
+            "UI/Drops.lua", "UI/CodeView/Highlight.lua", "UI/CodeView/Keys.lua", "UI/CodeView/CodeView.lua" }) do
             assert(loadfile(path))("BlueprintMacro", ns)
         end
         seen, saves, carets = {}, 0, {}

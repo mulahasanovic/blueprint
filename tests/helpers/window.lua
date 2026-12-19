@@ -115,7 +115,13 @@ function M.install(screen)
     function Region:GetHeight() local _, b, _, t = rect(self) return (t - b) / self:GetEffectiveScale() end
 
     function Region:SetScript(name, fn) self.scripts[name] = fn end
-    function Region:HookScript(name, fn) self.hooks[name] = fn end
+    function Region:HookScript(name, fn) -- after the hooks that are there
+        local before = self.hooks[name]
+        self.hooks[name] = before and function(...)
+            before(...)
+            fn(...)
+        end or fn
+    end
     function Region:fire(name, ...)
         if self.scripts[name] then self.scripts[name](self, ...) end
         if self.hooks[name] then self.hooks[name](self, ...) end

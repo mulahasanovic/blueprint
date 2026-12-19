@@ -25,7 +25,13 @@ local frame
 function frame()
     local f = { scripts = {} }
     function f:SetScript(name, fn) self.scripts[name] = fn end
-    function f:HookScript(name, fn) self.scripts[name] = fn end
+    function f:HookScript(name, fn) -- after what's there
+        local before = self.scripts[name]
+        self.scripts[name] = before and function(...)
+            before(...)
+            fn(...)
+        end or fn
+    end
     f.CreateFontString = function() return frame() end
     return setmetatable(f, { __index = function() return function() end end })
 end

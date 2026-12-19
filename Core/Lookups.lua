@@ -77,3 +77,76 @@ function Lookups.spellbookIcons()
     end
     return out
 end
+
+---------------------------------------------------------------- dropped or Shift-clicked (#50)
+
+-- A value the add-on may look at: there, not empty and not secret.
+local function readable(v)
+    return v ~= nil and not isSecret(v) and v ~= ""
+end
+
+-- The rank is kept, as in Blizzard's macro window; so is other small text: Berserking(Racial) casts (#80).
+local function spellEntry(id)
+    local name = C_Spell.GetSpellName(id)
+    if not readable(name) then
+        return nil
+    end
+    local passive = C_Spell.IsSpellPassive and C_Spell.IsSpellPassive(id)
+    if not isSecret(passive) and passive then
+        return { name = name, passive = true }
+    end
+    local small = C_Spell.GetSpellSubtext(id)
+    local loaded = not C_Spell.IsSpellDataCached or C_Spell.IsSpellDataCached(id)
+    if small == nil or isSecret(small) or isSecret(loaded) or (small == "" and not loaded) then
+        return nil -- without its rank it would be another spell
+    end
+    return { name = small ~= "" and name .. "(" .. small .. ")" or name, command = "/cast" }
+end
+
+-- /use for an item that does something, /equip for one that doesn't.
+local function itemEntry(item)
+    local name = C_Item.GetItemInfo(item)
+    if not readable(name) then
+        return nil
+    end
+    return { name = name, command = C_Item.GetItemSpell(item) ~= nil and "/use" or "/equip" }
+end
+
+-- Is a spell or item on the cursor?
+function Lookups.isHolding()
+    local kind = GetCursorInfo()
+    return not isSecret(kind) and (kind == "spell" or kind == "petaction" or kind == "item")
+end
+
+-- The spell or item on the cursor, as { name, command } or { name, passive = true }. Nil when the game
+-- doesn't give its name.
+function Lookups.held()
+    local kind, id, link, spellID = GetCursorInfo()
+    if isSecret(kind) then
+        return nil
+    elseif kind == "spell" and readable(spellID) then
+        return spellEntry(spellID)
+    elseif kind == "petaction" and readable(id) then -- a pet's spell: Blizzard_ClickBindingUI reads it so
+        return spellEntry(id)
+    elseif kind == "item" and readable(id) then
+        return itemEntry(readable(link) and link or id)
+    end
+end
+
+-- The same for a chat link. The second result is false when it's a link to something else.
+function Lookups.linked(link)
+    if not readable(link) then
+        return nil, false
+    end
+    local spell, item = link:match("|Hspell:(%d+)"), link:match("|H(item:[^|]+)|h")
+    if spell then
+        return spellEntry(tonumber(spell)), true
+    elseif item then
+        return itemEntry(item), true
+    end
+    local profession = link:match("|Htrade:[^|]*|h%[(.-)%]|h") -- what the spellbook sends for Cooking
+    if profession then
+        return { name = profession, command = "/cast" }, true
+    end
+    return nil, false
+end

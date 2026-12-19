@@ -142,6 +142,7 @@ end
 
 -- Highlights an AST span (1-based, inclusive), or nothing. focus: also put the caret at its start.
 function View:select(span, focus)
+    self.marked = nil
     if not span then
         self.edit:HighlightText(0, 0)
         return
@@ -149,8 +150,19 @@ function View:select(span, focus)
     if focus then
         self.edit:SetFocus()
         self:setCaret(span.s - 1)
+        self.marked = { from = span.s - 1, to = span.e, text = self:text() }
     end
     self:highlight(span.s - 1, span.e)
+end
+
+-- What was selected for the player (a clicked block or sentence) and still is: plain offsets, to exclusive.
+-- The game doesn't tell what the player selected.
+function View:selection()
+    local m = self.marked
+    local text, caret = self:read()
+    if m and m.text == text and m.from == caret then
+        return m.from, m.to
+    end
 end
 
 function View:focus()
@@ -163,6 +175,7 @@ end
 --   onHistory()   there may be something else to undo or redo
 --   onEscape() → true when it took the key; otherwise Escape leaves the box
 --   onSave(), onShiftTab(), onFocusLost()
+--   onDrop(entry)   a spell or item was dropped on the box, or Shift-clicked while typing in it
 function CodeView.build(pane, scroll, opts)
     local edit = CreateFrame("EditBox", nil, scroll)
     local view = { edit = edit, history = UI.History.new(""), onChange = opts.onChange, onSave = opts.onSave,
@@ -226,7 +239,7 @@ function CodeView.build(pane, scroll, opts)
     -- Clicking anywhere in the code area starts typing, at the end of the text (user: only the lines
     -- with text took clicks, because the box is only as tall as its text).
     local function typeAtEnd()
-        if not edit:HasFocus() then
+        if not edit:HasFocus() and not ns.Lookups.isHolding() then -- a drop goes where the caret was
             edit:SetFocus()
             view:setCaret(#view:text())
         end
@@ -235,6 +248,10 @@ function CodeView.build(pane, scroll, opts)
     pane:SetScript("OnMouseDown", typeAtEnd)
     scroll:EnableMouse(true)
     scroll:SetScript("OnMouseDown", typeAtEnd)
+    for _, target in ipairs({ edit, scroll, pane }) do
+        UI.Drops.attach(target, opts.onDrop)
+    end
+    UI.Drops.watchLinks(function() return edit:IsVisible() and edit:HasFocus() end, opts.onDrop)
 
     view.hint = pane:CreateFontString(nil, "OVERLAY", "GameFontDisable")
     view.hint:SetPoint("TOPLEFT", 10, -10)

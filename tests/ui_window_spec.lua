@@ -1045,4 +1045,152 @@ insulate("the window", function()
         assert.truthy(state().text:find("[nohelp]", 1, true))
         _G.InCombatLockdown = function() return false end
     end)
+
+    describe("with a spell or item from the game (#50)", function()
+        local held, chatOpen
+        local RENEW = "|cff71d5ff|Hspell:10928:0|h[Renew (Rank 8)]|h|r"
+
+        -- Installed before the add-on loads, as in game.
+        local function startWithGame()
+            held, chatOpen = nil, false
+            _G.GetCursorInfo = function()
+                if held then return "spell", 1, "spell", held, held end
+            end
+            _G.ClearCursor = function() held = nil end
+            _G.hooksecurefunc = function(t, name, fn)
+                local original = t[name]
+                t[name] = function(...)
+                    original(...)
+                    fn(...)
+                end
+            end
+            _G.ChatFrameUtil = { InsertLink = function() end,
+                GetActiveWindow = function() return chatOpen and {} or nil end }
+            start()
+            _G.C_Spell = {
+                GetSpellName = function(id) return ({ [10928] = "Renew", [81] = "Dodge" })[id] end,
+                GetSpellSubtext = function(id) return id == 10928 and "Rank 8" or "" end,
+                IsSpellPassive = function(id) return id == 81 end,
+                GetSpellInfo = function() end,
+            }
+        end
+        local function drop(id)
+            held = id
+            env.edit.box:fire("OnReceiveDrag")
+            env.settle()
+        end
+        local function shows(text)
+            return find("FontString", function(f) return f.text == text end) ~= nil
+        end
+
+        it("writes a dropped spell at the caret, as one undo step, and empties the cursor", function()
+            startWithGame()
+            type("/cast Smite\n")
+            drop(10928)
+            assert.are.equal("/cast Smite\n/cast Renew(Rank 8)\n", state().text)
+            assert.is_nil(held)
+            press(ns.L.EDIT_UNDO)
+            assert.are.equal("/cast Smite\n", state().text)
+        end)
+
+        it("takes a spell put down with a click, once", function()
+            startWithGame()
+            type("/cast ")
+            held = 10928
+            env.edit.box:fire("OnMouseDown", "LeftButton")
+            env.settle()
+            assert.are.equal("/cast Renew(Rank 8)", state().text)
+            env.edit.box:fire("OnReceiveDrag")
+            assert.are.equal("/cast Renew(Rank 8)", state().text)
+        end)
+
+        it("writes at the caret you left, also when dropped below the text", function()
+            startWithGame()
+            type("/cast ; Smite")
+            env.edit.box:SetCursorPosition(env.edit.box.text:find(";", 1, true) - 1)
+            env.edit.box:ClearFocus()
+            held = 10928
+            env.edit.box.parent:fire("OnMouseDown", "LeftButton")
+            env.settle()
+            assert.are.equal("/cast Renew(Rank 8); Smite", state().text)
+        end)
+
+        it("refuses passive spells, unknown names and too many characters, and says why", function()
+            startWithGame()
+            type("/cast ")
+            drop(81)
+            assert.is_true(shows(ns.L.UI_DROP_PASSIVE:format("Dodge")))
+            drop(999)
+            assert.is_true(shows(ns.L.UI_DROP_UNKNOWN))
+            assert.are.equal("/cast ", state().text)
+            local long = "/cast " .. ("a"):rep(240) .. ";"
+            type(long)
+            drop(10928)
+            assert.are.equal(long, state().text)
+            assert.is_true(shows(ns.L.UI_DROP_TOO_LONG:format(260, 255)))
+        end)
+
+        it("leaves out the last line break when only that is over the limit", function()
+            startWithGame()
+            local long = "/cast " .. ("a"):rep(229) .. "\n" -- 236, and the command is 19
+            type(long)
+            drop(10928)
+            assert.are.equal(long .. "/cast Renew(Rank 8)", state().text)
+        end)
+
+        -- As a click on a spell in the explanation does.
+        local function clickSpell(name)
+            for _, f in ipairs(env.frames) do
+                local link = f.scripts.OnHyperlinkClick
+                if link then
+                    for _, row in ipairs(env.frames) do
+                        local id = row.text and tostring(row.text):match("|H([^|]+)|h[^H]-" .. name)
+                        if id then return link(f, id) end
+                    end
+                end
+            end
+            error("no link for " .. name)
+        end
+
+        it("swaps the spell you clicked in the explanation or the graph", function()
+            startWithGame()
+            type("/cast [harm] Smite; Heal")
+            local code = env.edit.box
+            clickSpell("Smite")
+            ChatFrameUtil.InsertLink(RENEW)
+            assert.are.equal("/cast [harm] Renew(Rank 8); Heal", state().text)
+            env.click(part("Casts Heal"))
+            held = 10928
+            code:fire("OnMouseDown", "LeftButton")
+            env.settle()
+            assert.are.equal("/cast [harm] Renew(Rank 8); Renew(Rank 8)", state().text)
+        end)
+
+        it("doesn't swap once you clicked or typed elsewhere", function()
+            startWithGame()
+            type("/cast Smite\n")
+            clickSpell("Smite")
+            env.edit.box:fire("OnMouseDown", "LeftButton")
+            env.edit.box:SetCursorPosition(#env.edit.box.text)
+            ChatFrameUtil.InsertLink(RENEW)
+            assert.are.equal("/cast Smite\n/cast Renew(Rank 8)\n", state().text)
+        end)
+
+        it("writes a Shift-clicked spell only while you type in the code and chat is closed", function()
+            startWithGame()
+            type("/cast ")
+            chatOpen = true
+            ChatFrameUtil.InsertLink(RENEW)
+            assert.are.equal("/cast ", state().text)
+            chatOpen = false
+            ChatFrameUtil.InsertLink("|Hquest:1:2|h[A quest]|h")
+            assert.is_false(shows(ns.L.UI_DROP_UNKNOWN))
+            assert.are.equal("/cast ", state().text)
+            ChatFrameUtil.InsertLink(RENEW)
+            assert.are.equal("/cast Renew(Rank 8)", state().text)
+            env.edit.box:ClearFocus()
+            ChatFrameUtil.InsertLink(RENEW)
+            assert.are.equal("/cast Renew(Rank 8)", state().text)
+        end)
+    end)
 end)

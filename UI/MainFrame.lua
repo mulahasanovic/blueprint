@@ -126,6 +126,39 @@ end
 
 ---------------------------------------------------------------- panes
 
+local function tell(text)
+    widgets.status:SetText(text or "")
+end
+
+-- Writes a dropped or Shift-clicked spell or item at the caret (#50), or says why not.
+local function insertEntry(entry)
+    if not entry then
+        tell(L.UI_DROP_UNKNOWN)
+        return
+    elseif entry.passive then
+        tell(L.UI_DROP_PASSIVE:format(entry.name))
+        return
+    end
+    local code, text, caret = widgets.code, nil, nil
+    local from, to = code:selection()
+    if from then
+        text, caret = UI.Insert.swap(code:text(), doc.result.tokens, from, to, entry)
+    end
+    if not text then
+        text, caret = UI.Insert.at(code:text(), code:caret(), entry)
+    end
+    local count = ns.Macro.Compiler.charCount(text)
+    if count == doc.limit + 1 and caret == #text and text:sub(-1) == "\n" then
+        text, caret, count = text:sub(1, -2), caret - 1, count - 1 -- it fits without the new line
+    end
+    if count > doc.limit then
+        tell(L.UI_DROP_TOO_LONG:format(count, doc.limit))
+        return
+    end
+    tell("")
+    widgets.code:replace(text, caret)
+end
+
 -- The code box itself is UI/CodeView/; here it meets the document and the rest of the window.
 local function buildCodePane(pane)
     local scroll = scrolling(pane)
@@ -147,14 +180,11 @@ local function buildCodePane(pane)
         end,
         onFocusLost = function() widgets.pinned = false end,
         onCaret = function(at) widgets.followCaret(at) end,
+        onDrop = insertEntry,
     })
 end
 
 ---------------------------------------------------------------- macro actions (#33)
-
-local function tell(text)
-    widgets.status:SetText(text or "")
-end
 
 -- Puts a stored macro into the window (from the grid, after Save, or for Revert).
 function widgets.load(entry)
