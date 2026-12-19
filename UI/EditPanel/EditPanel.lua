@@ -267,7 +267,8 @@ function Panel:edit(action)
         return
     end
     local before = self.state
-    self.state = { conditions = true } -- an edited option stays on its conditions
+    local same = action.edit:match("^move") or action.edit == "repeatStep" or action.edit == "setReset"
+    self.state = { conditions = not same or before.conditions } -- an edited option stays on its conditions
     local count = ns.Macro.Compiler.charCount(text)
     if count > doc.limit and count > doc.count then
         self.state = before -- still there to try something else
@@ -283,17 +284,18 @@ function Panel:edit(action)
         end
         local stays
         self.id, stays = UI.EditContent.next(doc, id, action, edits)
-        if action.edit:match("^move") then
-            self.state = { conditions = before.conditions }
-        end
         if self.id then
             self.opts.pick(self.id)
+        end
+        if stays and action.edit == "addStep" then -- and the next one
+            self:step({})
+            return
         end
         if not stays then
             self:close()
             return
         end
-    elseif action.edit == "setAction" then -- the same spell again
+    elseif action.edit == "setAction" or action.edit == "setStep" then -- the same spell again
         self:close()
         return
     end
@@ -314,6 +316,11 @@ function Panel:act(action)
         self:draw()
     elseif action.ask then
         self:step({ asking = action.ask, draft = action.draft, conditions = true })
+    elseif action.open then
+        self.id = action.open
+        self:step({})
+    elseif action.seconds then
+        self:step({ seconds = true })
     elseif action.advanced then
         self.opts.setAdvanced(true)
     elseif action.draft or action.command then

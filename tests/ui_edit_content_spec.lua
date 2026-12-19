@@ -132,8 +132,19 @@ describe("EditPanel content: other blocks", function()
             assert.are.equal(L.GRAPH_ALWAYS, content.title)
             assert.are.equal("/cast [@focus] Heal", apply("/cast Heal", buttons(content)["Your focus"].action))
         end
-        assert.are.equal("/stopcasting [@focus]",
-            apply("/stopcasting", buttons(of("/stopcasting", "1.cmd"))["Your focus"].action))
+    end)
+
+    it("offers a target only where it means something", function()
+        assert.is_nil(buttons(of("/stopcasting", "1.cmd"))["Your focus"]) -- a target alone does nothing
+        local checked = "/stopcasting [help]" -- here it says who is checked
+        assert.are.equal("/stopcasting [@focus,help]",
+            apply(checked, buttons(of(checked, "1.1.g1"))["Your focus"].action))
+        local useless = "/stopcasting [@focus]" -- it can be taken back
+        assert.is_true(buttons(of(useless, "1.cmd"))["Your focus"].on)
+        for _, text in ipairs({ "/petattack", "/petmoveto", "/ping", "/maintank", "/mainassistoff" }) do
+            assert.truthy(buttons(of(text, "1.cmd"))["Your focus"], text)
+        end
+        assert.truthy(buttons(of("/cast", "1.cmd", { conditions = true }))["Your focus"])
     end)
 
     it("edits every command the graph draws without a check block", function()
@@ -142,7 +153,9 @@ describe("EditPanel content: other blocks", function()
             for _, id in ipairs({ "1.cmd", "1.1.a" }) do
                 local b = buttons(of(text, id, { conditions = true }))
                 assert.truthy(b[L.EDIT_ADD_CONDITION], text .. " " .. id)
-                apply(text, b["Yourself"].action)
+                if text ~= "/stopcasting" then
+                    apply(text, b["Yourself"].action)
+                end
             end
         end
         local b = buttons(of("/target [@focus]", "1.1.a")) -- needs no name
@@ -152,7 +165,6 @@ describe("EditPanel content: other blocks", function()
 
     it("sends you to the code for what it can't edit", function()
         for _, case in ipairs({ { "/say hi", "1" }, { "/cast [help Heal", "1" }, { "/foo bar", "1" }, { "# note", "1" },
-            { "/castsequence [help] A, B", "1.1.a" }, { "/castsequence [help] A, B", "1.1.seq.2" },
             { "/stopcasting [help]", "1.1.a" }, { "/cast [help] A; B", "1.cmd" }, { "#showtooltip", "1" } }) do
             local b = buttons(of(case[1], case[2]))
             assert.are.equal(#case[1], assert(b[L.EDIT_IN_CODE], case[1]).action.code, case[1])
@@ -291,6 +303,138 @@ describe("EditPanel content: moving and deleting", function()
     end)
 end)
 
+describe("EditPanel content: sequences", function()
+    local TEXT = "/castsequence [harm] reset=5/target Smite, Smite, Heal; Renew"
+
+    it("changes a step, how often it's there, its place, or takes it away", function()
+        local content = of(TEXT, "1.1.seq.2", { spells = { { name = "Fade", icon = 1 } } })
+        local b = buttons(content)
+        assert.is_true(b["2"].on)
+        assert.are.equal("/castsequence [harm] reset=5/target Smite, Heal; Renew", apply(TEXT, b["1"].action))
+        assert.are.equal("/castsequence [harm] reset=5/target Heal, Smite, Smite; Renew",
+            apply(TEXT, b[L.EDIT_DOWN].action))
+        assert.is_true(b[L.EDIT_UP].disabled)
+        assert.are.equal("/castsequence [harm] reset=5/target Heal; Renew", apply(TEXT, b[L.EDIT_DELETE_STEP].action))
+        assert.are.equal("/castsequence [harm] reset=5/target Fade, Fade, Heal; Renew",
+            apply(TEXT, items(content, "spell")[1].action))
+    end)
+
+    it("has no Delete for the only step, and no order for a random list", function()
+        local only = buttons(of("/castsequence A, A", "1.1.seq.1"))
+        assert.is_nil(only[L.EDIT_DELETE_STEP])
+        assert.is_nil(only[L.EDIT_UP])
+        local random = buttons(of("/castrandom A, B", "1.1.seq.1"))
+        assert.is_nil(random[L.EDIT_UP])
+        assert.truthy(random[L.EDIT_DELETE_STEP])
+        assert.is_nil(Content.moves(document("/castrandom A, B"), "1.1.seq.1"))
+    end)
+
+    it("shows a count above the offered ones", function()
+        local b = buttons(of("/castsequence A, A, A, A, A, A, A", "1.1.seq.3"))
+        assert.is_true(b["7"].on)
+        assert.is_nil(b["6"])
+    end)
+
+    it("adds steps, without commas or anything that would be read as more", function()
+        local content = of(TEXT, "+step.1.1.seq", { query = "Fade" })
+        assert.are.equal("/castsequence [harm] reset=5/target Smite, Smite, Heal, Fade; Renew",
+            apply(TEXT, content.enter))
+        for _, typed in ipairs({ "Fade, Heal", "reset=5", "A; B", "[help]" }) do
+            local wrong = of(TEXT, "+step.1.1.seq", { query = typed })
+            assert.is_nil(wrong.enter, typed)
+            assert.are.equal(L.EDIT_BAD_STEP, items(wrong, "text")[1].text)
+        end
+        assert.is_nil(of("/cast A", "+step.1.1.seq"))
+    end)
+
+    it("says when the sequence starts over", function()
+        local b = buttons(of(TEXT, "1.1.seq", { advanced = true }))
+        local function after(label) return apply(TEXT, b[label].action):match("%] (.-) ?Smite") end
+        assert.is_true(b[L.EDIT_RESET_target].on)
+        assert.is_true(b[L.EDIT_RESET_SECONDS:format(5)].on)
+        assert.is_false(b[L.EDIT_RESET_combat].on)
+        assert.are.equal("", after(L.EDIT_RESET_never))
+        assert.are.equal("reset=5", after(L.EDIT_RESET_target))
+        assert.are.equal("reset=target", after(L.EDIT_RESET_SECONDS:format(5)))
+        assert.are.equal("reset=10/target", after(L.EDIT_RESET_SECONDS:format(10)))
+        assert.are.equal("reset=5/target/combat", after(L.EDIT_RESET_combat))
+        assert.are.equal("reset=5/target/shift", after(L.EDIT_RESET_shift))
+        assert.is_nil(buttons(of(TEXT, "1.1.seq"))[L.EDIT_RESET_shift]) -- Simple
+        local none = buttons(of("/castsequence A, B", "1.1.seq"))
+        assert.is_true(none[L.EDIT_RESET_never].on)
+        assert.are.equal("/castsequence reset=3 A, B",
+            apply("/castsequence A, B", none[L.EDIT_RESET_SECONDS:format(3)].action))
+        assert.is_true(buttons(of("/castsequence reset=8 A, B", "1.1.seq"))[L.EDIT_RESET_SECONDS:format(8)].on)
+    end)
+
+    it("reads reset= as the game does: any separator and case, and whole seconds", function()
+        local function reset(value, label)
+            local text = "/castsequence reset=" .. value .. " A, B"
+            local b = buttons(of(text, "1.1.seq", { advanced = true }))[label]
+            return b.on, apply(text, b.action):match("reset=(%S+)")
+        end
+        for _, c in ipairs({ { "5-target", L.EDIT_RESET_target, true, "5" },
+            { "shift+target", L.EDIT_RESET_combat, false, "shift/target/combat" },
+            { "Target", L.EDIT_RESET_target, true, nil }, { "5.5", L.EDIT_RESET_SECONDS:format(5), true, nil },
+            { "5.5/target", L.EDIT_RESET_SECONDS:format(10), false, "10/target" } }) do
+            local on, after = reset(c[1], c[2])
+            assert.are.equal(c[3], on, c[1])
+            assert.are.equal(c[4], after, c[1])
+        end
+    end)
+
+    it("takes any number of seconds", function()
+        local function typed(query) return of(TEXT, "1.1.seq", { seconds = true, query = query }) end
+        assert.are.equal("/castsequence [harm] reset=8/target Smite, Smite, Heal; Renew",
+            apply(TEXT, typed("8").enter))
+        assert.are.equal(TEXT, apply(TEXT, typed("5").enter))
+        for _, wrong in ipairs({ "0", "5/10", "abc", "1.5" }) do
+            assert.is_nil(typed(wrong).enter, wrong)
+        end
+    end)
+
+    it("leads to the conditions when the graph leaves them out, and a random list never starts over", function()
+        local text = "/castsequence A, B"
+        assert.are.same({ conditions = true }, buttons(of(text, "1.1.seq"))[L.EDIT_CONDITIONS].action)
+        assert.are.equal("/castsequence [@focus] A, B",
+            apply(text, buttons(of(text, "1.1.seq", { conditions = true }))["Your focus"].action))
+        assert.is_nil(buttons(of(TEXT, "1.1.seq"))[L.EDIT_CONDITIONS])
+        local random = buttons(of("/castrandom A, B", "1.1.seq"))
+        assert.is_nil(random[L.EDIT_RESET_never])
+        assert.truthy(random[L.EDIT_STEP])
+    end)
+
+    it("takes a dropped spell: on a step it's swapped, on the heading or + step it's one more", function()
+        local entry = { name = "Renew(Rank 8)", command = "/cast" }
+        local text = "/castsequence A, B"
+        local function drop(id) return apply(text, Content.dropped(document(text), id, entry)) end
+        assert.are.equal("/castsequence A, Renew(Rank 8)", drop("1.1.seq.2"))
+        assert.are.equal("/castsequence A, B, Renew(Rank 8)", drop("1.1.seq"))
+        assert.are.equal("/castsequence A, B, Renew(Rank 8)", drop("+step.1.1.seq"))
+        local comma = { name = "A, B", command = "/use" }
+        assert.is_nil(Content.dropped(document(text), "1.1.seq.1", comma))
+    end)
+
+    it("starts a new one from nothing", function()
+        assert.are.equal("#showtooltip\n/castsequence Heal",
+            apply("", of("", "+command", { command = "/castsequence", query = "Heal" }).enter))
+        assert.are.equal("/castsequence Heal",
+            apply("/castsequence", of("/castsequence", "1.cmd", { query = "Heal" }).enter))
+        local two = of("/castsequence", "1.cmd", { query = "Heal, Smite" })
+        assert.is_nil(two.enter)
+        assert.are.equal(L.EDIT_BAD_STEP, items(two, "text")[1].text)
+    end)
+
+    it("refuses a name with a comma wherever it's dropped", function()
+        local sword = { name = "Thunderfury, Blessed Blade", command = "/equip" }
+        for _, id in ipairs({ "1.1.seq.1", "1.1.seq", "+step.1.1.seq", "+option.1" }) do
+            assert.is_nil(Content.dropped(document("/castsequence A, B"), id, sword), id)
+        end
+        assert.is_nil(Content.dropped(document("/castsequence"), "1.cmd", sword))
+        assert.truthy(Content.dropped(document("/cast A"), "1.1.a", sword))
+    end)
+end)
+
 describe("EditPanel content: something new", function()
     local TEXT = "/cast [help] Heal; Smite"
 
@@ -385,7 +529,7 @@ describe("EditPanel content: something new", function()
         assert.are.same({ condition = true, when = true, option = true }, adds["3"])
         assert.are.same({ condition = true, when = true, option = false }, adds["4"]) -- first its own spell
         assert.is_nil(adds["5"])
-        assert.are.same({ condition = true, when = false, option = false }, adds["6"])
+        assert.are.same({ condition = true, when = false, option = true, step = true }, adds["6"])
     end)
 end)
 
@@ -442,7 +586,8 @@ describe("EditPanel content: Simple and Advanced", function()
         end
         for _, c in ipairs(Choices.COMMANDS) do words[c.word:sub(2)] = true end
         for _, entry in ipairs(M.Commands.ALL) do
-            assert.are.equal(entry.mode == "options" and not entry.meta, words[entry.name] == true, entry.name)
+            local listed = (entry.mode == "options" or entry.mode == "list") and not entry.meta
+            assert.are.equal(listed, words[entry.name] == true, entry.name)
         end
     end)
 
@@ -687,8 +832,8 @@ describe("EditPanel content: a dropped spell or item (#83)", function()
     it("does nothing where it can't go", function()
         local text = "#showtooltip\n/cast [help] Heal; Smite\n/castsequence A, B\n/target Bob\n/say hi\n/equip Hat\n"
             .. "/cancelaura Shield"
-        for _, id in ipairs({ "1", "2", "2.1.g1", "2.1", "3.1.a", "3.1.a.1", "4.1.a", "5", "6.1.a", "+option.3",
-            "+option.4", "+condition.2.1.g1", "+or.2.1.g1", "+when.2", "9" }) do
+        for _, id in ipairs({ "1", "2", "2.1.g1", "2.1", "3.1.a", "3.1.a.1", "3.1.seq.5", "4.1.a", "5", "6.1.a",
+            "+option.4", "+step.2.1.a", "+condition.2.1.g1", "+or.2.1.g1", "+when.2", "9" }) do
             assert.is_nil(drop(text, id), id)
         end
         assert.is_nil(drop(text, "7.1.a", POTION))

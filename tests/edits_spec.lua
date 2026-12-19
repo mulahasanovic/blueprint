@@ -133,6 +133,92 @@ describe("Edits: the spell", function()
     end)
 end)
 
+describe("Edits: the steps of a sequence", function()
+    it("adds one at the end, also where there is nothing yet", function()
+        check({
+            { "/castsequence A, B", "/castsequence A, B, New", "1.1.seq", "New" },
+            { "/castsequence [help] reset=5 A,B ; C", "/castsequence [help] reset=5 A,B, New ; C", "1.1.seq", "New" },
+            { "/castsequence A; B", "/castsequence A; B, New", "1.2", "New" },
+            { "/castsequence A,", "/castsequence A, New", "1.1.seq", "New" },
+            { "/castsequence reset=5", "/castsequence reset=5 New", "1.1.seq", "New" },
+            { "/castsequence [combat]", "/castsequence [combat] New", "1.1.seq", "New" },
+            { "/castsequence", "/castsequence New", "1.cmd", "New" },
+            { "/castrandom A", "/castrandom A, New", "1.1.seq", "New" },
+        }, "addStep")
+        assert.are.equal(3, Edits.addStep(Parser.parse("/castsequence A, B"), "1.1.seq", "New").step)
+        check({ { "/castsequence", "/castsequence New", "1.cmd", "New" },
+            { "/castsequence [combat]", "/castsequence [combat] New", "1.1", "New" } }, "setAction")
+    end)
+
+    it("changes a step with its equal neighbours", function()
+        check({
+            { "/castsequence A, A ,B, A", "/castsequence New, New ,B, A", "1.1.seq.2", "New" },
+            { "/castsequence reset=3 !A(Rank 2), B", "/castsequence reset=3 New, B", "1.1.seq.1", "New" },
+            { "/castsequence A,, A", "/castsequence New,, New", "1.1.seq.1", "New" },
+        }, "setStep")
+    end)
+
+    it("sets how many times in a row it's there", function()
+        check({
+            { "/castsequence A, B", "/castsequence A, A, A, B", "1.1.seq.1", 3 },
+            { "/castsequence A,A , A, B", "/castsequence A, B", "1.1.seq.2", 1 },
+            { "/castsequence A, B(Rank 1),B(Rank 1)", "/castsequence A, B(Rank 1)", "1.1.seq.3", 1 },
+            { "/castsequence A, A", "/castsequence A, A", "1.1.seq.1", 2 },
+        }, "repeatStep")
+        refuses("notThere", "/castsequence A", "repeatStep", "1.1.seq.1", 0)
+    end)
+
+    it("removes one with its equal neighbours, but not the only one", function()
+        check({
+            { "/castsequence A, B, C", "/castsequence B, C", "1.1.seq.1" },
+            { "/castsequence A , B, B, C", "/castsequence A , C", "1.1.seq.3" },
+            { "/castsequence reset=5 A, B; C", "/castsequence reset=5 A; C", "1.1.seq.2" },
+        }, "removeStep")
+        refuses("lastStep", "/castsequence A, A", "removeStep", "1.1.seq.1")
+    end)
+
+    it("moves one with its equal neighbours, and says where it is then", function()
+        check({
+            { "/castsequence reset=5 A ,B,  C", "/castsequence reset=5 B ,C,  A", "1.1.seq.1", 3 },
+            { "/castsequence A, B, B, C", "/castsequence B, B, A, C", "1.1.seq.3", 1 },
+            { "/castsequence A,, B; C", "/castsequence B,, A; C", "1.1.seq.3", 1 },
+        }, "moveStep")
+        local function step(text, id, to) return Edits.moveStep(Parser.parse(text), id, to).step end
+        assert.are.equal(3, step("/castsequence A, B, B, C", "1.1.seq.1", 2))
+        assert.are.equal(1, step("/castsequence A, B, B, C", "1.1.seq.2", 1))
+        assert.are.equal(3, step("/castsequence A, B, A, C", "1.1.seq.2", 3)) -- A, A, B, C
+        assert.are.equal(3, step("/castsequence A,, B", "1.1.seq.1", 2))
+        refuses("notThere", "/castsequence A, B", "moveStep", "1.1.seq.1", 3)
+    end)
+
+    it("sets when it starts over", function()
+        check({
+            { "/castsequence A, B", "/castsequence reset=5/target A, B", "1.1.seq", "5/target" },
+            { "/castsequence [help] reset=3  A, B", "/castsequence [help] reset=combat  A, B", "1.1.seq", "combat" },
+            { "/castsequence [help] reset=3 A, B", "/castsequence [help] A, B", "1.1.seq" },
+            { "/castsequence reset= A", "/castsequence reset=8 A", "1.1.seq", "8" },
+            { "/castsequence A", "/castsequence A", "1.1.seq" },
+            { "/castsequence reset=5-target A", "/castsequence reset=5-target-x A", "1.1.seq", "5-target-x" },
+            { "/castsequence x [mod] reset=5 A, B", "/castsequence x [mod] reset=8 A, B", "1.1.seq", "8" },
+        }, "setReset")
+        refuses("badText", "/castsequence A", "setReset", "1.1.seq", "5 B")
+    end)
+
+    it("refuses what isn't a step, and text that would be read as something else", function()
+        for _, name in ipairs({ "", "A, B", "A; B", "[combat] A", "reset=5", "Reset=5 A" }) do
+            refuses("badText", "/castsequence X", "addStep", "1.1.seq", name)
+            refuses("badText", "/castsequence X", "setStep", "1.1.seq.1", name)
+        end
+        for _, name in ipairs({ "setStep", "removeStep", "repeatStep", "moveStep" }) do
+            refuses("notThere", "/castsequence A, B", name, "1.1.seq.7", name == "setStep" and "New" or 1)
+            refuses("notThere", "/castsequence A, B", name, "1.1.seq", name == "setStep" and "New" or 1)
+            refuses("notThere", "/cast A", name, "1.1.seq.1", name == "setStep" and "New" or 1)
+        end
+        refuses("notThere", "/cast A", "addStep", "1.1", "New")
+        refuses("inert", "/castsequence [help A", "addStep", "1.1.seq", "New")
+    end)
+end)
+
 describe("Edits: options", function()
     local NEW = { conditions = { COMBAT }, unit = "focus", name = "New" }
 

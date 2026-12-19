@@ -704,9 +704,9 @@ local function buildGraphPane(pane)
             elseif add == "when" then
                 pick(node .. ".cmd")
                 panel:open(node .. ".cmd", { picking = true, conditions = true })
-            elseif add == "or" then
+            elseif add == "or" or add == "step" then
                 pick(node)
-                panel:open("+or." .. node)
+                panel:open("+" .. add .. "." .. node)
             else
                 unmark()
             end

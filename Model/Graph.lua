@@ -70,16 +70,13 @@ end
 -- Equal neighbours become one step with a count and every step's node.
 local function steps(ctx, cmd, sequence)
     local out = {}
-    for _, step in ipairs(sequence.steps) do
-        local segments = ctx.phrases.step(cmd, step)
-        local last = out[#out]
-        if segments and last and last.text == step.text then
-            last.count = last.count + 1
-            last.nodes[last.count] = step.id
-        elseif segments then
-            local entry = { text = step.text, count = 1, nodes = { step.id }, segments = segments }
-            out[#out + 1] = addSpell(ctx, entry, step)
+    for i, run in ipairs(ns.Macro.Edits.stepRuns(sequence)) do
+        local entry = { text = run.text, count = #run.steps, nodes = {},
+            segments = ctx.phrases.step(cmd, run.steps[1]) }
+        for k, step in ipairs(run.steps) do
+            entry.nodes[k] = step.id
         end
+        out[i] = addSpell(ctx, entry, run.steps[1])
     end
     return out
 end

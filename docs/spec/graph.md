@@ -118,7 +118,11 @@ edits (`Macro/Edits.lua`, `docs/spec/round-trip.md`).
 - An action opens a search box over the player's castable spells (`Lookups.spells`, `Search.filter`); any other
   name can be typed. Items and names are typed only (`Choices.TAKES`). Picking one closes the panel. While the
   search box has the keyboard, the block stays marked.
-- Lines the graph can't change, sequences, actions that take nothing, and the Start block of a command
+- **Sequences.** A step opens the spell list, how often it's there, Up, Down and Delete; the heading or the reset
+  line opens when the Sequence starts over (`Choices.RESETS`). "+ step" (`+step.<sequence id>`) stays open for the
+  next one. Each step has its own drag handle. A random list has no order and no reset.
+- A bracket without Conditions offers a target only when the command does something with it: not `/stopcasting`.
+- Lines the graph can't change, actions that take nothing, and the Start block of a command
   with several Clauses show "Edit in the code".
 - **"+" buttons (#71).** `Content.adds` says which ones there are, `Layout.plan` / `place` put them where they
   cover no block or wire. "+ condition" is inside a check block with one bracket, "+ when…" stands in for a

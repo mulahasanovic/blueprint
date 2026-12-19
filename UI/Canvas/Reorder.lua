@@ -11,9 +11,30 @@ local function within(node, id)
     return node == id or node:sub(1, #id + 1) == id .. "."
 end
 
--- The options or lines that can change places, from top to bottom: { place, top, bottom, left, right,
--- cards = { card, ... } }. cards: the graph's boxes, { box }, placed; moves: from EditContent.moves.
+-- The steps of a sequence, which are parts of one box.
+local function steps(cards, moves)
+    local items, sequence = { gap = 0 }, moves.id:match("^(.+)%.%d+$")
+    for _, card in ipairs(cards) do
+        if card.box.blocks[1].node == sequence then
+            for i, part in ipairs(card.content.parts) do
+                if part.moves then
+                    local top = card.box.y + part.top
+                    items[#items + 1] = { place = part.moves.place, top = top, bottom = top + part.height,
+                        left = card.box.x, right = card.box.x + card.box.w, cards = { card }, part = i }
+                end
+            end
+        end
+    end
+    return items
+end
+
+-- The options, lines or steps that can change places, from top to bottom: { place, top, bottom, left, right,
+-- cards = { card, ... }, part }, part being a step's number in its card. cards: the graph's boxes, { box, content },
+-- placed; moves: from EditContent.moves.
 function Reorder.items(cards, moves)
+    if moves.edit == "moveStep" then
+        return steps(cards, moves)
+    end
     local items = {}
     for _, place in ipairs(moves.places) do
         local id = moves.edit == "moveOption" and moves.id:match("^%d+%.") .. place or tostring(place)
@@ -48,7 +69,7 @@ function Reorder.at(items, place, y)
     local before, after = items[above], items[above + 1]
     local out = { place = items[above > from and above or above + 1].place, left = math.huge, right = -math.huge }
     -- Next to the one it changes places with: # lines between two commands stay where they are.
-    local gap = before and after and math.max(0, math.min(GAP, (after.top - before.bottom) / 2)) or GAP
+    local gap = items.gap or before and after and math.max(0, math.min(GAP, (after.top - before.bottom) / 2)) or GAP
     out.y = above > from and before.bottom + gap or after.top - gap
     for _, item in ipairs(items) do
         out.left, out.right = math.min(out.left, item.left), math.max(out.right, item.right)

@@ -1099,6 +1099,19 @@ add({
 })
 
 add({
+    id = "edit.sequence", ticket = "#87", kind = "guided",
+    question = "Can you build and change a /castsequence in the graph, and does it cast as it says?",
+    steps = "In Advanced, use + command and pick Cast several spells, one per press. Add two more with + step: the "
+        .. "panel stays open for the next, and Escape closes it. Click a step: pick another spell, set it to 3 times "
+        .. "in a row, move it with Up and Down, delete it. Drag a step by the three lines on its right: only that step "
+        .. "turns pale, and the line shows where it goes. Click the heading: let it start over after 5 seconds and "
+        .. "when you change target. Drop a spell on a step, on the heading and on + step. Undo takes each back. Save "
+        .. "it, put it on a bar and press it: the spells come in order, and it starts over when it should. Click "
+        .. "/stopcasting in a macro: it offers no target without a condition. Click Run.",
+    run = windowState,
+})
+
+add({
     id = "edit.modes", ticket = "#72", kind = "guided",
     question = "Does Advanced only change what you're offered?",
     steps = "Paste /cast [@mouseover,help] Heal; [stealth] Smite; Renew. Tick and untick Advanced: the text stays the "

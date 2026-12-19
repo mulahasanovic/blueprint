@@ -177,6 +177,8 @@ describe("Lexer: list mode", function()
             "resetValue target", "ws  ", "action B" },
             lex("/castsequence [combat]reset=10 A; reset=target B"))
         assert.are.same({ "command /castsequence", "ws  ", "resetKey reset=" }, lex("/castsequence reset="))
+        assert.are.same({ "command /castsequence", "ws  ", "action x", "ws  ", "lbracket [", "rbracket ]", "ws  ",
+            "resetKey reset=", "resetValue 5", "ws  ", "action A" }, lex("/castsequence x [] reset=5 A"))
     end)
 
     it("treats Reset= (wrong case) as part of the first step, like the client", function()

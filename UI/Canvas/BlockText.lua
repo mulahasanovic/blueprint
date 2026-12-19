@@ -55,13 +55,17 @@ local function ignoredParts(parts, block)
     end
 end
 
-local function sequenceParts(block)
+-- more: with a "+ step" button.
+local function sequenceParts(block, more)
     local parts = { { node = block.node, nodes = {}, text = render(block.segments) } }
     for i, step in ipairs(block.steps) do
         local icon = "|T" .. (step.unknown and UNKNOWN_ICON or step.icon or UNKNOWN_ICON) .. ":16:16|t "
         parts[#parts + 1] = { node = step.nodes[1], nodes = step.nodes,
             text = i .. "  " .. icon .. render(step.segments, step.unknown)
                 .. (step.count > 1 and " ×" .. step.count or "") }
+    end
+    if more then
+        parts[#parts + 1] = { node = block.node, nodes = {}, add = "step", text = coloured("add", ns.L.EDIT_STEP) }
     end
     if block.reset then
         parts[#parts + 1] = { node = block.node, nodes = {}, text = render(block.reset) }
@@ -102,7 +106,7 @@ function BlockText.of(box)
             out.parts[#out.parts + 1] = { node = box.ors, nodes = {}, add = "or", text = coloured("add", L.EDIT_OR) }
         end
     elseif box.kind == "sequence" then
-        out.parts = sequenceParts(block)
+        out.parts = sequenceParts(block, box.step)
     else
         out.parts[1] = { node = block.node, nodes = {}, text = render(block.segments, block.unknown) }
         ignoredParts(out.parts, block)

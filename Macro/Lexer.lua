@@ -265,6 +265,7 @@ function lexOptions(run, i, stop, list)
         local c = sub(text, i, i)
         if c == "[" then
             i = lexGroup(run, i, stop)
+            valueStarted = false -- text before a bracket is ignored: the value starts after it
         elseif c == ";" then
             run.emit(K.SEMICOLON, i, i)
             i = i + 1

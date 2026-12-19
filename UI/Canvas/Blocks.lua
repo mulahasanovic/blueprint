@@ -25,6 +25,30 @@ local function listen(f, events, partOf, movesOf)
     f:SetScript("OnReceiveDrag", function() events.onDrop(partOf()) end)
 end
 
+-- A handle to drag something to another place by: three short lines on its right. movesOf: what it moves.
+local function newGrip(parent, events, partOf, movesOf)
+    local grip = CreateFrame("Button", nil, parent)
+    grip:SetHighlightTexture("Interface\\QuestFrame\\UI-QuestTitleHighlight", "ADD")
+    grip.lines = {}
+    for i = 1, 3 do
+        grip.lines[i] = grip:CreateTexture(nil, "OVERLAY")
+        grip.lines[i]:SetColorTexture(UI.Theme.rgba("grip"))
+    end
+    listen(grip, events, partOf, movesOf)
+    return grip
+end
+
+-- right: how far the lines are from its right edge.
+local function fillGrip(grip, moves, height, right, snap)
+    grip:SetShown(moves ~= nil)
+    grip:SetHeight(snap(height))
+    for i, line in ipairs(grip.lines) do
+        line:SetSize(snap(GRIP), snap(1, 1))
+        line:ClearAllPoints()
+        line:SetPoint("TOPRIGHT", -right, -snap(height / 2 + (i - 2) * GRIP_GAP))
+    end
+end
+
 local function newPart(block)
     local p = CreateFrame("Button", nil, block)
     p.lit = p:CreateTexture(nil, "BACKGROUND")
@@ -36,7 +60,11 @@ local function newPart(block)
     p.text:SetSpacing(2)
     p.word = p:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall") -- "or", above a stacked bracket
     p.word:SetPoint("BOTTOM", p, "TOP", 0, 1)
-    listen(p, block.events, function() return p.part end)
+    local function part() return p.part end
+    listen(p, block.events, part)
+    p.grip = newGrip(p, block.events, part, function() return p.part.moves end) -- a step of a sequence
+    p.grip:SetPoint("TOPRIGHT")
+    p.grip:SetWidth(GRIP + 8)
     return p
 end
 
@@ -52,28 +80,10 @@ function Blocks.new(world, events)
     f.icon = f:CreateTexture(nil, "ARTWORK")
     local function first() return f.parts[1].part end
     listen(f, events, first)
-    f.grip = CreateFrame("Button", nil, f) -- the title bar of a block that can be dragged to another place
+    f.grip = newGrip(f, events, first, function() return f.moves end) -- the whole title bar
     f.grip:SetPoint("TOPLEFT")
     f.grip:SetPoint("TOPRIGHT")
-    f.grip:SetHighlightTexture("Interface\\QuestFrame\\UI-QuestTitleHighlight", "ADD")
-    f.grip.lines = {}
-    for i = 1, 3 do
-        f.grip.lines[i] = f.grip:CreateTexture(nil, "OVERLAY")
-        f.grip.lines[i]:SetColorTexture(UI.Theme.rgba("grip"))
-    end
-    listen(f.grip, events, first, function() return f.moves end)
     return f
-end
-
-local function fillGrip(f, moves, snap)
-    f.moves = moves
-    f.grip:SetShown(moves ~= nil)
-    f.grip:SetHeight(snap(HEAD))
-    for i, line in ipairs(f.grip.lines) do
-        line:SetSize(snap(GRIP), snap(1, 1))
-        line:ClearAllPoints()
-        line:SetPoint("TOPRIGHT", -PAD, -snap(HEAD / 2 + (i - 2) * GRIP_GAP))
-    end
 end
 
 local function widthOf(f, box, content)
@@ -98,7 +108,7 @@ local function paintHead(f, name)
 end
 
 -- Shows a box's words and sets box.w and box.h. content: from BlockText.of; its moves (EditContent.moves) makes
--- the title bar a handle. snap(length, min pixels): to whole pixels.
+-- the title bar a handle, and a part's moves gives that one its own. snap(length, min pixels): to whole pixels.
 function Blocks.fill(f, box, content, snap)
     for i = #f.parts + 1, #content.parts do
         f.parts[i] = newPart(f)
@@ -125,13 +135,16 @@ function Blocks.fill(f, box, content, snap)
         p.word:SetText(stacked and ns.L.GRAPH_OR or "")
         p.text:ClearAllPoints()
         p.text:SetPoint("TOPLEFT", left - 3, -3)
-        p.text:SetWidth(width - left - PAD)
+        p.text:SetWidth(width - left - PAD - (part.moves and GRIP or 0))
         p.text:SetText(part.text)
-        p:SetAlpha(part.faded and not content.faded and FADED or 1)
+        p.faded = part.faded and not content.faded
+        Blocks.lift(p, false)
         local height = p.text:GetStringHeight() + 5
         p:ClearAllPoints()
         p:SetPoint("TOPLEFT", 3, -y)
         p:SetSize(width - 6, height)
+        fillGrip(p.grip, part.moves, height, 4, snap)
+        part.top, part.height = y, height -- for dragging steps
         p:Show()
         y = y + height
     end
@@ -143,7 +156,8 @@ function Blocks.fill(f, box, content, snap)
     f:SetSize(box.w, box.h)
     f.faded = content.faded
     Blocks.lift(f, false)
-    fillGrip(f, content.moves, snap)
+    f.moves = content.moves
+    fillGrip(f.grip, f.moves, HEAD, PAD, snap)
     f.body:ClearAllPoints()
     f.body:SetPoint("TOPLEFT", border, -border)
     f.body:SetPoint("BOTTOMRIGHT", -border, border)
@@ -156,7 +170,7 @@ function Blocks.fill(f, box, content, snap)
     f.count = #content.parts
 end
 
--- Pale while it's being dragged.
+-- A block or one of its parts, pale while it's being dragged.
 function Blocks.lift(f, lifted)
     f:SetAlpha((lifted or f.faded) and FADED or 1)
 end
