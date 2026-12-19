@@ -334,7 +334,7 @@ end
 
 ---------------------------------------------------------------- options (Clauses)
 
-local function alwaysMatches(clause)
+function Edits.alwaysMatches(clause)
     for _, g in ipairs(clause.groups) do
         local always = true
         for _, c in ipairs(g.conditions) do -- the game ignores one it doesn't know
@@ -366,7 +366,7 @@ function Edits.addOption(result, id, option)
     for i, c in ipairs(clauses) do
         if c.e < c.s then -- nothing between two semicolons, or after the last one
             return { insert(c.s, (i > 1 and " " or "") .. text) }
-        elseif alwaysMatches(c) then
+        elseif Edits.alwaysMatches(c) then
             return { insert(c.s, text .. "; ") }
         end
     end

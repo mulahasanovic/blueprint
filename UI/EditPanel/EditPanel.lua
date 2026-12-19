@@ -201,7 +201,7 @@ function Panel:showSearch(hint)
 end
 
 function Panel:draw()
-    self.state.spells = self.spells
+    self.state.spells, self.state.advanced = self.spells, self.opts.advanced()
     local content = UI.EditContent.of(self.opts.doc(), self.id, self.state)
     if not content then
         self:close()
@@ -312,6 +312,10 @@ function Panel:act(action)
         self.state = { picking = true, conditions = true }
         self.scroll:SetVerticalScroll(0)
         self:draw()
+    elseif action.ask then
+        self:step({ asking = action.ask, draft = action.draft, conditions = true })
+    elseif action.advanced then
+        self.opts.setAdvanced(true)
     elseif action.draft or action.command then
         self:step({ draft = action.draft, naming = action.naming, command = action.command })
     elseif action.conditions then
@@ -346,6 +350,13 @@ function Panel:open(id, state)
     self.id, self.state, self.spells, self.isOpen = id, {}, self.opts.spells(), true
     self.frame:Show()
     self:step(state or {})
+end
+
+-- What's offered changed (Simple or Advanced).
+function Panel:refresh()
+    if self.id then
+        self:draw()
+    end
 end
 
 -- Something was typed in the search box.

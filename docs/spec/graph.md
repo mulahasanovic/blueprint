@@ -127,6 +127,12 @@ edits (`Macro/Edits.lua`, `docs/spec/round-trip.md`).
   complete, above the Clause that always matches. Where the unit is the name (`/target [@focus]`), picking one
   completes it and no name is asked for. Friend and enemy replace each other in a draft.
 - An empty graph shows "Cast a spell", which also writes `#showtooltip`.
+- **Simple and Advanced (#72)** change what is offered, never the text or the blocks shown. `Choices.lua` marks
+  what Simple has; Advanced has every conditional (but `flyable` and `advflyable`, never true on Forever) and
+  every command the graph can edit. Conditions with a value ask for it first. The switch starts on Simple and is
+  remembered in `window.advanced`; "More (Advanced)" in the panel flips it too.
+- "+ or" (Advanced) is in the block of an option's last bracket, unless that option already always matches. It
+  makes a draft like a new option; a unit without a condition is only accepted for the last option.
 - Up, Down and Delete act on the Clause, or on the whole line when it has one Clause. Deleting doesn't ask: Undo
   brings it back. The panel follows what moved (`Content.next`) and closes after a delete.
 - The panel stays inside the window the graph is in (`Room.beside`) and scrolls when it's too tall.

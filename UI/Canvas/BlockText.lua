@@ -98,6 +98,9 @@ function BlockText.of(box)
             out.parts[#out.parts + 1] = { node = block.node, nodes = {}, add = "condition",
                 text = coloured("add", L.EDIT_ADD_CONDITION) }
         end
+        if box.ors then
+            out.parts[#out.parts + 1] = { node = box.ors, nodes = {}, add = "or", text = coloured("add", L.EDIT_OR) }
+        end
     elseif box.kind == "sequence" then
         out.parts = sequenceParts(block)
     else

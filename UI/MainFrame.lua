@@ -594,6 +594,9 @@ local function buildGraphPane(pane)
             elseif add == "when" then
                 pick(node .. ".cmd")
                 panel:open(node .. ".cmd", { picking = true, conditions = true })
+            elseif add == "or" then
+                pick(node)
+                panel:open("+or." .. node)
             else -- about no block yet, so none is marked
                 panel:close()
                 widgets.code.edit:ClearFocus()
@@ -615,6 +618,7 @@ local function buildGraphPane(pane)
             end
         end,
         onPickZoom = saveZoom,
+        advanced = function() return widgets.advanced end,
     })
 end
 
@@ -730,6 +734,23 @@ local function setExpanded(on)
     end
 end
 
+-- A checkbox of the row below the code. Returns it and its label.
+local function checkbox(text, onClick)
+    local t = CreateFrame("CheckButton", nil, frame, "UICheckButtonTemplate")
+    t:SetSize(24, 24)
+    local label = t.Text or t.text -- the field name differs between client versions
+    if not label then
+        label = t:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
+        label:SetPoint("LEFT", t, "RIGHT", 2, 1)
+    end
+    label:SetFontObject("GameFontHighlight")
+    label:SetText(text)
+    -- Clicking the label toggles too (found in game: only the box did).
+    t:SetHitRectInsets(0, -(label:GetStringWidth() + 4), 0, 0)
+    t:SetScript("OnClick", onClick)
+    return t, label
+end
+
 -- Fit and Own window at the right end of the checkbox row; Hide macros next to the macro tabs.
 local function buildRoomButtons(codeBox)
     local function tip(b, text)
@@ -762,7 +783,23 @@ local function buildRoomButtons(codeBox)
     local lastLabel = widgets.paneLabels[#widgets.paneLabels]
     widgets.undo:SetPoint("LEFT", widgets.paneToggles[PANE_IDS[#PANE_IDS]], "RIGHT", lastLabel:GetStringWidth() + 20, 0)
     widgets.redo:SetPoint("LEFT", widgets.undo, "RIGHT", 4, 0)
+    local advanced, label = checkbox(L.UI_ADVANCED, function() widgets.setAdvanced(not widgets.advanced) end)
+    advanced:SetPoint("LEFT", widgets.redo, "RIGHT", 8, 0)
+    advanced.isAdvanced, widgets.advancedLabel = true, label
+    tip(advanced, L.UI_ADVANCED_TIP)
+    widgets.advancedToggle = advanced
     widgets.expandButton, widgets.outButton, widgets.fitButton, widgets.zoomLabel = expand, out, fitButton, zoom
+end
+
+-- Simple or Advanced: what the graph offers, never what it shows (#72).
+function widgets.setAdvanced(on)
+    widgets.advanced = on
+    widgets.advancedToggle:SetChecked(on)
+    if ns.db then
+        ns.db.window.advanced = on
+    end
+    widgets.graph:draw()
+    widgets.editPanel:refresh()
 end
 
 -- Undo and Redo, next to the code they share their steps with (#69).
@@ -782,6 +819,8 @@ local function buildEditing()
         block = function(id) return widgets.graph:blockOf(id) end,
         pick = pick,
         spells = function() return ns.Lookups.spells() end,
+        advanced = function() return widgets.advanced end,
+        setAdvanced = widgets.setAdvanced,
         onClose = function()
             if not widgets.code.edit:HasFocus() then
                 widgets.followCaret(nil) -- it kept its block lit
@@ -936,18 +975,7 @@ local function build()
     widgets.paneToggles = {}
     local prev
     for _, id in ipairs(PANE_IDS) do
-        local t = CreateFrame("CheckButton", nil, frame, "UICheckButtonTemplate")
-        t:SetSize(24, 24)
-        local label = t.Text or t.text -- the field name differs between client versions
-        if not label then
-            label = t:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
-            label:SetPoint("LEFT", t, "RIGHT", 2, 1)
-        end
-        label:SetFontObject("GameFontHighlight")
-        label:SetText(L[PANE_TITLES[id]])
-        -- Clicking the label toggles too (found in game: only the box did).
-        t:SetHitRectInsets(0, -(label:GetStringWidth() + 4), 0, 0)
-        t:SetScript("OnClick", function(self)
+        local t, label = checkbox(L[PANE_TITLES[id]], function(self)
             if panes:toggle(id) then
                 if ns.db then
                     ns.db.window.panes = panes:state()
@@ -1042,6 +1070,7 @@ local function build()
     layoutPanes()
     host:SetScript("OnSizeChanged", layoutPanes)
     setExpanded(ns.db ~= nil and ns.db.window.expanded == true)
+    widgets.setAdvanced(ns.db ~= nil and ns.db.window.advanced == true)
     widgets.graph:home(savedZoom())
     restoreDraft()
     widgets.updateHistory()
@@ -1083,6 +1112,7 @@ function UI.DebugState()
         width = frame:GetWidth(),
         screen = { UIParent:GetWidth(), UIParent:GetHeight() },
         editing = widgets.editPanel.id,
+        advanced = widgets.advanced,
         undo = widgets.code.history:canUndo(),
         redo = widgets.code.history:canRedo(),
         text = doc.text,

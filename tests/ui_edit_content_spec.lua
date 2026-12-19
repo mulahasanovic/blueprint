@@ -142,7 +142,7 @@ describe("EditPanel content: other blocks", function()
             for _, id in ipairs({ "1.cmd", "1.1.a" }) do
                 local b = buttons(of(text, id, { conditions = true }))
                 assert.truthy(b[L.EDIT_ADD_CONDITION], text .. " " .. id)
-                apply(text, b["Your pet"].action)
+                apply(text, b["Yourself"].action)
             end
         end
         local b = buttons(of("/target [@focus]", "1.1.a")) -- needs no name
@@ -326,7 +326,9 @@ describe("EditPanel content: something new", function()
             apply(text, step(text, "+option.1", L.EDIT_ADD_OPTION, state)))
         for _, whole in ipairs({ "/target [@focus,harm]", "/focus [@mouseover,help]" }) do
             assert.is_true(Content.adds(document(whole))["1"].option, whole)
-            state = step(whole, "+option.1", "Your pet", step(whole, "+option.1", L.EDIT_COND_combat, {}))
+            state = step(whole, "+option.1", L.EDIT_COND_combat, {})
+            state.advanced = true
+            state = step(whole, "+option.1", "Your pet", state)
             assert.are.equal(whole .. "; [@pet,combat]",
                 apply(whole, step(whole, "+option.1", L.EDIT_ADD_OPTION, state)))
         end
@@ -387,6 +389,216 @@ describe("EditPanel content: something new", function()
     end)
 end)
 
+describe("EditPanel content: Simple and Advanced", function()
+    local TEXT = "/cast [help] Heal; Smite"
+    local ADVANCED = { advanced = true }
+    local SAMPLE = { number = "1", spell = "Heal", item = "Shield", name = "Shield" }
+
+    local function offered(content)
+        local out = {}
+        for _, item in ipairs(content.items) do
+            for _, b in ipairs(item.buttons or { item.kind == "spell" and item or nil }) do
+                out[plain(b.text)] = b.action
+            end
+        end
+        return out
+    end
+
+    local function severities(text)
+        local out = {}
+        for _, d in ipairs(document(text).report.diagnostics) do
+            if d.severity ~= "info" then out[#out + 1] = d.code end
+        end
+        return out
+    end
+
+    it("starts Simple: the everyday conditions, targets and commands, and the way to the rest", function()
+        local list = offered(of(TEXT, "1.2", { picking = true }))
+        for _, key in ipairs({ "mod_shift", "mod_ctrl", "mod_alt", "help", "harm", "NO_dead", "combat" }) do
+            assert.truthy(list[L["EDIT_COND_" .. key]], key)
+        end
+        assert.is_nil(list[L.EDIT_COND_stealth])
+        assert.are.same({ advanced = true }, list[L.EDIT_MORE])
+        assert.is_nil(offered(of(TEXT, "1.2", { picking = true, advanced = true }))[L.EDIT_MORE])
+        local units = items(of(TEXT, "1.2"), "choices")[1]
+        assert.are.equal(4, #units.buttons)
+        local commands = items(of(TEXT, "+command"), "spell")
+        assert.are.equal(4, #commands) -- cast, use, stop casting and the tooltip
+    end)
+
+    it("still shows and changes what Simple doesn't offer", function()
+        local content = of("/cast [@boss1,stealth] A; B", "1.1.g1")
+        assert.is_true(buttons(content)[L.EDIT_COND_stealth].on)
+        assert.is_true(buttons(content)["Boss 1"].on)
+    end)
+
+    it("covers every condition and every command with options in Advanced", function()
+        local names, words = {}, {}
+        for _, c in ipairs(Choices.CONDITIONS) do names[c.name] = true end
+        for _, entry in ipairs(M.Conditionals.ALL) do
+            -- Nobody flies on Forever, so these two are never true there.
+            local never = entry.name == "flyable" or entry.name == "advflyable"
+            assert.are.equal(not never, names[entry.name] == true, entry.name)
+        end
+        for _, c in ipairs(Choices.COMMANDS) do words[c.word:sub(2)] = true end
+        for _, entry in ipairs(M.Commands.ALL) do
+            assert.are.equal(entry.mode == "options" and not entry.meta, words[entry.name] == true, entry.name)
+        end
+    end)
+
+    it("makes a macro without warnings from every condition, both ways", function()
+        for _, choice in ipairs(Choices.CONDITIONS) do
+            for _, negated in ipairs({ false, true }) do
+                local value = { name = choice.name, arg = choice.arg or SAMPLE[choice.ask], negated = negated }
+                local text = apply("/cast Heal", { edit = "addOption", id = "1.cmd",
+                    value = { conditions = { value }, name = "Smite" } })
+                assert.are.same({}, severities(text), text)
+                assert.truthy(rawget(L, (negated and "EDIT_COND_NO_" or "EDIT_COND_") .. choice.key), choice.key)
+            end
+            assert.truthy(not choice.ask or rawget(L, "EDIT_ASK_" .. choice.name), choice.key)
+        end
+    end)
+
+    it("asks for the value of a condition that needs one", function()
+        local id = "1.1.g1"
+        local action = offered(of(TEXT, id, { picking = true, advanced = true }))[L.EDIT_ASK_equipped]
+        local state = { asking = action.ask, conditions = true, query = "Shield", advanced = true }
+        assert.are.equal("/cast [help,equipped:Shield] Heal; Smite", apply(TEXT, of(TEXT, id, state).enter))
+        state.query = "A, B"
+        assert.is_nil(of(TEXT, id, state).enter) -- a comma would start another condition
+        action = offered(of(TEXT, id, { picking = true, advanced = true }))[L.EDIT_ASK_spec]
+        state = { asking = action.ask, query = "x" }
+        assert.is_nil(of(TEXT, id, state).enter) -- not a number
+        state.query = "1/2"
+        assert.are.equal("/cast [help,spec:1/2] Heal; Smite", apply(TEXT, of(TEXT, id, state).enter))
+    end)
+
+    it("takes only values that mean something", function()
+        local function asks(name, query)
+            local action = offered(of(TEXT, "1.1.g1", { picking = true, advanced = true }))[L["EDIT_ASK_" .. name]]
+            return of(TEXT, "1.1.g1", { asking = action.ask, query = query }).enter ~= nil
+        end
+        for _, bad in ipairs({ "/", "//", "1/", "/1", "1//2", "a" }) do assert.is_false(asks("spec", bad), bad) end
+        for _, good in ipairs({ "1", "1/2/3" }) do assert.is_true(asks("spec", good), good) end
+        for _, name in ipairs({ "known", "equipped", "pet", "channeling" }) do
+            assert.is_false(asks(name, "/"), name)
+            assert.is_true(asks(name, "A/B"), name)
+        end
+    end)
+
+    it("checks what a command needs, and shows an example", function()
+        local function takes(word, query)
+            return of("/cast A", "+command", { command = word, query = query }).enter ~= nil
+        end
+        local cases = {
+            { "/equipslot", "13 Carrot on a Stick", "Shield" }, { "/equipslot", "17 0 16", "13" },
+            { "/swapactionbar", "1 2", "1" }, { "/changeactionbar", "2", "x" }, { "/targetmarker", "8", "abc" },
+            { "/targetmarker", "!3", "!" }, { "/targetmarker", "~3", "3 4" }, { "/clearworldmarker", "all", "some" },
+            { "/worldmarker", "1", "all" }, { "/outfit", "2", "Party clothes" }, { "/specindex", "1", "Holy" },
+        }
+        for _, c in ipairs(cases) do
+            assert.is_true(takes(c[1], c[2]), c[1] .. " " .. c[2])
+            assert.is_false(takes(c[1], c[3]), c[1] .. " " .. c[3])
+        end
+        local text = items(of("/cast A", "+command", { command = "/equipslot", query = "Shield" }), "text")[1].text
+        assert.truthy(text:find(L.EDIT_LIKE_slot, 1, true))
+        for _, what in pairs(Choices.TAKES) do -- every kind has its words
+            assert.truthy(of("/cast A", "+command", { command = "/cast" }).title)
+            assert.truthy(rawget(L, "EDIT_PICK_" .. what:upper()), what)
+            if Choices.FORMS[what] then assert.truthy(rawget(L, "EDIT_LIKE_" .. what), what) end
+        end
+    end)
+
+    it("replaces a condition with the same value instead of adding it twice", function()
+        local state = { draft = { conditions = {} }, advanced = true }
+        local ask = offered(of(TEXT, "+option.1", state))[L.EDIT_ASK_spec]
+        local function add(draft, value)
+            return of(TEXT, "+option.1", { asking = ask.ask, draft = draft, query = value }).enter.draft
+        end
+        local draft = add(state.draft, "1")
+        draft = buttons(of(TEXT, "+option.1", { draft = draft }))[L.EDIT_COND_NO_ask_spec:format("1")].action.draft
+        draft = add(draft, "1")
+        assert.are.equal(1, #draft.conditions)
+        assert.is_falsy(draft.conditions[1].negated)
+        assert.are.equal(2, #add(draft, "2").conditions)
+    end)
+
+    it("lists passive spells for \"you know\", not for casting", function()
+        local spells = { { name = "Shadow Focus", icon = 1, passive = true } }
+        local ask = offered(of(TEXT, "1.1.g1", { picking = true, advanced = true }))
+        local known = of(TEXT, "1.1.g1", { asking = ask[L.EDIT_ASK_known].ask, spells = spells })
+        assert.are.equal(1, #items(known, "spell"))
+        local channeling = of(TEXT, "1.1.g1", { asking = ask[L.EDIT_ASK_channeling].ask, spells = spells })
+        assert.are.equal(0, #items(channeling, "spell"))
+    end)
+
+    it("asks for it in a new option too", function()
+        local action = offered(of(TEXT, "+option.1", ADVANCED))[L.EDIT_ASK_known]
+        local content = of(TEXT, "+option.1", { asking = action.ask, draft = action.draft, query = "Renew" })
+        local draft = content.enter.draft
+        assert.truthy(buttons(of(TEXT, "+option.1", { draft = draft }))[L.EDIT_COND_ask_known:format("Renew")].on)
+        assert.are.equal("/cast [help] Heal; [known:Renew] Smite; Smite", apply(TEXT,
+            { edit = "addOption", id = "1.cmd", value = { conditions = draft.conditions, name = "Smite" } }))
+    end)
+
+    it("finds commands by what they do or by their word", function()
+        local content = of(TEXT, "+command", { advanced = true, query = "cleartar" })
+        assert.are.equal("/cast [help] Heal; Smite\n/cleartarget", apply(TEXT, content.enter))
+        assert.are.equal(L.EDIT_CMD_cleartarget, items(of(TEXT, "+command",
+            { advanced = true, query = "clear your target" }), "spell")[1].text)
+        assert.are.same({}, items(of(TEXT, "+command", { advanced = true, query = "zzz" }), "spell"))
+        assert.is_nil(of(TEXT, "+command").search)
+    end)
+
+    it("keeps asking for the number of a marker, whoever gets it", function()
+        local text = "/targetmarker 8"
+        local draft = { conditions = { { key = "combat", name = "combat" } }, unit = "focus" }
+        local b = buttons(of(text, "+option.1", { draft = draft }))
+        assert.is_nil(b[L.EDIT_ADD_OPTION])
+        assert.truthy(b[L.EDIT_NEXT_NUMBER])
+    end)
+
+    it("adds an \"or\" in Advanced only, and only where it can matter", function()
+        local text = "/cast [help] A; [harm][combat] B; C"
+        assert.is_nil(Content.adds(document(text))["1"].ors)
+        assert.are.same({ ["1.1.g1"] = true, ["1.2.g2"] = true }, Content.adds(document(text), true)["1"].ors)
+        assert.are.same({}, Content.adds(document("/cast [help][] A"), true)["1"].ors)
+        local id = "+or.1.2.g2"
+        local first = of(text, id)
+        assert.are.equal(L.EDIT_NEW_OR, first.title)
+        assert.is_nil(buttons(first)[L.EDIT_ADD_OR])
+        local state = offered(first)[L.EDIT_COND_mod_shift]
+        assert.are.equal("/cast [help] A; [harm][combat][mod:shift] B; C",
+            apply(text, offered(of(text, id, state))[L.EDIT_ADD_OR]))
+    end)
+
+    it("lets an \"or\" be just a unit when nothing comes after it", function()
+        local last, notLast = "/cast [@mouseover,help] A", "/cast [@mouseover,help] A; B"
+        local state = { draft = { conditions = {}, unit = "player" } }
+        assert.are.equal("/cast [@mouseover,help][@player] A",
+            apply(last, offered(of(last, "+or.1.1.g1", state))[L.EDIT_ADD_OR]))
+        assert.is_nil(offered(of(notLast, "+or.1.1.g1", state))[L.EDIT_ADD_OR])
+    end)
+
+    for _, entry in ipairs(dofile("tests/fixtures/index.lua")) do
+        it("makes an \"or\" that works in " .. entry.id, function()
+            local f = assert(io.open("tests/fixtures/macros/" .. entry.id .. ".macro", "rb"))
+            local text = f:read("*a")
+            f:close()
+            for _, wanted in pairs(Content.adds(document(text), true)) do
+                for group in pairs(type(wanted) == "table" and wanted.ors or {}) do
+                    local clause = group:match("^%d+%.%d+")
+                    local after = apply(text, { edit = "addGroup", id = clause,
+                        value = { conditions = { { name = "combat" } } } })
+                    local was, now = document(text), document(after)
+                    assert.are.equal(#was.report.diagnostics, #now.report.diagnostics, after)
+                    assert.are.equal(#was.result.lines, #now.result.lines)
+                end
+            end
+        end)
+    end
+end)
+
 describe("EditPanel content: after an edit", function()
     it("stays with the same option", function()
         local function after(text, id) return Content.after(document(text), id) end
@@ -405,13 +617,14 @@ describe("EditPanel choices", function()
             assert.truthy(M.Conditionals.lookup(c.name), c.key)
             assert.truthy(rawget(L, "EDIT_COND_" .. c.key), c.key)
             assert.truthy(rawget(L, "EDIT_COND_NO_" .. c.key), c.key)
-            local text = apply("/cast Heal; Smite", { edit = "addCondition", id = "1.1", value = c })
+            local value = { name = c.name, negated = c.negated, arg = c.arg or (c.ask and "1") }
+            local text = apply("/cast Heal; Smite", { edit = "addCondition", id = "1.1", value = value })
             for _, d in ipairs(document(text).report.diagnostics) do
                 assert.are_not.equal("error", d.severity, text)
                 assert.are_not.equal("warning", d.severity, text)
             end
             local row = items(of(text, "1.1.g1"), "row")[1]
-            assert.is_nil(row.text, text) -- recognised, so it shows the short words
+            assert.are.equal(c.ask ~= nil, row.text ~= nil, text) -- recognised: it shows the short words
         end
     end)
 
@@ -423,7 +636,7 @@ describe("EditPanel choices", function()
             local doc = document(text)
             M.Parser.walk(doc.result, function(n)
                 for _, picking in ipairs({ true, false }) do
-                    local content = Content.of(doc, n.id, { picking = picking })
+                    local content = Content.of(doc, n.id, { picking = picking, advanced = true })
                     for _, b in pairs(buttons(content)) do
                         if b.action.edit and not b.disabled then apply(text, b.action) end
                     end

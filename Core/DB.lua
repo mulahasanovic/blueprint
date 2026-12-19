@@ -17,7 +17,7 @@ local migrations = {
 
 local DEFAULTS = {
     drafts = {}, -- ["Name-Realm"] = { text, open = { tab, name }, icon }
-    window = {}, -- point, x, y, panes
+    window = {}, -- point, x, y, panes, advanced (nil: Simple)
 }
 
 -- Fills keys that are missing (recursively for tables), never overwriting saved values.

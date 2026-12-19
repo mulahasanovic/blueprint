@@ -92,7 +92,7 @@ function Blocks.fill(f, box, content, snap)
     local y = head + 3
     for i, part in ipairs(content.parts) do
         local p = f.parts[i]
-        local stacked = content.stacked and i > 1
+        local stacked = content.stacked and i > 1 and not part.add
         y = y + (stacked and OR_HEIGHT or 0)
         p.part = part
         p.word:SetText(stacked and ns.L.GRAPH_OR or "")

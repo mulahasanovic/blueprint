@@ -63,8 +63,9 @@ end
 
 -- graph: Model/Graph.lua. Returns { boxes, groups, labels }; every box has key, kind ("label" or a
 -- block kind), blocks (more than one for stacked brackets) and group; first marks a command's first
--- check, and grows a check with room for "+ condition".
--- adds, optional: the "+" buttons wanted, { command = bool, [line id] = { condition, when, option } }.
+-- check, and grows a check with room for "+ condition"; ors is the bracket "+ or" goes after.
+-- adds, optional: the "+" buttons wanted, { command = bool, [line id] = { condition, when, option,
+-- ors = { [bracket id] = true } } }.
 -- They come back as plan.adds, each { add = "when" | "option" | "command", node = line id or "" }.
 -- Set w and h on each box and each add, then place.
 function Layout.plan(graph, adds)
@@ -82,7 +83,9 @@ function Layout.plan(graph, adds)
         local planned, wanted = planGroup(plan, group, i), adds and adds[group.node] or {}
         plan.groups[i], planned.adds = planned, {}
         for _, run in ipairs(planned.runs) do
-            run.check.grows = wanted.condition and #run.check.blocks == 1 or nil
+            local brackets = run.check.blocks
+            run.check.grows = wanted.condition and #brackets == 1 or nil
+            run.check.ors = wanted.ors and wanted.ors[brackets[#brackets].node] and brackets[#brackets].node or nil
         end
         for _, kind in ipairs({ "when", "option" }) do
             if wanted[kind] then

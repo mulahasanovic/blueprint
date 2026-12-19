@@ -1032,6 +1032,17 @@ add({
 })
 
 add({
+    id = "edit.modes", ticket = "#72", kind = "guided",
+    question = "Does Advanced only change what you're offered?",
+    steps = "Paste /cast [@mouseover,help] Heal; [stealth] Smite; Renew. Tick and untick Advanced: the text stays the "
+        .. "same and every block stays; only + or comes and goes. With it off, + condition offers the everyday "
+        .. "ones, and More (Advanced) shows the rest. With it on: add Item type equipped with Shield, add an "
+        .. "or with + or, and find a command by typing in + command. The new labels fit on their buttons. Do "
+        .. "it once in the graph's own window. Type /reload: Advanced is still as you left it. Click Run.",
+    run = windowState,
+})
+
+add({
     id = "edit.undo", ticket = "#69", kind = "guided",
     question = "Do Undo and Redo, and the 255 limit, work for changes from the panel?",
     steps = "Make a few quick changes in the panel and type something in the code. Undo takes them back one "

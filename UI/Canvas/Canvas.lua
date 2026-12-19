@@ -126,7 +126,7 @@ function View:draw()
         self.graphOf = doc.result
     end
     local plan = ns.Model.Layout.plan(self.graph, #self.graph.groups + #self.graph.labels > 0
-        and UI.EditContent.adds(doc) or nil)
+        and UI.EditContent.adds(doc, self.advanced()) or nil)
     self.cards = {}
     for i, box in ipairs(plan.boxes) do
         local content = UI.BlockText.of(box)
@@ -188,6 +188,7 @@ end
 
 -- The widget of the block a node belongs to, or of a "+" button ("+command", "+option.2"), or nil.
 function View:blockOf(id)
+    id = id:match("^%+or%.(.+)$") or id -- inside the block of its bracket
     if id:sub(1, 1) == "+" then
         local add = self.addWidgets and self.addWidgets[id]
         return add and add.widget or (self.start:IsShown() and self.start) or nil
@@ -312,7 +313,7 @@ end
 --   onPick(id)         a block was clicked
 --   onZoom(z)          the view changed
 --   onPickZoom(z)      the player zoomed with the wheel
---   onAdd(add, node)   a "+" button: "condition" (node: the bracket), "when" or "option" (node: the line),
+--   onAdd(add, node)   a "+" button: "condition" or "or" (node: the bracket), "when" or "option" (node: the line),
 --                      "command", or "start" on an empty graph
 --   onBackground()     a click next to the blocks
 --   onMove()           the blocks are somewhere else on the screen
@@ -323,6 +324,7 @@ function Canvas.build(pane, opts)
     frame:SetPoint("BOTTOMRIGHT", -4, 4)
     frame:SetClipsChildren(true)
     local view = { frame = frame, camera = UI.Camera.new(), onZoom = opts.onZoom, onMove = opts.onMove,
+        advanced = opts.advanced,
         onPickZoom = opts.onPickZoom, problems = {},
         pools = { blocks = { used = 0 }, lines = { used = 0 }, pins = { used = 0 }, words = { used = 0 },
             adds = { used = 0 } } }
