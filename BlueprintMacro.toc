@@ -16,8 +16,11 @@ Core\Slash.lua
 Core\Compartment.lua
 Core\Payed.lua
 Core\Lookups.lua
+Core\ClassSpells.lua
+Core\SpellNames.lua
 
 Macro\Utf8.lua
+Macro\Typos.lua
 Macro\Commands.lua
 Macro\Conditionals.lua
 Macro\Profiles\Forever.lua

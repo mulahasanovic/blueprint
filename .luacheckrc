@@ -19,6 +19,7 @@ read_globals = {
     "_G",
     "AddonCompartmentFrame",
     "C_AddOns",
+    "C_CreatureInfo",
     "C_Timer",
     "ChatFrameUtil",
     "ClearCursor",

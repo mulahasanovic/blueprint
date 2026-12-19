@@ -15,7 +15,8 @@ Validator.CODES = {
     "unclosedGroup", "textBeforeGroup", "groupAfterAction", "unknownCondition", "conditionCase", "spacedNo",
     "unitWithoutAt", "spacedTargetEq", "removedCondition", "badArg", "duplicateTarget", "duplicateCondition",
     "contradiction", "partyUnitRange",
-    "unreachableClause", "emptyClause", "trailingSemicolon", "strayBracket", "spellUnknown", "itemNotFound",
+    "unreachableClause", "emptyClause", "trailingSemicolon", "strayBracket", "spellUnknown", "spellTypo",
+    "spellNotLearned", "spellOtherClass", "spellTwoClasses", "spellElsewhere", "itemNotFound",
     "rank", "rankUnknown", "spacedRank", "badSlot",
     "resetCase", "resetUnknownWord", "resetNumber", "emptyStep",
     "noFlying",
@@ -333,6 +334,103 @@ local function findSpell(ctx, a)
     return ranked or found, not ranked
 end
 
+-- Is the player still typing this name? Then it's too soon to say anything about it.
+local function isBeingTyped(ctx, name)
+    local at = ctx.typingAt
+    return at ~= nil and at >= name.s
+        and (at <= name.e or find(sub(ctx.text, name.e + 1, at), "^ +$") ~= nil) -- "Flash |": another word comes
+end
+
+-- The names of an entry's classes: those to say, or none when the player's class is one of them.
+local function classNamesOf(names, entry)
+    local out = {}
+    for _, c in ipairs(entry.classes or {}) do
+        if c == names.class then
+            return {}, true
+        end
+        out[#out + 1] = names.classNames[c]
+    end
+    return out, false
+end
+
+-- A name the lookups can't find. A real spell of someone else is only a fact; returns that spell.
+-- Others wait for nameTypos. code: what to say when there's nothing better.
+local function notFound(ctx, a, code)
+    local name = a.spans.name
+    ctx.names = ctx.names or ctx.lookup.names and ctx.lookup.names()
+    local names = ctx.names
+    local theirs = names and names.index[Macro.Typos.key(a.name)]
+    if theirs and theirs.own then -- the lookup couldn't say more (a secret value, in combat)
+        return { id = theirs.id, known = true, icon = theirs.icon }
+    elseif theirs then
+        local classes, yours = classNamesOf(names, theirs)
+        add(ctx, name.s, name.e, "info", yours and "spellNotLearned" or classes[2] and "spellTwoClasses"
+            or classes[1] and "spellOtherClass" or "spellElsewhere",
+            { name = a.name, class = classes[1], other = classes[2] })
+        ctx.classesOf[#ctx.classesOf + 1] = theirs.classes or {}
+        return { id = theirs.id, known = false, icon = theirs.icon }
+    elseif isBeingTyped(ctx, name) then
+        ctx.report.pending = true
+    elseif names and code == "spellUnknown" then
+        ctx.unknown[#ctx.unknown + 1] = a
+    else
+        add(ctx, name.s, name.e, "warning", code, { name = a.name })
+    end
+end
+
+-- The class most of the macro's spells belong to, or nil.
+local function mainClass(ctx, names)
+    local counts, total = {}, 0
+    local function count(classes)
+        total = total + 1
+        for _, c in ipairs(classes) do
+            counts[c] = (counts[c] or 0) + 1
+        end
+    end
+    for _, name in ipairs(ctx.found) do
+        local entry = names.index[Macro.Typos.key(name)]
+        if entry then
+            count(entry.classes or {})
+        end
+    end
+    for _, classes in ipairs(ctx.classesOf) do
+        count(classes)
+    end
+    local main
+    for c, n in pairs(counts) do
+        if n * 2 > total then
+            if main then
+                return nil -- only spells that two classes have
+            end
+            main = c
+        end
+    end
+    return main
+end
+
+-- The unknown names, once all others are: which spell was probably meant?
+local function nameTypos(ctx)
+    if #ctx.unknown == 0 then
+        return
+    end
+    local names = ctx.names
+    local class = mainClass(ctx, names)
+    for _, a in ipairs(ctx.unknown) do
+        local span, asked = a.spans.name, (class or "") .. ":" .. a.name
+        if names.meant[asked] == nil then -- kept: this runs at every letter typed
+            names.meant[asked] = Macro.Typos.closest(a.name, names.list, class) or false
+        end
+        local meant = names.meant[asked]
+        if meant then
+            local classes = not meant.own and classNamesOf(names, meant) or {}
+            add(ctx, span.s, span.e, "warning", "spellTypo", { name = a.name, suggestion = meant.name,
+                class = classes[1] and table.concat(classes, "/") or nil }, edit(span.s, span.e, meant.name))
+        else
+            add(ctx, span.s, span.e, "warning", "spellUnknown", { name = a.name })
+        end
+    end
+end
+
 -- Fills in report.resolved. Returns true when the spell is there but not the rank that's written.
 local function lookupAction(ctx, cmd, a)
     if a.kind ~= "spell" and a.kind ~= "itemId" then
@@ -351,13 +449,15 @@ local function lookupAction(ctx, cmd, a)
             found, noRank = findSpell(ctx, a)
         end
         if item and not found then
-            add(ctx, a.spans.name.s, a.spans.name.e, "warning", "itemNotFound", { name = a.name })
+            found = notFound(ctx, a, "itemNotFound")
         end
     elseif SPELL_COMMANDS[cmd] then
         found, noRank = findSpell(ctx, a)
         found = found or (item and item(a.name))
         if spell and not found then
-            add(ctx, a.spans.name.s, a.spans.name.e, "warning", "spellUnknown", { name = a.name })
+            found = notFound(ctx, a, "spellUnknown")
+        elseif found then
+            ctx.found[#ctx.found + 1] = a.name
         end
     end
     if found then
@@ -612,18 +712,21 @@ function Validator.validate(result, ctx)
     local run = {
         result = result, report = newReport(result), profile = profile,
         commands = profile.commands, conditionals = profile.conditionals, facts = profile.facts or {},
-        lookup = ctx.lookup or {},
+        lookup = ctx.lookup or {}, typingAt = ctx.typingAt,
+        found = {}, classesOf = {}, unknown = {}, -- for nameTypos
     }
     local text = {}
     for k, t in ipairs(result.tokens) do
         text[k] = t.text
     end
-    checkLength(run, table.concat(text))
+    run.text = table.concat(text)
+    checkLength(run, run.text)
     local state = {}
     for _, line in ipairs(result.lines) do
         checkLine(run, line, state)
     end
     checkShowtooltip(run, state)
+    nameTypos(run)
     sortDiagnostics(run.report.diagnostics)
     return run.report
 end

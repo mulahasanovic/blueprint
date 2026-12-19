@@ -69,10 +69,12 @@ end
 
 -- Tells the owner about the text, then shows it coloured with the caret at `caret`.
 -- placeCaret: move the caret even when the box already shows the right thing.
-function View:update(text, caret, placeCaret)
+-- typing: the player is writing at the caret.
+function View:update(text, caret, placeCaret, typing)
     self.lastText = text
+    self.typedAt = typing and caret or nil
     self.hint:SetShown(text == "")
-    local tokens, diagnostics = self.onChange(text)
+    local tokens, diagnostics = self.onChange(text, typing and caret or nil)
     local edit = self.edit
     if edit.IsInIMECompositionMode and edit:IsInIMECompositionMode() then
         return -- rewriting the box would cancel the letter; the finished letter colours it
@@ -98,6 +100,16 @@ function View:update(text, caret, placeCaret)
     end
     self.reported = nil -- new text, new explanation: report even the same position
     self:reportCaret()
+end
+
+-- The player has stopped typing: says and colours what was left out.
+function View:settle()
+    local text, caret = self:read()
+    if caret == self.typedAt then
+        self:update(text, caret)
+    else -- something else is selected by now, which new colours would undo: they come with the next change
+        self.onChange(text)
+    end
 end
 
 -- Shows another text, caret at the end unless given. Not an undo step.
@@ -170,7 +182,7 @@ function View:focus()
 end
 
 -- pane: the frame to fill; scroll: its scroll frame. opts:
---   onChange(text) → tokens, diagnostics   the text changed; returns what to colour it by
+--   onChange(text, typingAt) → tokens, diagnostics   the text changed; returns what to colour it by
 --   onCaret(at)   the caret moved to a plain position; nil when the box isn't in use
 --   onHistory()   there may be something else to undo or redo
 --   onEscape() → true when it took the key; otherwise Escape leaves the box
@@ -211,7 +223,7 @@ function CodeView.build(pane, scroll, opts)
             view.history:record(text, caret, GetTime())
             view.onHistory()
         end
-        view:update(text, caret)
+        view:update(text, caret, false, userInput)
     end)
     -- Our own copy of the caret for word jumps: clicks, typing and plain arrows update it; WoW's own
     -- Ctrl+arrow move (with Ctrl held) does not.

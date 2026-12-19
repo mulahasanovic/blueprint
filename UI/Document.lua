@@ -17,23 +17,28 @@ function Document.new(lookup)
     return d
 end
 
+-- fn(document, settled): settled when only what's said about the same text changed.
 function Mixin:onChange(fn)
     self.listeners[#self.listeners + 1] = fn
 end
 
-function Mixin:setText(text)
-    if text == self.text then
+-- typingAt: the caret while the player types, or nil. The name there isn't judged yet; self.pending then says
+-- that setting the same text without typingAt will have more to say.
+function Mixin:setText(text, typingAt)
+    if text == self.text and not (self.pending and not typingAt) then
         return
     end
     local Macro = ns.Macro
+    local settled = text == self.text
     self.text = text
     self.result = Macro.Parser.parse(text)
-    self.report = Macro.Validator.validate(self.result, { lookup = self.lookup })
+    self.report = Macro.Validator.validate(self.result, { lookup = self.lookup, typingAt = typingAt })
+    self.pending = self.report.pending
     self.explanation = Macro.Explainer.explain(self.result, self.report, ns.L)
     self.count = Macro.Compiler.charCount(text)
     self.limit = Macro.Profiles.default.limit
     self.over = self.count > self.limit
     for _, fn in ipairs(self.listeners) do
-        fn(self)
+        fn(self, settled)
     end
 end

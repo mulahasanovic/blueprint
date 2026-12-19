@@ -172,6 +172,22 @@ local function insertEntry(entry)
     write(text, caret, tell)
 end
 
+-- Names being typed are judged after a short rest (#64).
+local SETTLE = 1
+local typed = 0
+
+function widgets.settleSoon()
+    typed = typed + 1
+    local now = typed
+    if doc.pending then
+        C_Timer.After(SETTLE, function()
+            if now == typed and doc.pending then
+                widgets.code:settle()
+            end
+        end)
+    end
+end
+
 -- The code box itself is UI/CodeView/; here it meets the document and the rest of the window.
 local function buildCodePane(pane)
     local scroll = scrolling(pane)
@@ -180,8 +196,9 @@ local function buildCodePane(pane)
     counter:SetPoint("BOTTOMRIGHT", -8, 6)
     widgets.counter = counter
     widgets.code = UI.CodeView.build(pane, scroll, {
-        onChange = function(text)
-            doc:setText(text)
+        onChange = function(text, typingAt)
+            doc:setText(text, typingAt)
+            widgets.settleSoon()
             return doc.result.tokens, doc.report.diagnostics
         end,
         onSave = function() widgets.saveMacro() end,
@@ -917,14 +934,22 @@ end
 
 ---------------------------------------------------------------- showing the document
 
-local function refresh(d)
+local function refresh(d, settled)
     local near = d.limit - d.count < NEAR_LIMIT
     widgets.counter:SetFormattedText(L.UI_COUNTER, d.count, d.limit)
     widgets.counter:SetTextColor(UI.Theme.rgba(d.over and "error" or near and "warning" or "counter"))
-    widgets.pinned, widgets.picked = false, nil
+    local picked = settled and widgets.picked
+    if not settled then
+        widgets.pinned, widgets.picked = false, nil
+    end
     showRows(UI.ExplainText.rows(d))
-    widgets.editPanel:changed()
+    if not settled then
+        widgets.editPanel:changed()
+    end
     widgets.graph:show(d)
+    if picked then
+        widgets.followCaret(picked.at) -- the clicked block stays lit
+    end
     widgets.updateActions()
     local rows = UI.ProblemText.rows(d)
     widgets.problemsTitle:SetFormattedText(L.UI_PROBLEMS, #rows)

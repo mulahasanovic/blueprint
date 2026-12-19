@@ -7,6 +7,7 @@ local M = {}
 -- Every Macro/ file in TOC order. Keep in sync with BlueprintMacro.toc.
 M.FILES = {
     "Macro/Utf8.lua",
+    "Macro/Typos.lua",
     "Macro/Commands.lua",
     "Macro/Conditionals.lua",
     "Macro/Profiles/Forever.lua",

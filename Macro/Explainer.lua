@@ -413,7 +413,8 @@ local function diagnosticSentence(run, d, id)
     local segments = fill(run.str(key), values)
     if d.args.suggestion then
         append(segments, " ")
-        append(segments, fill(run.str("DIAG_DID_YOU_MEAN"), { suggestion = seg("code", d.args.suggestion) }))
+        append(segments, fill(run.str(d.args.class and "DIAG_DID_YOU_MEAN_CLASS" or "DIAG_DID_YOU_MEAN"),
+            { suggestion = seg("code", d.args.suggestion), class = seg("code", d.args.class or "") }))
     end
     return sentence(id, segments)
 end

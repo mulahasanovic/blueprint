@@ -311,6 +311,97 @@ describe("Validator: no double reports", function()
     end)
 end)
 
+-- Names the player's character doesn't have (#64). The lists are made up as Core/SpellNames.lua makes them.
+describe("Validator: spells of others, and typos", function()
+    local names = { classNames = { [1] = "Warrior", [3] = "Hunter", [5] = "Priest", [8] = "Mage" },
+        class = 5, list = {}, index = {}, meant = {} }
+    for _, e in ipairs({
+        { name = "Flash Heal", id = 2061, icon = 1, classes = { 5 }, own = true },
+        { name = "Smite", id = 585, icon = 2, classes = { 5 }, own = true },
+        { name = "Shadowform", id = 15473, icon = 3, classes = { 5 } },
+        { name = "Frostbolt", id = 116, icon = 4, classes = { 8 } },
+        { name = "Frost Nova", id = 122, icon = 5, classes = { 8 } },
+        { name = "Charge", id = 100, icon = 6, classes = { 1, 3 } },
+        { name = "Blood Fury", id = 20572, icon = 7, classes = {} },
+    }) do
+        names.list[#names.list + 1] = e
+        names.index[Macro.Typos.key(e.name)] = e
+    end
+    local mine = { ["Flash Heal"] = { id = 2061, known = true, icon = 1 },
+        ["Smite"] = { id = 585, known = true, icon = 2 } }
+    local ctx = { lookup = { spell = function(name) return mine[name] end,
+        item = function(name) return name == "Healthstone" and { id = 5512, icon = 9 } or nil end,
+        names = function() return names end } }
+
+    it("says whose spell it is, as a fact and not a mistake", function()
+        local d = find("/cast Frostbolt", "spellOtherClass", ctx)
+        assert.are.equal("info", d.severity)
+        assert.are.same({ name = "Frostbolt", class = "Mage" }, d.args)
+        assert.is_nil(d.fix)
+        assert.are.same({ name = "charge", class = "Warrior", other = "Hunter" },
+            find("/cast charge", "spellTwoClasses", ctx).args)
+        assert.are.same({ name = "Blood Fury" }, find("/cast Blood Fury", "spellElsewhere", ctx).args)
+        assert.are.same({ name = "Shadowform" }, find("/cast Shadowform", "spellNotLearned", ctx).args)
+        assert.are.same({ "spellOtherClass" }, codeSet("/use Frostbolt", ctx))
+        assert.are.same({}, codeSet("/cast Smite\n/cast Healthstone", ctx))
+    end)
+
+    it("gives such a spell its icon", function()
+        local report, result = validate("/cast Frostbolt", ctx)
+        assert.are.same({ id = 116, known = false, icon = 4 },
+            report.resolved[result.lines[1].command.clauses[1].action])
+    end)
+
+    it("suggests the name that was meant, and only replaces the name", function()
+        local d = find("/cast [help] Flsh Heal(Rank 2); Smite", "spellTypo", ctx)
+        assert.are.equal("warning", d.severity)
+        assert.are.same({ name = "Flsh Heal", suggestion = "Flash Heal" }, d.args)
+        assert.are.same({ s = 14, e = 22, replacement = "Flash Heal" }, d.fix)
+        assert.are.same({ name = "Frostblt", suggestion = "Frostbolt", class = "Mage" },
+            find("/cast Frostblt", "spellTypo", ctx).args)
+        assert.are.equal("Warrior/Hunter", find("/cast Chaarge", "spellTypo", ctx).args.class)
+        assert.is_nil(find("/cast Shadowfrom", "spellTypo", ctx).args.class) -- the player's class
+        assert.are.same({ "spellTypo 22-27" }, codes("/castsequence Smite, Smitte", ctx))
+        assert.are.same({ "spellUnknown" }, codeSet("/cast Qwerty", ctx))
+        assert.are.same({ "itemNotFound" }, codeSet("/use Helthstone", ctx)) -- may just not be loaded
+    end)
+
+    it("looks first at the class most of the macro's spells belong to", function()
+        local extra = { name = "Frost Nava", id = 1, icon = 1, classes = { 5 } }
+        names.list[#names.list + 1], names.meant = extra, {}
+        assert.are.same({ "spellUnknown" }, codeSet("/cast Frost Nxva", ctx)) -- a tie
+        local report = validate("/cast Frostbolt\n/cast Frost Nxva", ctx)
+        assert.are.equal("Frost Nova", report.diagnostics[2].args.suggestion)
+        report = validate("/cast Smite\n/cast Frost Nxva", ctx)
+        assert.are.equal("Frost Nava", report.diagnostics[1].args.suggestion)
+        names.list[#names.list], names.meant = nil, {}
+    end)
+
+    it("has no main class when two fit as well", function()
+        local extra = { name = "Frost Nava", id = 1, icon = 1, classes = { 1 } }
+        local another = { name = "Frost Neva", id = 2, icon = 1, classes = { 3 } }
+        names.list[#names.list + 1], names.list[#names.list + 2], names.meant = extra, another, {}
+        local report = validate("/cast Charge\n/cast Frost Nxva", ctx)
+        assert.are.equal("spellUnknown", report.diagnostics[2].code)
+        names.list[#names.list] = nil
+        names.list[#names.list], names.meant = nil, {}
+    end)
+
+    it("says nothing yet about the name being typed, and that it left something out", function()
+        local typing = setmetatable({ typingAt = 11 }, { __index = ctx })
+        local report = validate("/cast Smitt", typing)
+        assert.are.same({}, report.diagnostics)
+        assert.is_true(report.pending)
+        assert.are.equal("spellUnknown", validate("/cast Qwerty; Smitt", setmetatable({ typingAt = 19 },
+            { __index = ctx })).diagnostics[1].code)
+        assert.is_nil(validate("/cast Smite", typing).pending)
+        local between = setmetatable({ typingAt = 12 }, { __index = ctx })
+        assert.is_true(validate("/cast Flash ", between).pending)
+        assert.are.same({}, validate("/cast Flash ", between).diagnostics)
+        assert.is_nil(validate("/cast Smitt\n/cast ", setmetatable({ typingAt = 18 }, { __index = ctx })).pending)
+    end)
+end)
+
 describe("Validator.CODES", function()
     it("lists every code the Parser and Validator report, once", function()
         local listed = {}
@@ -318,7 +409,7 @@ describe("Validator.CODES", function()
             assert.is_nil(listed[code], "listed twice: " .. code)
             listed[code] = true
         end
-        assert.are.equal(40, #Validator.CODES)
+        assert.are.equal(45, #Validator.CODES)
         for _, entry in ipairs(dofile("tests/fixtures/index.lua")) do
             local f = assert(io.open("tests/fixtures/macros/" .. entry.id .. ".macro", "rb"))
             local text = f:read("*a")

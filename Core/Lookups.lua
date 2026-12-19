@@ -42,7 +42,15 @@ function Lookups.item(text)
     return { id = id, icon = icon }
 end
 
--- Every spell in your spellbook, in its order and once per name: { name, icon, id, passive }. The icon
+-- Is a spellbook item a spell you can cast now? The book also lists ones you'll learn later, and those of a
+-- specialization you don't have on.
+local function learned(item)
+    local types = Enum.SpellBookItemType
+    return not (types and item.itemType == types.FutureSpell or item.isOffSpec)
+end
+
+-- Every spell in your spellbook, in its order and once per name: { name, icon, id, passive, missing }. missing:
+-- true when you can't cast it now. id is nil for something else in the book, such as a flyout. The icon
 -- picker and the graph's spell search share it (#68).
 function Lookups.spells()
     local out, seen = {}, {}
@@ -60,11 +68,17 @@ function Lookups.spells()
             local secret = isSecret(name) or isSecret(icon) or isSecret(id) or isSecret(passive)
             if not secret and name and icon and not seen[name] then
                 seen[name] = true
-                out[#out + 1] = { name = name, icon = icon, id = id, passive = passive == true }
+                out[#out + 1] = { name = name, icon = icon, id = id, passive = passive == true,
+                    missing = not learned(item) or nil }
             end
         end
     end
     return out
+end
+
+-- What the Validator checks unknown names against: the spells of every class, with yours marked.
+function Lookups.names()
+    return ns.SpellNames.all(Lookups.spells())
 end
 
 -- icon → "Spell / Other spell" for every spell in your spellbook, so the icon picker can search

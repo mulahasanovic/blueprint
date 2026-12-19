@@ -6,7 +6,7 @@ ns.Model = ns.Model or {}
 local Graph = {}
 ns.Model.Graph = Graph
 
-local NOT_FOUND = { spellUnknown = true, itemNotFound = true }
+local NOT_FOUND = { spellUnknown = true, spellTypo = true, itemNotFound = true }
 
 -- A #showtooltip or #show line the game reads: shown as a label, not as a group.
 local function isLabel(line)

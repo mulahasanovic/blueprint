@@ -1058,6 +1058,64 @@ insulate("the window", function()
         _G.InCombatLockdown = function() return false end
     end)
 
+    describe("with a misspelled spell (#64)", function()
+        local function startAsPriest()
+            start()
+            local names = { [585] = "Smite", [116] = "Frostbolt" }
+            _G.C_Spell = {
+                GetSpellInfo = function(name) return name == "Smite" and { spellID = 585, iconID = 1 } or nil end,
+                GetSpellName = function(id) return names[id] end,
+                GetSpellTexture = function() return 1 end,
+            }
+            _G.UnitClass = function() return "Priest", "PRIEST", 5 end
+            _G.C_CreatureInfo = { GetClassInfo = function(id) return { className = id == 8 and "Mage" or "Other" } end }
+        end
+        local function write(text) -- without the rest that type() takes
+            env.edit.box:SetFocus()
+            env.edit.box:SetCursorPosition(#env.edit.box.text)
+            env.edit.type(text)
+        end
+
+        it("fixes it with one click and one undo step, once you stop typing", function()
+            startAsPriest()
+            type("/cast ")
+            write("Frostblt")
+            assert.is_false(says("Did you mean"))
+            assert.are.equal(0, state().problems)
+            env.settle()
+            assert.is_true(says("Did you mean"))
+            assert.is_true(says("(|"))
+            assert.are.equal("/cast Frostblt", state().text)
+            press(ns.L.UI_FIX)
+            assert.are.equal("/cast Frostbolt", state().text)
+            assert.is_true(says("Mage"))
+            assert.is_false(says("Did you mean"))
+            press(ns.L.EDIT_UNDO)
+            assert.are.equal("/cast Frostblt", state().text)
+        end)
+
+        it("keeps a block you clicked meanwhile open, lit and selected", function()
+            startAsPriest()
+            type("/cast ")
+            local timers = C_Timer.After -- hold the rest back until the click is done
+            local rest
+            _G.C_Timer.After = function(delay, fn)
+                if delay == 1 then rest = fn else timers(delay, fn) end
+            end
+            write("[mod] Smitte")
+            env.click(part("Casts Smitte"))
+            local lit, written = state().graph.lit, env.edit.setTexts
+            assert.truthy(lit)
+            assert.is_false(says("Did you mean"))
+            rest()
+            env.settle()
+            assert.is_true(says("Did you mean"))
+            assert.truthy(state().editing)
+            assert.are.equal(lit, state().graph.lit)
+            assert.are.equal(written, env.edit.setTexts) -- new colours would drop the selection
+        end)
+    end)
+
     describe("with a spell or item from the game (#50)", function()
         local held, chatOpen
         local RENEW = "|cff71d5ff|Hspell:10928:0|h[Renew (Rank 8)]|h|r"
@@ -1084,6 +1142,7 @@ insulate("the window", function()
                 GetSpellSubtext = function(id) return id == 10928 and "Rank 8" or "" end,
                 IsSpellPassive = function(id) return id == 81 end,
                 GetSpellInfo = function() end,
+                GetSpellTexture = function() end,
             }
         end
         local function drop(id)

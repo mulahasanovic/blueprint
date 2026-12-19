@@ -18,8 +18,9 @@ our own, measured on those downloads, unless a source is cited.
   files [wt] is in ours by name. All twelve known class spells we looked up are under the right class.
 - **No in-game function replaces it.** The documented API covers the player's own class; talents of
   other classes might be readable, but not their trainer spells.
-- **Not checked yet:** the list hasn't been loaded in game. Do the check at the end before #64
-  relies on it.
+- **Checked in game (2026-12-19):** all 604 IDs exist and have names (see #81). Shipped as
+  `Core/ClassSpells.lua` with the four mounts and 44 spells that belong to no class (racials, weapons,
+  professions), by `scripts/spell-ids.py`.
 
 ## Sources
 

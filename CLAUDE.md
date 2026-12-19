@@ -82,6 +82,7 @@ contains a clean `BlueprintMacro/` folder.
     Commands.lua   table of slash and meta commands: name, aliases, lexer mode (options /
                    list / raw), meta flag. Other tickets add fields.
     Utf8.lua       pure UTF-8 helpers (character count for the 255 limit); no strlenutf8
+    Typos.lua      which spell a misspelled name means: weighted edit distance over names passed in
     Parser.lua     tokens → AST (lines → commands → clauses → conditions + action)
     Compiler.lua   text edits for graph changes (house style), Tidy, Shorten, meaningKey,
                    char count. Spec: docs/spec/round-trip.md
@@ -108,6 +109,7 @@ contains a clean `BlueprintMacro/` folder.
   Locales/     enUS first; all user-facing strings go through L[]
   Debug/       in-game test harness (/bpm debug): cases, runner, report. Listed in the TOC
                inside #@debug@ … #@end-debug@, so packaged releases leave it out
+  scripts/spell-ids.py  writes Core/ClassSpells.lua from Forever's client tables; run it after a patch
   scripts/install.sh  copies the dev build into _forever_/Interface/AddOns (allow-list)
   docs/        research/ (findings), spec/ (locked M1 decisions), agents/ (skill config)
   tests/       busted specs for Lexer / Parser / Compiler / Explainer (run outside WoW)

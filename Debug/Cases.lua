@@ -863,6 +863,17 @@ add({
 })
 
 add({
+    id = "ui.typo", ticket = "#64", kind = "guided",
+    question = "Are misspelled spells recognised, and spells of other classes left alone?",
+    steps = "Type /cast and one of your spells with a typo. While you type, Problems stays quiet about it; a second "
+        .. "after you stop it asks \"Did you mean ...?\". Click Fix: only the name changes, and Undo takes it back. "
+        .. "Type /cast Frostbolt (or, as a mage, /cast Smite): a note says whose spell it is, with its icon in the "
+        .. "graph and no Fix. Misspell it: the suggestion names the class. Type /cast Qwerty: no suggestion. Typing "
+        .. "stays smooth. Click Run.",
+    run = windowState,
+})
+
+add({
     id = "ui.drop", ticket = "#50", kind = "guided",
     question = "Do drops and Shift-clicks from the spellbook and bags write the right text in the code?",
     steps = "Empty the code box and drag a spell with ranks onto it: /cast Name(Rank N) and a new line. Type "

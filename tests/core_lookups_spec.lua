@@ -26,7 +26,12 @@ end
 local function load()
     local env = wow.install()
     local files = { unpack(wow.CORE) }
-    files[#files + 1] = "Core/Lookups.lua"
+    for _, path in ipairs(require("tests.helpers.macro").FILES) do
+        files[#files + 1] = path
+    end
+    for _, path in ipairs({ "Core/Lookups.lua", "Core/ClassSpells.lua", "Core/SpellNames.lua" }) do
+        files[#files + 1] = path
+    end
     return env.load(files)
 end
 
@@ -105,6 +110,24 @@ describe("Core/Lookups", function()
         end)
     end)
 
+    insulate("the spell list, for spells you can't cast now", function()
+        it("marks those you'll learn later and those of another specialization", function()
+            _G.Enum = { SpellBookSpellBank = { Player = 0 }, SpellBookItemType = { Spell = 1, FutureSpell = 2 } }
+            _G.issecretvalue = nil
+            local items = { { name = "A", iconID = 1, spellID = 1, itemType = 1 },
+                { name = "B", iconID = 1, spellID = 2, itemType = 2 },
+                { name = "C", iconID = 1, spellID = 3, itemType = 1, isOffSpec = true } }
+            _G.C_SpellBook = {
+                GetNumSpellBookSkillLines = function() return 1 end,
+                GetSpellBookSkillLineInfo = function() return { itemIndexOffset = 0, numSpellBookItems = 3 } end,
+                GetSpellBookItemInfo = function(i) return items[i] end,
+            }
+            local missing = {}
+            for i, spell in ipairs(load().Lookups.spells()) do missing[i] = spell.missing or false end
+            assert.are.same({ false, true, true }, missing)
+        end)
+    end)
+
     insulate("a client without the APIs", function()
         it("reports nothing rather than failing", function()
             local ns = load()
@@ -126,6 +149,79 @@ describe("Core/Lookups", function()
             assert.are.equal("spellUnknown", report.diagnostics[1].code)
             assert.are.equal(2061, report.resolved[result.lines[1].command.clauses[1].action].id)
         end)
+    end)
+
+    insulate("the names of every class's spells", function()
+        local ns
+        before_each(function()
+            fakeGame()
+            local names = { [116] = "Frostbolt", [585] = "Smite", [100] = "Charge", [20572] = "Blood Fury" }
+            _G.C_Spell.GetSpellName = function(id) return names[id] end
+            _G.C_Spell.GetSpellTexture = function(id) return id * 10 end
+            _G.C_CreatureInfo = { GetClassInfo = function(id) return { className = "Class " .. id } end }
+            _G.issecretvalue = nil
+            _G.UnitClass = function() return "Priest", "PRIEST", 5 end
+            ns = load()
+            ns.ClassSpells = { [0] = { 20572 }, [1] = { 100, 999 }, [3] = { 100 }, [5] = { 585 }, [8] = { 116 } }
+            ns.Lookups.spells = function()
+                return { { name = "Smite", id = 591, icon = 1 }, { name = "Dodge", id = 81, icon = 2, passive = true },
+                    { name = "Portals", icon = 4 }, { name = "Charge", id = 100, icon = 5, missing = true },
+                    { name = "Old Trick", id = 7, icon = 3 } }
+            end
+        end)
+
+        it("finds them by name, with their classes and icon", function()
+            local names = ns.Lookups.names()
+            local function at(name) return names.index[ns.Macro.Typos.key(name)] end
+            assert.are.same({ 8 }, at("frostbolt").classes)
+            assert.are.equal(1160, at("Frostbolt").icon)
+            assert.are.same({ 1, 3 }, at("Charge").classes)
+            assert.are.same({}, at("Blood Fury").classes)
+            assert.are.equal("Class 8", names.classNames[8])
+            assert.are.equal(5, names.class)
+            assert.is_nil(names.classNames[0])
+        end)
+
+        it("marks yours, without passive ones, flyouts and what you can not cast yet", function()
+            local names, own = ns.Lookups.names(), {}
+            for _, e in ipairs(names.list) do own[e.name] = (own[e.name] or "") .. tostring(e.own) end
+            assert.are.same({ Smite = "true", ["Old Trick"] = "true", Frostbolt = "nil", Charge = "nil",
+                ["Blood Fury"] = "nil" }, own)
+            assert.are.equal(591, names.index[ns.Macro.Typos.key("Smite")].id)
+            assert.are.same({ 5 }, names.index[ns.Macro.Typos.key("Smite")].classes)
+        end)
+
+        it("notices a new spell in the spellbook", function()
+            local before = ns.Lookups.names()
+            assert.are.equal(before, ns.Lookups.names()) -- not made again for every letter typed
+            ns.Lookups.spells = function() return { { name = "Frostbolt", id = 116, icon = 1 } } end
+            assert.is_true(ns.Lookups.names().index.frostbolt.own)
+            assert.is_nil(ns.Lookups.names().index.smite.own)
+        end)
+
+        it("works through the Validator", function()
+            local Macro = ns.Macro
+            local function code(text)
+                local d = Macro.Validator.validate(Macro.Parser.parse(text), { lookup = ns.Lookups }).diagnostics[1]
+                return d and d.code .. " " .. (d.args.suggestion or d.args.class or "")
+            end
+            assert.are.equal("spellOtherClass Class 8", code("/cast Frostbolt"))
+            assert.are.equal("spellTypo Frostbolt", code("/cast Frostblt"))
+            assert.is_nil(code("/cast Old Trick")) -- in the spellbook, though the lookup said nothing
+        end)
+
+        it("skips secret names (Midnight)", function()
+            _G.issecretvalue = function(v) return v == "Frostbolt" end
+            assert.is_nil(ns.Lookups.names().index.frostbolt)
+        end)
+    end)
+
+    it("ships spells for the nine classes of Forever", function()
+        local ns = load()
+        for _, class in ipairs({ 1, 2, 3, 4, 5, 7, 8, 9, 11 }) do
+            assert.is_true(#ns.ClassSpells[class] > 40)
+        end
+        assert.is_nil(ns.ClassSpells[6])
     end)
 
     -- Names, ranks and links as logged in game (#80).

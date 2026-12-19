@@ -42,6 +42,8 @@ local report = Validator.validate(result, ctx)   -- result from Parser.parse; ne
 |---|---|---|
 | `profile` | `Profiles.default` (Forever) | Client profile (`docs/spec/profiles.md`): commands, conditionals, `limit` and in-game `facts`. Rules that depend on client behaviour read a named fact. |
 | `lookup.spell` | none | `function(name) → { id, known, icon } or nil` |
+| `lookup.names` | none | `function() → { list, index, classNames, class, meant }`: the spells of every class, for names `lookup.spell` can't find. `list`: `{ name, id, icon, classes, own? }`, one per name, no passive ones. `classes`: class IDs, empty for racials, weapons and professions. `own`: in the spellbook. `index`: the same by `Typos.key(name)`. `class`: the player's class ID. `meant`: an empty table where the Validator keeps its suggestions; the same one until the spellbook changes. |
+| `typingAt` | none | The caret while the player types. A name it's in or behind, spaces included, isn't judged; `report.pending` is then true, and the caller validates again without `typingAt` after a rest. |
 | `lookup.item` | none | `function(text) → { id, icon } or nil`. `text` is a name or `item:123`. |
 
 Lookups take the literal name, and `Name(Rank N)` when a rank is written. Case and localisation are the lookup's concern. In game they are
@@ -70,8 +72,22 @@ stands out.
 ## Suggestions
 
 `unknownCondition` offers a fix to the nearest known name only when exactly one known name is within
-edit distance 2. A name that differs only in case is `conditionCase` instead. There are no spell
-name suggestions in M1. They would need a scan of the spellbook, which belongs to the UI.
+edit distance 2. A name that differs only in case is `conditionCase` instead. 
+
+Spell names (#64, `Macro/Typos.lua`) need `lookup.names`, and are only judged when `lookup.spell` doesn't
+find them:
+
+1. **A real name is never a mistake.** One in `index` gets a fact (`spellNotLearned`, `spellOtherClass`,
+   `spellTwoClasses`, `spellElsewhere`) and its icon, however close it is to another name.
+2. **Otherwise the closest name is suggested** (`spellTypo`), by an edit distance that counts characters and
+   ignores capitals. A neighbouring key (QWERTY, QWERTZ or AZERTY), two swapped letters, and a doubled or
+   missing double letter cost 0.5; any other letter costs 1. Allowed: 0.5 up to 3 characters, 1 up to 7, 2 up
+   to 12, 3 above.
+3. **The class most of the macro's other spells belong to comes first.** A tie goes to the player's own
+   spell; with any other tie nothing is suggested (`spellUnknown`).
+4. `/use` and `/equip` get no suggestions: a correct item may just not be loaded.
+
+The fix replaces only the name; the rank and the rest stay as written.
 
 ## Catalogue
 
@@ -129,6 +145,10 @@ provided each row gives severity, fix and evidence.
 | `trailingSemicolon` | `X;` at the end | info | remove | |
 | `strayBracket` | `nocombat] X` | warning | | run 1 |
 | `spellUnknown` | a name `lookup.spell` can't find | warning: "check the spelling, or it may belong to another class or talent" | | run 3: name lookups only find your own spells, so the two can't be told apart |
+| `spellTypo` | `Flsh Heal` | warning: "did you mean Flash Heal?", with the class when it isn't the player's own spell | replace the name | #64 |
+| `spellNotLearned` | `Shadowform` on a priest without it | info: "it may be a talent, a pet's spell, or one you'll learn later" | | #64 |
+| `spellOtherClass`, `spellTwoClasses` | `Frostbolt` on a priest; `Charge` | info: "you don't have it, it's a Mage spell" | | #81 |
+| `spellElsewhere` | `Blood Fury` on a troll | info: "it comes with a race, a weapon or a profession" | | #81 |
 | `itemNotFound` | `/use Nothing` | warning (it may just be uncached) | | |
 | `rank` | `X(Rank 2)` | info: "always uses Rank 2; without the rank the game uses the highest one you know" | remove it, offered as "Use highest rank" because the rank may be on purpose | #80 |
 | `rankUnknown` | `Levitate(Rank 1)`, `X(Rank 9)` | warning: "you don't have that rank, so the game can't find it". Instead of `rank`, when `lookup.spell` finds the name but not the name with its rank | remove it | #80 (lookup) |
