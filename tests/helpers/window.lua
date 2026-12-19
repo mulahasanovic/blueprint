@@ -137,6 +137,7 @@ function M.install(screen)
         return #(line:gsub("|T.-|t", "xx"):gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r", ""):gsub("[\128-\191]", ""))
     end
     function Region:SetText(t) self.text = t end
+    function Region:SetColorTexture(...) self.filled = { ... } end
     function Region:SetTextColor(...) self.colour = { ... } end
     function Region:SetFormattedText(...) self.text = string.format(...) end
     function Region:GetText() return self.text end
@@ -153,7 +154,8 @@ function M.install(screen)
         end
         return n * 13
     end
-    function Region:GetFrameLevel() return 1 end
+    function Region:GetFrameLevel() return self.level or (self.parent and self.parent:GetFrameLevel() + 1 or 0) end
+    function Region:SetFrameLevel(level) self.level = level end
     function Region:SetChecked(v) self.checked = v end
     function Region:GetChecked() return self.checked end
     function Region:SetEnabled(v) self.disabled = not v end
@@ -233,15 +235,16 @@ function M.install(screen)
     end
     function env.click(f)
         assert(not f.disabled, "that button is disabled")
-        if f.scripts.OnMouseDown then
+        if f.scripts.OnMouseDown or f.hooks.OnMouseDown then
             env.press(f)
             env.release(f)
-        else
-            f:fire("OnClick", "LeftButton")
         end
+        f:fire("OnClick", "LeftButton")
         env.settle()
     end
 
+    _G.GetCursorInfo = function() end -- nothing on the cursor
+    _G.ClearCursor = function() end
     _G.UISpecialFrames = {}
     _G.GetPhysicalScreenSize = function() return screen.pixelsWide or 2560, screen.pixelsHigh or 1440 end
     _G.CreateColor = function(r, g, b, a) return { r = r, g = g, b = b, a = a } end

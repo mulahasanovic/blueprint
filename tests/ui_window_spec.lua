@@ -18,10 +18,10 @@ local function files()
 end
 
 insulate("the window", function()
-    local env, ns
+    local env, ns, core
 
     local function start(screen, saved)
-        local core = wow.install()
+        core = wow.install()
         _G.BlueprintMacroDB = saved
         local events = _G.CreateFrame -- Core's event frames come from the Core stub
         env = window.install(screen or { width = 2133, height = 1200 })
@@ -1020,6 +1020,18 @@ insulate("the window", function()
         end)
     end
 
+    -- The border and title of Blizzard's window template are up to 510 levels above their frame.
+    it("keeps the graph's own window wholly above the main one", function()
+        start()
+        type(MACRO)
+        press("Own window")
+        assert.is_true(sideWindow():GetFrameLevel() > BlueprintMacroFrame:GetFrameLevel() + 510)
+        BlueprintMacroFrame:SetFrameLevel(700) -- it was raised meanwhile
+        press(ns.L.UI_GRAPH_BACK)
+        press("Own window")
+        assert.is_true(sideWindow():GetFrameLevel() > 700 + 510)
+    end)
+
     it("moves with its block", function()
         start()
         type(MACRO)
@@ -1053,10 +1065,6 @@ insulate("the window", function()
         -- Installed before the add-on loads, as in game.
         local function startWithGame()
             held, chatOpen = nil, false
-            _G.GetCursorInfo = function()
-                if held then return "spell", 1, "spell", held, held end
-            end
-            _G.ClearCursor = function() held = nil end
             _G.hooksecurefunc = function(t, name, fn)
                 local original = t[name]
                 t[name] = function(...)
@@ -1067,6 +1075,10 @@ insulate("the window", function()
             _G.ChatFrameUtil = { InsertLink = function() end,
                 GetActiveWindow = function() return chatOpen and {} or nil end }
             start()
+            _G.GetCursorInfo = function()
+                if held then return "spell", 1, "spell", held, held end
+            end
+            _G.ClearCursor = function() held = nil end
             _G.C_Spell = {
                 GetSpellName = function(id) return ({ [10928] = "Renew", [81] = "Dodge" })[id] end,
                 GetSpellSubtext = function(id) return id == 10928 and "Rank 8" or "" end,
@@ -1191,6 +1203,176 @@ insulate("the window", function()
             env.edit.box:ClearFocus()
             ChatFrameUtil.InsertLink(RENEW)
             assert.are.equal("/cast Renew(Rank 8)", state().text)
+        end)
+
+        -- On the graph (#83).
+        local function over(f, id)
+            held = id
+            f:fire("OnEnter")
+            env.settle()
+        end
+        local function dropOn(f, id)
+            over(f, id)
+            f:fire("OnReceiveDrag")
+            env.settle()
+        end
+        local function add(label)
+            return assert(find("Button", function(f) return f.part and f.part.add and f.words
+                and f.words.text == label end), "no " .. label)
+        end
+        local function isLit(f) -- the block's border
+            local r, g, b = ns.UI.Theme.rgba("blockLit")
+            local block = f.edge and f or f.parent
+            return block.edge.filled and block.edge.filled[1] == r and block.edge.filled[2] == g
+                and block.edge.filled[3] == b
+        end
+        local function pane()
+            local f = part("Casts Smite")
+            while not f.scripts.OnMouseWheel do f = f.parent end
+            return f
+        end
+
+        it("swaps a block's spell, as one undo step, and lights that block", function()
+            startWithGame()
+            type("/cast [harm] Smite; Heal")
+            dropOn(part("Casts Smite"), 10928)
+            assert.are.equal("/cast [harm] Renew(Rank 8); Heal", state().text)
+            assert.is_nil(held)
+            assert.is_true(isLit(part("Casts Renew")))
+            assert.truthy(env.edit.box.marked:find("Renew", 1, true)) -- its code is selected
+            press(ns.L.EDIT_UNDO)
+            assert.are.equal("/cast [harm] Smite; Heal", state().text)
+        end)
+
+        it("lights only where a held spell can go, and only while it's there", function()
+            startWithGame()
+            type("/cast [harm] Smite; Heal")
+            env.edit.box:ClearFocus()
+            env.settle()
+            local smite, check, option = part("Casts Smite"), part("can be attacked"), add(ns.L.EDIT_OPTION)
+            over(smite, 10928)
+            assert.is_true(isLit(smite))
+            smite:fire("OnLeave")
+            assert.is_false(isLit(smite))
+            over(option, 10928)
+            assert.is_true(isLit(option))
+            option:fire("OnLeave")
+            assert.is_false(isLit(option))
+            over(check, 10928)
+            assert.is_false(isLit(check))
+            over(smite, 81) -- passive
+            assert.is_false(isLit(smite))
+            over(smite, nil)
+            assert.is_false(isLit(smite))
+            over(smite, 10928)
+            core.fire("CURSOR_CHANGED")
+            assert.is_true(isLit(smite))
+            held = nil -- put back
+            core.fire("CURSOR_CHANGED")
+            assert.is_false(isLit(smite))
+        end)
+
+        it("keeps the spell on the cursor where it can't go, and opens nothing", function()
+            startWithGame()
+            type("/cast [harm] Smite; Heal")
+            for _, f in ipairs({ part("can be attacked"), pane() }) do
+                dropOn(f, 10928)
+                env.click(f)
+                assert.are.equal(10928, held)
+                assert.are.equal("/cast [harm] Smite; Heal", state().text)
+                assert.is_nil(state().editing)
+            end
+        end)
+
+        it("puts a spell down with a click, without opening the block", function()
+            startWithGame()
+            type("/cast Smite")
+            held = 10928
+            env.click(part("Casts Smite"))
+            assert.are.equal("/cast Renew(Rank 8)", state().text)
+            assert.is_nil(state().editing)
+            env.click(part("Casts Renew"))
+            assert.truthy(state().editing)
+        end)
+
+        it("starts an option with a spell dropped on + option, and adds it once there's a condition", function()
+            startWithGame()
+            type("/cast [harm] Smite")
+            dropOn(add(ns.L.EDIT_OPTION), 10928)
+            assert.are.equal("/cast [harm] Smite", state().text)
+            assert.are.equal("+option.1", state().editing)
+            choose(ns.L.EDIT_COND_help)
+            press(ns.L.EDIT_ADD_OPTION)
+            assert.are.equal("/cast [harm] Smite; [help] Renew(Rank 8)", state().text)
+        end)
+
+        it("keeps a long spell name in the panel's title clear of the X", function()
+            startWithGame()
+            _G.C_Spell.GetSpellName = function() return ("Very Long Blessing "):rep(5) end
+            type("/cast [harm] Smite")
+            dropOn(add(ns.L.EDIT_OPTION), 10928)
+            local title = find("FontString", function(f) return f.text and f.text:find("Very Long", 1, true) end)
+            within(title, title.parent)
+        end)
+
+        it("adds a command on + command, and anywhere in an empty graph", function()
+            startWithGame()
+            type("/cast Smite")
+            dropOn(add(ns.L.EDIT_NEW), 10928)
+            assert.are.equal("/cast Smite\n/cast Renew(Rank 8)", state().text)
+            local empty = pane()
+            type("")
+            dropOn(empty, 10928)
+            assert.are.equal("#showtooltip\n/cast Renew(Rank 8)", state().text)
+            type("")
+            local begin = assert(find("Button", function(f) return f.text == ns.L.EDIT_START end))
+            held = 10928
+            env.click(begin)
+            assert.are.equal("#showtooltip\n/cast Renew(Rank 8)", state().text)
+            assert.is_nil(state().editing)
+        end)
+
+        it("says why a dropped spell is refused, and leaves the macro alone", function()
+            startWithGame()
+            type("/cast Smite")
+            dropOn(part("Casts Smite"), 81)
+            assert.is_true(shows(ns.L.UI_DROP_PASSIVE:format("Dodge")))
+            assert.is_nil(held)
+            local long = "/cast [harm] " .. ("a"):rep(230) .. "; B"
+            type(long)
+            dropOn(part("Casts B"), 10928)
+            assert.are.equal(long, state().text)
+            assert.is_true(shows(ns.L.UI_DROP_TOO_LONG:format(258, 255)))
+        end)
+
+        it("works in the graph's own window, and says a refusal in chat too", function()
+            startWithGame()
+            type("/cast Smite")
+            press("Own window")
+            local said = {}
+            ns.Print = function(text) said[#said + 1] = text end
+            dropOn(part("Casts Smite"), 81)
+            assert.are.same({ ns.L.UI_DROP_PASSIVE:format("Dodge") }, said)
+            dropOn(part("Casts Smite"), 10928)
+            assert.are.equal("/cast Renew(Rank 8)", state().text)
+        end)
+
+        it("picks a Shift-clicked spell in the open spell search", function()
+            startWithGame()
+            type("/cast Smite")
+            env.click(part("Casts Smite"))
+            assert.truthy(state().editing)
+            ChatFrameUtil.InsertLink("|Hspell:81:0|h[Dodge]|h")
+            assert.are.equal("/cast Smite", state().text)
+            assert.is_true(shows(ns.L.UI_DROP_PASSIVE:format("Dodge")))
+            ChatFrameUtil.InsertLink(RENEW)
+            assert.are.equal("/cast Renew(Rank 8)", state().text)
+            assert.is_nil(state().editing)
+            type("/equip Hat")
+            env.click(part("Hat"))
+            ChatFrameUtil.InsertLink(RENEW)
+            assert.are.equal("/equip Hat", state().text)
+            assert.is_true(shows(ns.L.UI_DROP_NOT_HERE:format("Renew(Rank 8)")))
         end)
     end)
 end)

@@ -14,12 +14,14 @@ local HEAD, PAD, ICON = 18, 7, 20
 local OR_HEIGHT = 13
 local FADED = 0.42
 
--- events: onDown(button), onUp(part or nil), onEnter(frame, part), onLeave(), shared by all blocks.
+-- events: onDown(button, part), onUp(button, part or nil), onEnter(frame, part), onLeave(), onDrop(part), shared
+-- by all blocks.
 local function listen(f, events, partOf)
-    f:SetScript("OnMouseDown", function(_, button) events.onDown(button) end)
+    f:SetScript("OnMouseDown", function(_, button) events.onDown(button, partOf()) end)
     f:SetScript("OnMouseUp", function(_, button) events.onUp(button, partOf()) end)
     f:SetScript("OnEnter", function(self) events.onEnter(self, partOf()) end)
     f:SetScript("OnLeave", events.onLeave)
+    f:SetScript("OnReceiveDrag", function() events.onDrop(partOf()) end)
 end
 
 local function newPart(block)
@@ -155,6 +157,11 @@ function Blocks.newAdd(world, events)
     b:SetHighlightTexture("Interface\\QuestFrame\\UI-QuestTitleHighlight", "ADD")
     listen(b, events, function() return b.part end)
     return b
+end
+
+-- lit: a spell held over it can be dropped here.
+function Blocks.paintAdd(b, lit)
+    b.edge:SetColorTexture(UI.Theme.rgba(lit and "blockLit" or "choiceEdge"))
 end
 
 function Blocks.fillAdd(b, add, snap)

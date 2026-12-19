@@ -877,6 +877,26 @@ add({
 })
 
 add({
+    id = "ui.graph_drop", ticket = "#83", kind = "guided",
+    question = "Can you drop spells and items into the graph, and does it light up where they can go?",
+    steps = "Hold a spell from the spellbook over the graph: spell blocks, + option and + command light up, "
+        .. "conditions don't. Drop it on a spell block: it's swapped, and Undo takes that back. Drop one on + option: "
+        .. "the panel asks when to use it. Drop a potion on + command. Drop a spell in an empty graph. Try it also by "
+        .. "picking up with a click, in combat, and in the graph's own window, where a passive spell is refused in "
+        .. "chat too. Click a spell block and Shift-click a spell in the spellbook: it's picked. Click Run.",
+    run = windowState,
+})
+
+add({
+    id = "ui.graph_above", ticket = "#83", kind = "guided",
+    question = "Does the graph's own window lie wholly above the main window?",
+    steps = "Click Own window and drag the graph's window over the main one: all of it is on top, with nothing of "
+        .. "the main window showing through. Click the main window, then the graph's: that stays so. Click a block: "
+        .. "its panel is above both. Click Run.",
+    run = windowState,
+})
+
+add({
     id = "ui.shorten", ticket = "#31", kind = "guided",
     question = "Over 255, does Shorten show a before/after preview and bring the macro under the limit?",
     steps = "Paste a long macro with lots of spaces (for example a guide macro written as [ @mouseover , help , "

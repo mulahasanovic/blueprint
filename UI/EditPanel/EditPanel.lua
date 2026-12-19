@@ -212,7 +212,7 @@ function Panel:draw()
     end
     self.title:SetText(content.title)
     self:showSearch(content.search)
-    self.enter = content.enter
+    self.enter, self.content = content.enter, content
     local y = 0
     for _, item in ipairs(content.items) do
         y = DRAW[item.kind](self, item, y)
@@ -368,6 +368,26 @@ function Panel:find(query)
     end
 end
 
+-- A spell or item was Shift-clicked while typing in the search box: picks it, as from the list.
+function Panel:link(entry)
+    local content = self.content
+    if not content.pick and not content.asksSpell then
+        return
+    end
+    local isSpell = entry and (entry.passive or entry.command == "/cast")
+    if content.asksSpell and isSpell then -- [known:Renew]: the name is enough, and passives count
+        self.search:SetText((entry.name:gsub("%b()$", "")))
+        return
+    end
+    local problem = UI.Drops.problem(entry)
+    local action = not problem and content.pick and content.pick(entry)
+    if action then
+        self:act(action)
+    else
+        self.opts.refuse(problem or ns.L.UI_DROP_NOT_HERE:format(entry.name))
+    end
+end
+
 -- Returns whether it was open.
 function Panel:close()
     local open = self.isOpen == true
@@ -390,7 +410,8 @@ end
 
 -- opts: doc() and code() return the document and the code view; window() the window the graph is in;
 -- block(id) the widget of a node's block; pick(id) selects a node in the code and the graph; spells() the
--- player's spells; shorten() opens the Shorten preview; onClose() runs after it closed.
+-- player's spells; shorten() opens the Shorten preview; onClose() runs after it closed; refuse(text) says why a
+-- Shift-clicked spell can't be used.
 function EditPanel.build(parent, opts)
     local frame = CreateFrame("Frame", nil, parent)
     frame:Hide()
@@ -407,6 +428,9 @@ function EditPanel.build(parent, opts)
     body:SetColorTexture(UI.Theme.rgba("panel"))
     local title = frame:CreateFontString(nil, "OVERLAY", "GameFontNormal")
     title:SetPoint("TOPLEFT", PAD, -9)
+    title:SetPoint("RIGHT", frame, "TOPRIGHT", -26, -9 - 6) -- clear of the X
+    title:SetJustifyH("LEFT")
+    title:SetWordWrap(false) -- a long spell name ends in ...
     local scroll = UI.ScrollFrame(frame)
     scroll:SetPoint("TOPLEFT", PAD, -TOP)
     scroll:SetPoint("BOTTOMRIGHT", -PAD - 14, PAD)
@@ -435,6 +459,8 @@ function EditPanel.build(parent, opts)
         end
     end)
     search:SetScript("OnEscapePressed", function() panel:close() end)
+    UI.Drops.watchLinks(function() return search:IsVisible() and search:HasFocus() end,
+        function(entry) panel:link(entry) end)
     search:Hide()
     panel.search, panel.top = search, TOP
     local x = CreateFrame("Button", nil, frame, "UIPanelCloseButton")

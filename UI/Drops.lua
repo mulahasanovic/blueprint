@@ -6,6 +6,15 @@ ns.UI = ns.UI or {}
 local Drops = {}
 ns.UI.Drops = Drops
 
+-- Why a spell or item can't be written (entry: as in onDrop below), or nil.
+function Drops.problem(entry)
+    if not entry then
+        return ns.L.UI_DROP_UNKNOWN
+    elseif entry.passive then
+        return ns.L.UI_DROP_PASSIVE:format(entry.name)
+    end
+end
+
 -- frame takes spells and items. onDrop(entry): see Lookups.held; nil when the game gave no name.
 function Drops.attach(frame, onDrop)
     local function take()

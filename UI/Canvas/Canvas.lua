@@ -162,15 +162,57 @@ function View:draw()
     self:look()
 end
 
+-- Where a part takes a spell or item: its node, or the id of a "+" button. No part: next to the blocks.
+function View:placeOf(part)
+    if part then
+        return part.add and "+" .. part.add .. (part.node ~= "" and "." .. part.node or "") or part.node
+    end
+    return self.start:IsShown() and "+command" or nil -- an empty graph takes it anywhere
+end
+
 -- Borders and lit parts only; the blocks stay where they are.
 function View:paint()
     local lit = self.litId and UI.Link.of(self.cards or {}, self.litId)
+    for id, add in pairs(self.addWidgets or {}) do
+        UI.Blocks.paintAdd(add.widget, id == self.over)
+    end
     for c, card in ipairs(self.cards or {}) do
         UI.Blocks.paint(card.widget, function(p)
             return lit ~= nil and lit.parts[UI.Link.key(c, p)] == true
+                or self.over ~= nil and self:placeOf(card.content.parts[p]) == self.over
         end, self.problems[c])
     end
     return lit
+end
+
+-- Lights the place a held spell or item would go to, or none (nil).
+function View:hover(place)
+    if place == self.over then
+        return
+    end
+    self.over = place
+    if place and self.start:IsShown() then
+        self.start:LockHighlight()
+    else
+        self.start:UnlockHighlight()
+    end
+    if not self.stale then
+        self:paint()
+    end
+end
+
+-- Something is held over a part, or put down on it.
+function View:holdOver(part)
+    local place = self:placeOf(part)
+    self:hover(place and self.canDrop(place) and place or nil)
+end
+
+function View:putDown(part)
+    local place = self:placeOf(part)
+    self:hover(nil)
+    if place then
+        self.onDrop(place)
+    end
 end
 
 -- Moves the graph to where the camera is, landing on a whole pixel wherever the window is.
@@ -201,6 +243,7 @@ end
 
 -- doc: UI/Document.lua, already up to date.
 function View:show(doc)
+    self:hover(nil)
     self.doc, self.litId = doc, nil
     self:draw()
 end
@@ -318,13 +361,15 @@ end
 --   onBackground()     a click next to the blocks
 --   onMove()           the blocks are somewhere else on the screen
 --   onHide()           the pane is hidden
+--   canDrop(place)     can the spell or item on the cursor go to this node or "+" button ("+command")?
+--   onDrop(place)      it was dropped there
 function Canvas.build(pane, opts)
     local frame = CreateFrame("Frame", nil, pane)
     frame:SetPoint("TOPLEFT", 4, -4)
     frame:SetPoint("BOTTOMRIGHT", -4, 4)
     frame:SetClipsChildren(true)
     local view = { frame = frame, camera = UI.Camera.new(), onZoom = opts.onZoom, onMove = opts.onMove,
-        advanced = opts.advanced,
+        advanced = opts.advanced, canDrop = opts.canDrop, onDrop = opts.onDrop,
         onPickZoom = opts.onPickZoom, problems = {},
         pools = { blocks = { used = 0 }, lines = { used = 0 }, pins = { used = 0 }, words = { used = 0 },
             adds = { used = 0 } } }
@@ -344,17 +389,24 @@ function Canvas.build(pane, opts)
     view.start:SetText(ns.L.EDIT_START)
     view.start:SetSize(math.max(140, view.start:GetTextWidth() + 40), 26)
     view.start:SetPoint("BOTTOM", frame, "CENTER", 0, 4)
-    view.start:SetScript("OnClick", function() opts.onAdd("start", "") end)
+    view.start:SetScript("OnClick", function()
+        if not view.held then
+            opts.onAdd("start", "")
+        end
+    end)
 
     -- Blocks take the mouse from the pane, so they pass a drag on.
     view.events = {
-        onDown = function(button)
-            if button == "LeftButton" then
+        onDown = function(button, part)
+            view.held = ns.Lookups.isHolding() -- then this click only puts it down
+            if button == "LeftButton" and view.held then
+                view:putDown(part)
+            elseif button == "LeftButton" then
                 view:startDrag()
             end
         end,
         onUp = function(button, part)
-            if button ~= "LeftButton" or view:stopDrag() then
+            if view.held or button ~= "LeftButton" or view:stopDrag() then
                 return
             elseif not part then
                 opts.onBackground()
@@ -368,7 +420,16 @@ function Canvas.build(pane, opts)
                 opts.onPick(part.node)
             end
         end,
+        onDrop = function(part)
+            if ns.Lookups.isHolding() then
+                view:putDown(part)
+            end
+        end,
         onEnter = function(owner, part)
+            if ns.Lookups.isHolding() then
+                view:holdOver(part)
+                return
+            end
             local span = not view.drag and part and not part.add and view:spanOf(part.node)
             if span then -- the exact code
                 local r, g, b, a = UI.Theme.rgba("text")
@@ -377,8 +438,27 @@ function Canvas.build(pane, opts)
                 GameTooltip:Show()
             end
         end,
-        onLeave = function() GameTooltip:Hide() end,
+        onLeave = function()
+            view:hover(nil)
+            GameTooltip:Hide()
+        end,
     }
+    for _, f in ipairs({ frame, view.start }) do -- an empty graph
+        f:SetScript("OnEnter", function(self) view.events.onEnter(self) end)
+        f:SetScript("OnLeave", view.events.onLeave)
+        f:SetScript("OnReceiveDrag", function() view.events.onDrop() end)
+    end
+    view.start:HookScript("OnMouseDown", function(_, button)
+        view.held = ns.Lookups.isHolding()
+        if view.held and button == "LeftButton" then
+            view:putDown()
+        end
+    end)
+    ns.On("CURSOR_CHANGED", function() -- put back without moving the mouse
+        if view.over and not ns.Lookups.isHolding() then
+            view:hover(nil)
+        end
+    end)
     frame:EnableMouse(true)
     frame:EnableMouseWheel(true)
     frame:SetScript("OnMouseDown", function(_, button) view.events.onDown(button) end)

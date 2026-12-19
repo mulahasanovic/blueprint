@@ -1,8 +1,10 @@
 -- What the edit panel shows for a block (#69), as data: no frames here.
 --
 -- The id is a node's, or that of a "+" button: "+command", "+option.<line>" or "+or.<bracket>".
--- Content.of returns { id, title, items, search?, enter? } or nil when there is no such place. search: the
--- hint of a search box on top; enter: the action Enter does in it. An item is one of
+-- Content.of returns { id, title, items, search?, enter?, pick?, asksSpell? } or nil when there is no such
+-- place. search: the hint of a search box on top; enter: the action Enter does in it; pick(entry): the action
+-- for a Shift-clicked spell or item (Core/Lookups.lua), nil when it can't go here; asksSpell: no pick, but a
+-- spell's name can be typed. An item is one of
 --   { kind = "heading", text }
 --   { kind = "text", text, colour? }            colour: a Theme name
 --   { kind = "row", text?, buttons, remove }    a condition: its two opposites, and the action of its x
@@ -217,6 +219,17 @@ local function takes(cmd, clause)
     return UI.EditChoices.TAKES[cmd.cmd] or (action and action.kind ~= "empty" and "name") or nil
 end
 
+-- Can this command take the spell or item? /cast and /use take both.
+local function accepts(word, entry)
+    local what = UI.EditChoices.TAKES[word]
+    if word == "cast" or word == "use" then
+        return true
+    elseif entry.command == "/cast" then
+        return what == "spell"
+    end
+    return what == "item"
+end
+
 -- What's wrong with a name or value typed for a command, or nil.
 local function wrongFor(what, typed)
     local L, forms = ns.L, UI.EditChoices.FORMS[what]
@@ -285,6 +298,7 @@ local function asker(id, state, act, back)
         return (slash or typed:find("[;,%[%]]")) and L.EDIT_BAD_VALUE or nil
     end)
     content.title = L["EDIT_ASK_" .. choice.name]
+    content.asksSpell = choice.ask == "spell"
     return content
 end
 
@@ -332,16 +346,17 @@ local function actionPicker(doc, at, state, hidden)
         table.insert(first, 1, { kind = "buttons",
             buttons = { { text = ns.L.EDIT_CONDITIONS, action = { conditions = true } } } })
     end
-    return picker(id, takes(at.line.command, clause), clause and clause.action.name, state, function(name)
-        return { edit = "setAction", id = id, value = name }
-    end, first)
+    local function set(name) return { edit = "setAction", id = id, value = name } end
+    local content = picker(id, takes(at.line.command, clause), clause and clause.action.name, state, set, first)
+    content.pick = function(entry) return accepts(at.line.command.cmd, entry) and set(entry.name) or nil end
+    return content
 end
 
 ---------------------------------------------------------------- something new
 
 -- A draft with some fields changed.
 local function with(draft, changes)
-    local out = { conditions = draft.conditions, unit = draft.unit }
+    local out = { conditions = draft.conditions, unit = draft.unit, name = draft.name }
     for k, v in pairs(changes) do
         out[k] = v
     end
@@ -406,7 +421,7 @@ local function draftContent(doc, id, at, state, title, done, hint)
     items[#items + 1] = { kind = "heading",
         text = P.aim(cmd, at.clause or cmd.clauses[1]) and L.EDIT_ON_WHOM or L.EDIT_WHO_CHECKED }
     items[#items + 1] = unitChoices(P, draft.unit and { unit = draft.unit }, state, function(unit)
-        return { draft = { conditions = draft.conditions, unit = unit } }
+        return { draft = { conditions = draft.conditions, unit = unit, name = draft.name } }
     end)
     return { id = id, title = title, items = items }
 end
@@ -422,19 +437,22 @@ local function newOption(doc, id, state)
     local cmd, draft = at.line.command, state.draft or { conditions = {} }
     local what = takes(cmd, cmd.clauses[1]) or "name"
     if state.naming then
-        return picker(id, what, nil, state, function(name)
-            return { edit = "addOption", id = cmd.id, value = with(draft, { name = name }) }
-        end, { { kind = "buttons", buttons = { { text = L.EDIT_CONDITIONS, action = { draft = draft } } } } })
+        local function add(name) return { edit = "addOption", id = cmd.id, value = with(draft, { name = name }) } end
+        local content = picker(id, what, nil, state, add,
+            { { kind = "buttons", buttons = { { text = L.EDIT_CONDITIONS, action = { draft = draft } } } } })
+        content.pick = function(entry) return accepts(cmd.cmd, entry) and add(entry.name) or nil end
+        return content
     end
     local done
     if #draft.conditions > 0 then
         done = { text = L[NEXT[what]], action = { draft = draft, naming = true } }
-        if what == "name" and draft.unit and phrases(doc).aim(cmd, cmd.clauses[1]) == "names" then
-            -- /target [@focus]: the unit is the name
+        if draft.name or what == "name" and draft.unit and phrases(doc).aim(cmd, cmd.clauses[1]) == "names" then
+            -- It was dropped here, or /target [@focus]: the unit is the name
             done = { text = L.EDIT_ADD_OPTION, action = { edit = "addOption", id = cmd.id, value = draft } }
         end
     end
-    return draftContent(doc, id, at, state, L.EDIT_NEW_OPTION, done, L.EDIT_OPTION_HINT)
+    local title = draft.name and L.EDIT_NEW_OPTION_FOR:format(UI.ExplainText.escape(draft.name)) or L.EDIT_NEW_OPTION
+    return draftContent(doc, id, at, state, title, done, L.EDIT_OPTION_HINT)
 end
 
 -- "+ or": another bracket for an option. Just a unit always matches, so that's only for the last option.
@@ -452,14 +470,20 @@ local function newOr(doc, id, state)
     return draftContent(doc, id, at, state, L.EDIT_NEW_OR, done, L.EDIT_OPTION_HINT)
 end
 
+-- A command of its own for a spell or item.
+local function addEntry(entry)
+    return { edit = "addCommand", id = entry.command, value = { name = entry.name } }
+end
+
 -- "+ command", and the first spell of an empty macro.
 local function newCommand(doc, id, state)
     local L = ns.L
     local word = state.command
     if word then
-        return picker(id, UI.EditChoices.TAKES[word:sub(2)], nil, state, function(name)
-            return { edit = "addCommand", id = word, value = { name = name } }
-        end, {})
+        local function add(name) return { edit = "addCommand", id = word, value = { name = name } } end
+        local content = picker(id, UI.EditChoices.TAKES[word:sub(2)], nil, state, add, {})
+        content.pick = function(entry) return accepts(word:sub(2), entry) and add(entry.name) or nil end
+        return content
     end
     local items, matches = {}, UI.Search.matcher(state.advanced and state.query or nil)
     for _, c in ipairs(UI.EditChoices.COMMANDS) do
@@ -479,7 +503,7 @@ local function newCommand(doc, id, state)
             action = { edit = "setTooltip", id = true } }
     end
     more(items, state)
-    return { id = id, title = L.EDIT_NEW_COMMAND, items = items, enter = enter,
+    return { id = id, title = L.EDIT_NEW_COMMAND, items = items, enter = enter, pick = addEntry,
         search = state.advanced and L.EDIT_SEARCH_COMMAND or nil }
 end
 
@@ -552,6 +576,22 @@ function Content.of(doc, id, state)
         refusal(content.items, doc, state.refused)
     end
     return content
+end
+
+-- What a spell or item dropped on a block or "+" button does (#83): an edit, the state to open the panel
+-- with ({ draft }, for a new option), or nil where it can't go. entry: from Core/Lookups.lua.
+function Content.dropped(doc, id, entry)
+    if id == "+command" then
+        return addEntry(entry)
+    end
+    local at = locate(doc, id:match("^%+option%.(%d+)$") or id)
+    if not at or not editable(at.line) or not accepts(at.line.command.cmd, entry) then
+        return nil
+    elseif id:sub(1, 1) == "+" then
+        return { draft = { conditions = {}, name = entry.name } }
+    end
+    local content = existing(doc, id, {})
+    return content and content.pick and content.pick(entry) or nil
 end
 
 -- The "+" buttons the graph should have ("+ or" in Advanced only), for Model/Layout.lua's plan.

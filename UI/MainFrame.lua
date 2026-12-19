@@ -130,13 +130,32 @@ local function tell(text)
     widgets.status:SetText(text or "")
 end
 
+-- The same, also in chat while the graph has its own window: this one may be out of sight.
+local function refuse(text)
+    tell(text)
+    if widgets.graphOut then
+        ns.Print(text)
+    end
+end
+
+-- Writes a changed macro as one undo step, unless it's over the limit. Returns whether it did. say: tells why
+-- not.
+local function write(text, caret, say)
+    local count = ns.Macro.Compiler.charCount(text)
+    if count > doc.limit and count > doc.count then
+        say(L.UI_DROP_TOO_LONG:format(count, doc.limit))
+        return false
+    end
+    tell("")
+    widgets.code:replace(text, caret)
+    return true
+end
+
 -- Writes a dropped or Shift-clicked spell or item at the caret (#50), or says why not.
 local function insertEntry(entry)
-    if not entry then
-        tell(L.UI_DROP_UNKNOWN)
-        return
-    elseif entry.passive then
-        tell(L.UI_DROP_PASSIVE:format(entry.name))
+    local problem = UI.Drops.problem(entry)
+    if problem then
+        tell(problem)
         return
     end
     local code, text, caret = widgets.code, nil, nil
@@ -147,16 +166,10 @@ local function insertEntry(entry)
     if not text then
         text, caret = UI.Insert.at(code:text(), code:caret(), entry)
     end
-    local count = ns.Macro.Compiler.charCount(text)
-    if count == doc.limit + 1 and caret == #text and text:sub(-1) == "\n" then
-        text, caret, count = text:sub(1, -2), caret - 1, count - 1 -- it fits without the new line
+    if caret == #text and text:sub(-1) == "\n" and ns.Macro.Compiler.charCount(text) == doc.limit + 1 then
+        text, caret = text:sub(1, -2), caret - 1 -- it fits without the new line
     end
-    if count > doc.limit then
-        tell(L.UI_DROP_TOO_LONG:format(count, doc.limit))
-        return
-    end
-    tell("")
-    widgets.code:replace(text, caret)
+    write(text, caret, tell)
 end
 
 -- The code box itself is UI/CodeView/; here it meets the document and the rest of the window.
@@ -610,8 +623,52 @@ local function pick(id)
     end
 end
 
+-- Before the panel opens for something new: that's about no block yet, so none is marked.
+local function unmark()
+    widgets.editPanel:close()
+    widgets.code.edit:ClearFocus()
+    highlightSpan(nil)
+    widgets.followCaret(nil)
+end
+
+-- What the spell or item on the cursor would do at a place of the graph (#83), or nil. One that can't be
+-- written counts as a spell: dropping it says why.
+local function dropAction(place, entry)
+    local usable = not UI.Drops.problem(entry)
+    return UI.EditContent.dropped(doc, place, usable and entry or { name = "?", command = "/cast" }), usable
+end
+
+local function dropInGraph(place)
+    local entry = ns.Lookups.held()
+    local action, usable = dropAction(place, entry)
+    if not action then
+        return -- it stays on the cursor
+    end
+    ClearCursor()
+    if not usable then
+        refuse(UI.Drops.problem(entry))
+        return
+    elseif action.draft then
+        unmark()
+        widgets.editPanel:open(place, action)
+        return
+    end
+    local edits, reason = ns.Macro.Edits[action.edit](doc.result, action.id, action.value)
+    local text = edits and ns.Macro.Compiler.apply(doc.text, edits)
+    if not text then
+        ns.Error(("Couldn't drop %s on %s: %s"):format(entry.name, place, tostring(reason)))
+    elseif text ~= doc.text and write(text, edits[1].s - 1 + #edits[1].replacement, refuse) then
+        pick(UI.EditContent.next(doc, action.id, action, edits))
+    end
+end
+
 local function buildGraphPane(pane)
     widgets.graph = UI.Canvas.build(pane, {
+        canDrop = function(place)
+            local action, usable = dropAction(place, ns.Lookups.held())
+            return action ~= nil and usable
+        end,
+        onDrop = dropInGraph,
         onPick = function(id)
             pick(id)
             widgets.editPanel:open(id)
@@ -627,11 +684,8 @@ local function buildGraphPane(pane)
             elseif add == "or" then
                 pick(node)
                 panel:open("+or." .. node)
-            else -- about no block yet, so none is marked
-                panel:close()
-                widgets.code.edit:ClearFocus()
-                highlightSpan(nil)
-                widgets.followCaret(nil)
+            else
+                unmark()
             end
             if add == "start" then
                 panel:open("+command", { command = "/cast" })
@@ -857,6 +911,7 @@ local function buildEditing()
             end
         end,
         shorten = function() widgets.shortenPreview:open(doc) end,
+        refuse = refuse,
     })
 end
 

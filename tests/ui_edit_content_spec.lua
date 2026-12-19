@@ -645,3 +645,72 @@ describe("EditPanel choices", function()
         end
     end)
 end)
+
+describe("EditPanel content: a dropped spell or item (#83)", function()
+    local RENEW = { name = "Renew(Rank 8)", command = "/cast" }
+    local POTION, STAFF = { name = "Potion", command = "/use" }, { name = "Old Staff", command = "/equip" }
+
+    local function drop(text, id, entry)
+        local action = Content.dropped(document(text), id, entry or RENEW)
+        return action and action.edit and apply(text, action) or action
+    end
+
+    it("swaps the spell of a block", function()
+        assert.are.equal("/cast [help] Renew(Rank 8); Smite", drop("/cast [help] Heal(Rank 2); Smite", "1.1.a"))
+        assert.are.equal("/cast [help] Heal; Renew(Rank 8)", drop("/cast [help] Heal; Smite", "1.2.a"))
+        assert.are.equal("/cast Renew(Rank 8)", drop("/cast Smite", "1.1.a"))
+        assert.are.equal("/use Potion", drop("/use 13", "1.1.a", POTION))
+    end)
+
+    it("starts an option with it, and asks when to use it", function()
+        local state = drop("/cast [help] Heal", "+option.1")
+        assert.are.same({ draft = { conditions = {}, name = "Renew(Rank 8)" } }, state)
+        local content = of("/cast [help] Heal", "+option.1", state)
+        assert.are.equal(L.EDIT_NEW_OPTION_FOR:format("Renew(Rank 8)"), content.title)
+        assert.is_nil(buttons(content)[L.EDIT_ADD_OPTION])
+        local focus = buttons(content)[ns.L.EDIT_COND_harm]
+        state = { draft = focus.action.draft }
+        content = of("/cast [help] Heal", "+option.1", state)
+        assert.are.equal("/cast [help] Heal; [harm] Renew(Rank 8)",
+            apply("/cast [help] Heal", buttons(content)[L.EDIT_ADD_OPTION].action))
+        for _, b in pairs(buttons(content)) do -- whatever is picked next, the spell stays
+            if b.action.draft then assert.are.equal("Renew(Rank 8)", b.action.draft.name) end
+        end
+    end)
+
+    it("adds a command, with the one that fits", function()
+        assert.are.equal("/cast Smite\n/cast Renew(Rank 8)", drop("/cast Smite", "+command"))
+        assert.are.equal("/cast Smite\n/equip Old Staff", drop("/cast Smite", "+command", STAFF))
+        assert.are.equal("#showtooltip\n/use Potion", drop("", "+command", POTION))
+    end)
+
+    it("does nothing where it can't go", function()
+        local text = "#showtooltip\n/cast [help] Heal; Smite\n/castsequence A, B\n/target Bob\n/say hi\n/equip Hat\n"
+            .. "/cancelaura Shield"
+        for _, id in ipairs({ "1", "2", "2.1.g1", "2.1", "3.1.a", "3.1.a.1", "4.1.a", "5", "6.1.a", "+option.3",
+            "+option.4", "+condition.2.1.g1", "+or.2.1.g1", "+when.2", "9" }) do
+            assert.is_nil(drop(text, id), id)
+        end
+        assert.is_nil(drop(text, "7.1.a", POTION))
+        assert.truthy(drop(text, "7.1.a"))
+        assert.truthy(drop(text, "6.1.a", STAFF))
+        assert.truthy(drop(text, "2.1.a", POTION))
+    end)
+
+    it("is picked by a Shift-click in the spell search", function()
+        local function pick(text, id, state, entry)
+            local content = of(text, id, state)
+            return content.pick and content.pick(entry or RENEW)
+        end
+        assert.are.equal("/cast Renew(Rank 8)", apply("/cast Smite", pick("/cast Smite", "1.1.a")))
+        local draft = { conditions = { { key = "harm", name = "harm" } } }
+        assert.are.equal("/cast [help] A; [harm] Renew(Rank 8)", apply("/cast [help] A",
+            pick("/cast [help] A", "+option.1", { draft = draft, naming = true })))
+        assert.are.equal("/cast A\n/cast Renew(Rank 8)",
+            apply("/cast A", pick("/cast A", "+command", { command = "/cast" })))
+        assert.are.equal("/cast A\n/use Potion",
+            apply("/cast A", pick("/cast A", "+command", { advanced = true }, POTION)))
+        assert.is_nil(pick("/equip Hat", "1.1.a"))
+        assert.is_nil(pick("/cast [help] A", "1.1.g1"))
+    end)
+end)
