@@ -188,7 +188,7 @@ describe("Validator: clauses and actions", function()
         assert.are.same({ "strayBracket" }, codeSet("/cast nocombat] X"))
         assert.are.same({ "rank 12-19" }, codes("/cast Smite(Rank 2)"))
         assert.are.same({ s = 12, e = 19, replacement = "" }, find("/cast Smite(Rank 2)", "rank").fix)
-        assert.are.same({ "spacedRank 12-12", "rank 13-20" }, codes("/cast Smite (Rank 2)"))
+        assert.are.same({ "spacedRank 12-12" }, codes("/cast Smite (Rank 2)"))
         assert.are.same({ "badSlot" }, codeSet("/cast 20554"))
         assert.are.same({ "badSlot" }, codeSet("/use 0"))
         assert.are.same({}, codeSet("/use 13"))
@@ -265,6 +265,27 @@ describe("Validator: lookups", function()
         assert.are.same({}, codes("/target Flsh Heal", { lookup = book })) -- not a spell command
     end)
 
+    -- Ranks count (#80): Renew(Rank 1) is another spell than Renew, and Levitate has no ranks.
+    it("finds the rank that's written, and warns when there is no such rank", function()
+        local ranks = { spell = function(name)
+            return ({ ["Renew"] = { id = 10928, icon = 1 }, ["Renew(Rank 1)"] = { id = 139, icon = 1 },
+                ["Levitate"] = { id = 1706, icon = 2 } })[name]
+        end }
+        local report, result = validate("/cast Renew(Rank 1)\n/cast Renew\n/cast Renew (Rank 1)", { lookup = ranks })
+        local function id(line) return report.resolved[result.lines[line].command.clauses[1].action].id end
+        assert.are.same({ 139, 10928, 139 }, { id(1), id(2), id(3) })
+        assert.are.same({ "rank 12-19" }, codes("/cast Renew(Rank 1)", { lookup = ranks }))
+
+        local d = find("/cast Levitate(Rank 1)", "rankUnknown", { lookup = ranks })
+        assert.are.equal("warning", d.severity)
+        assert.are.same({ name = "Levitate", rank = "Rank 1" }, d.args)
+        assert.are.same({ s = 15, e = 22, replacement = "" }, d.fix)
+        assert.are.same({ "rankUnknown 12-19" }, codes("/cast Renew(Rank 9)", { lookup = ranks }))
+        assert.are.same({ "rankUnknown 11-18" }, codes("/use Renew(Rank 9)", { lookup = ranks }))
+        -- An unknown spell may belong to another class: its rank can't be judged.
+        assert.are.same({ "spellUnknown 7-11", "rank 12-19" }, codes("/cast Smite(Rank 2)", { lookup = ranks }))
+    end)
+
     it("skips the checks a missing lookup would need", function()
         assert.are.same({}, codes("/cast Flsh Heal"))
         assert.are.same({}, codes("/use Nothing"))
@@ -297,7 +318,7 @@ describe("Validator.CODES", function()
             assert.is_nil(listed[code], "listed twice: " .. code)
             listed[code] = true
         end
-        assert.are.equal(39, #Validator.CODES)
+        assert.are.equal(40, #Validator.CODES)
         for _, entry in ipairs(dofile("tests/fixtures/index.lua")) do
             local f = assert(io.open("tests/fixtures/macros/" .. entry.id .. ".macro", "rb"))
             local text = f:read("*a")

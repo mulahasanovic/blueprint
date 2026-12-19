@@ -853,6 +853,16 @@ add({
 })
 
 add({
+    id = "ui.rank", ticket = "#82", kind = "guided",
+    question = "Are spell ranks explained, and is removing one a choice?",
+    steps = "On a character with several ranks of a spell, such as Renew, paste /cast [mod:shift] Renew(Rank 1); "
+        .. "Renew. What it does and the graph name the rank. Problems says it always uses Rank 1, with the button "
+        .. "Use highest rank; its text fits. Click it: the rank is gone, and Undo brings it back. Change it to a "
+        .. "rank you don't have, such as (Rank 20): an orange warning says so. Click Run.",
+    run = windowState,
+})
+
+add({
     id = "ui.shorten", ticket = "#31", kind = "guided",
     question = "Over 255, does Shorten show a before/after preview and bring the macro under the limit?",
     steps = "Paste a long macro with lots of spaces (for example a guide macro written as [ @mouseover , help , "

@@ -390,7 +390,7 @@ function widgets.showProblems(rows)
             row.fix:SetText(L.UI_SHORTEN)
             row.fix:SetScript("OnClick", function() widgets.shortenPreview:open(doc) end)
         elseif data.fix then
-            row.fix:SetText(L.UI_FIX)
+            row.fix:SetText(data.fixText)
             row.fix:SetScript("OnClick", function()
                 local fix = row.data.fix
                 local text = UI.ProblemText.applyFix(widgets.code:text(), fix)

@@ -44,7 +44,7 @@ local report = Validator.validate(result, ctx)   -- result from Parser.parse; ne
 | `lookup.spell` | none | `function(name) → { id, known, icon } or nil` |
 | `lookup.item` | none | `function(text) → { id, icon } or nil`. `text` is a name or `item:123`. |
 
-Lookups take the literal name. Case and localisation are the lookup's concern. In game they are
+Lookups take the literal name, and `Name(Rank N)` when a rank is written. Case and localisation are the lookup's concern. In game they are
 backed by `C_Spell.GetSpellInfo` with `C_SpellBook.IsSpellKnown`, and by
 `C_Item.GetItemInfoInstant`. Item data can be uncached in game, so a missing item is never an error.
 
@@ -130,8 +130,9 @@ provided each row gives severity, fix and evidence.
 | `strayBracket` | `nocombat] X` | warning | | run 1 |
 | `spellUnknown` | a name `lookup.spell` can't find | warning: "check the spelling, or it may belong to another class or talent" | | run 3: name lookups only find your own spells, so the two can't be told apart |
 | `itemNotFound` | `/use Nothing` | warning (it may just be uncached) | | |
-| `rank` | `X(Rank 2)` | info: "the game ignores the rank" | remove it | run 3 |
-| `spacedRank` | `X (Rank 2)` | warning: "with a space before the rank the game can't find the spell" | remove the space, or the rank | run 3 (lookup) |
+| `rank` | `X(Rank 2)` | info: "always uses Rank 2; without the rank the game uses the highest one you know" | remove it, offered as "Use highest rank" because the rank may be on purpose | #80 |
+| `rankUnknown` | `Levitate(Rank 1)`, `X(Rank 9)` | warning: "you don't have that rank, so the game can't find it". Instead of `rank`, when `lookup.spell` finds the name but not the name with its rank | remove it | #80 (lookup) |
+| `spacedRank` | `X (Rank 2)` | warning: "with a space before the rank the game can't find the spell" | remove the space; then `rank` says the rest | run 3 (lookup) |
 | `badSlot` | `/cast 20554`, `/use 0` | warning: "slots go from 1 to 19; `/cast` doesn't take spell IDs" | | run 3 |
 
 ### Sequences

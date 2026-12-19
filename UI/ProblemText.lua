@@ -6,7 +6,7 @@ ns.UI = ns.UI or {}
 local ProblemText = {}
 ns.UI.ProblemText = ProblemText
 
--- { severity, code, text, span = { s, e }, fix?, shorten? } per diagnostic, in report order
+-- { severity, code, text, span = { s, e }, fix?, fixText?, shorten? } per diagnostic, in report order
 -- (sorted by position).
 function ProblemText.rows(doc)
     local out = {}
@@ -17,6 +17,8 @@ function ProblemText.rows(doc)
             text = ns.UI.ExplainText.render(doc, doc.explanation.diagnostics[i]),
             span = { s = d.s, e = math.max(d.e, d.s) },
             fix = d.fix,
+            -- A rank may be there on purpose, so removing it is a choice and not a repair.
+            fixText = d.fix and ((d.code == "rank" or d.code == "rankUnknown") and ns.L.UI_FIX_RANK or ns.L.UI_FIX),
             shorten = d.code == "overLimit" or nil,
         }
     end

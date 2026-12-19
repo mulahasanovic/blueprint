@@ -159,8 +159,8 @@ Whitespace around names, `:` and `,` is trivia (run 2), so it is never part of `
 - `text`: the whole literal action text, `!` and rank included, without the whitespace around it.
 - `bang`: the number of leading `!` (0 when none). The client accepts any number.
 - `name`: the text after the `!`s and before a trailing `(Rank N)`, exactly as typed.
-- `rank`: the text inside the parentheses (`"Rank 2"`), or `nil`. Split syntactically only; how
-  the client treats ranks is checked on #5, and the Validator says what it means.
+- `rank`: the text inside the parentheses (`"Rank 2"`), or `nil`. Split syntactically only;
+  the Validator says what it means.
 - `kind`:
 
   | `kind` | Text | Example |
@@ -274,7 +274,9 @@ The Parser emits only these syntax codes. Everything else, and the full list, is
 
 ## Checked in game (#5, run 3)
 
-- **`(Rank N)`** is ignored by the client when it follows the name directly (`Sinister Strike(Rank 1)`
-  casts). With a space before it the spell lookup fails.
+- **`(Rank N)`** right after the name casts that rank; the name alone is the highest rank you know
+  (#80: `Renew(Rank 1)` is spell 139, `Renew` was 10928, Rank 8). Run 3 took the rank for ignored, but
+  its spell had only one. With a space before it the spell lookup fails. Other small text works too:
+  `Berserking(Racial)` casts.
 - **A group after the Action** makes the Action text ignored text (see *Clause*).
 - **Leading whitespace is not trimmed:** an indented line is sent as chat (`line.spans.indent`).

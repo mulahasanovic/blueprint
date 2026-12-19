@@ -16,7 +16,7 @@ Validator.CODES = {
     "unitWithoutAt", "spacedTargetEq", "removedCondition", "badArg", "duplicateTarget", "duplicateCondition",
     "contradiction", "partyUnitRange",
     "unreachableClause", "emptyClause", "trailingSemicolon", "strayBracket", "spellUnknown", "itemNotFound",
-    "rank", "spacedRank", "badSlot",
+    "rank", "rankUnknown", "spacedRank", "badSlot",
     "resetCase", "resetUnknownWord", "resetNumber", "emptyStep",
     "noFlying",
 }
@@ -321,24 +321,41 @@ end
 
 ---------------------------------------------------------------- actions
 
+-- The spell an Action names: the rank that's written, if there is one. Ranks count (#80). The second
+-- result is true when the spell exists but that rank of it doesn't; then it's the spell without it.
+local function findSpell(ctx, a)
+    local spell = ctx.lookup.spell
+    local found = spell and spell(a.name)
+    if not (found and a.rank) then
+        return found, false
+    end
+    local ranked = spell(a.name .. "(" .. a.rank .. ")")
+    return ranked or found, not ranked
+end
+
+-- Fills in report.resolved. Returns true when the spell is there but not the rank that's written.
 local function lookupAction(ctx, cmd, a)
     if a.kind ~= "spell" and a.kind ~= "itemId" then
         return
     end
     local spell, item = ctx.lookup.spell, ctx.lookup.item
-    local found
+    local found, noRank
     if a.kind == "itemId" then
         found = item and item(a.name)
         if item and not found then
             add(ctx, a.s, a.e, "warning", "itemNotFound", { name = a.name })
         end
     elseif ITEM_COMMANDS[cmd] then
-        found = (item and item(a.name)) or (spell and spell(a.name))
+        found = item and item(a.name)
+        if not found then
+            found, noRank = findSpell(ctx, a)
+        end
         if item and not found then
             add(ctx, a.spans.name.s, a.spans.name.e, "warning", "itemNotFound", { name = a.name })
         end
     elseif SPELL_COMMANDS[cmd] then
-        found = (spell and spell(a.name)) or (item and item(a.name))
+        found, noRank = findSpell(ctx, a)
+        found = found or (item and item(a.name))
         if spell and not found then
             add(ctx, a.spans.name.s, a.spans.name.e, "warning", "spellUnknown", { name = a.name })
         end
@@ -346,6 +363,7 @@ local function lookupAction(ctx, cmd, a)
     if found then
         ctx.report.resolved[a] = { id = found.id, known = found.known, icon = found.icon }
     end
+    return noRank
 end
 
 local function checkAction(ctx, cmd, a)
@@ -359,14 +377,17 @@ local function checkAction(ctx, cmd, a)
             break
         end
     end
+    local noRank = lookupAction(ctx, cmd, a)
     if a.rank then
         local nameEnd = a.spans.name and a.spans.name.e or a.s - 1
         local parenS = a.spans.rank.s - 1
         if parenS > nameEnd + 1 then
             add(ctx, nameEnd + 1, parenS - 1, "warning", "spacedRank", { name = a.name },
                 edit(nameEnd + 1, parenS - 1, ""))
+        else -- with the space, the rank does nothing yet, so there's nothing to say about it
+            add(ctx, parenS, a.e, noRank and "warning" or "info", noRank and "rankUnknown" or "rank",
+                { name = a.name, rank = a.rank }, edit(nameEnd + 1, a.e, ""))
         end
-        add(ctx, parenS, a.e, "info", "rank", { rank = a.rank }, edit(nameEnd + 1, a.e, ""))
     end
     if a.kind == "slot" then
         local n = tonumber(a.name)
@@ -374,7 +395,6 @@ local function checkAction(ctx, cmd, a)
             add(ctx, a.s, a.e, "warning", "badSlot", { slot = n })
         end
     end
-    lookupAction(ctx, cmd, a)
 end
 
 local function checkSequence(ctx, cmd, seq)

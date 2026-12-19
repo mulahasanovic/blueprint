@@ -202,7 +202,7 @@ local function valuePiece(run, a, cmd)
     if a.kind == "slot" and not SLOT_COMMANDS[cmd] then
         return seg("action", a.name, a.id)
     elseif a.kind == "spell" then
-        local v = seg("action", a.name, a.id)
+        local v = seg("action", a.rank and a.name .. " (" .. a.rank .. ")" or a.name, a.id)
         if a.bang > 0 then
             return fill(run.str("EXPLAIN_NO_TOGGLE"), { value = v })
         end

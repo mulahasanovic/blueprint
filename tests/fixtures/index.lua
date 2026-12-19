@@ -962,7 +962,7 @@ return {
         title = "A rank after the spell name",
         origin = "edge",
         exact = true,
-        exercises = "A rank right after the spell name is ignored by the game (run 3).",
+        exercises = "A rank right after the spell name casts that rank (#80).",
         expect = { codes = { "rank" } },
     },
     {

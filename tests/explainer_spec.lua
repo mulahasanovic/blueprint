@@ -47,6 +47,13 @@ describe("Explainer: voice and priority order", function()
             "Otherwise, casts B." }, sentences("/cast [mod:shift][combat] A; B"))
     end)
 
+    it("says the rank, so two ranks of a spell don't read the same", function()
+        assert.are.same({ "Casts Renew (Rank 1) if you're holding Shift.", "Otherwise, casts Renew." },
+            sentences("/cast [mod:shift] Renew(Rank 1); Renew"))
+        assert.are.same({ "Casts Renew (Rank 1) if you're holding Shift.", "Otherwise, casts Renew." },
+            sentences("/cast [mod:shift] Renew (Rank 1); Renew"))
+    end)
+
     it("says when a clause never happens, or does nothing", function()
         assert.are.same({ "Casts X.", "Never happens: the part before it always matches first." },
             sentences("/cast X; Y"))
@@ -179,7 +186,7 @@ describe("Explainer: notes and diagnostic messages", function()
     it("gives a message for every diagnostic in the report", function()
         local ex = explain("/cast [@party5] X\n/cast Smite(Rank 2)")
         assert.are.same({ "party5 never exists: party members go from party1 to party4.",
-            "The game ignores spell ranks, so (Rank 2) does nothing." },
+            "This always uses Rank 2 of Smite. Without the rank, the game uses the highest one you know." },
             { ex.diagnostics[1].text, ex.diagnostics[2].text })
     end)
 end)

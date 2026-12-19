@@ -28,7 +28,7 @@ Profiles.forever = {
         metaCaseSensitive = true,      -- run 3
         indentSendsChat = true,        -- run 3
         dashLineSkipped = true,        -- run 3
-        rankIgnored = true,            -- run 3
+        ranksCount = true,             -- #80: Name(Rank 1) is Rank 1, Name the highest
         resetWorks = true,             -- run 3
         noFlying = true,               -- player report: no flying except flight paths
     },

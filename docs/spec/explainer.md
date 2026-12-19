@@ -130,7 +130,7 @@ Each known command has a sentence template, `EXPLAIN_CMD_<cmd>`.
 |---|---|
 | `spell` | "Casts **X**". When `report.resolved` says it is unknown, the sentence is the same and the `spellUnknown` note explains. |
 | `!X` | "Casts **X** (and won't turn it off if it's already on)." |
-| Rank | Nothing extra. The `rank` diagnostic covers it. |
+| Rank | Named after the spell: "Casts **X (Rank 2)**". The `rank` diagnostic says what it means. |
 | `slot` | "Uses your top trinket (slot 13)", from `SLOT_<n>` keys. |
 | `bagSlot` | "Uses the item in bag 0, slot 1." |
 | `itemId` | "Uses **Healthstone**" when the lookup resolves the name, otherwise "Uses item 5512". |
