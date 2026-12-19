@@ -1,5 +1,19 @@
 # Changelog
 
+## v0.1.0-alpha.4 (2026-12-19)
+
+Build and change macros right in the graph, without typing any code.
+
+### New
+
+- Build a whole macro in the graph: start with a spell, then add conditions, options and commands with the + buttons.
+- Click a block to change when a spell is cast and who it's cast on. The code follows at once.
+- Swap a spell for another one from your spellbook, or type any name.
+- Move options and commands up or down, or delete them, from the panel next to a block.
+- The graph starts with the most common choices. Tick Advanced for many more conditions, targets and commands.
+- In Advanced, "+ or" gives an option a second set of conditions: it's used when either set matches.
+- Changed your mind? Undo and Redo now have buttons, and they cover changes in both the graph and the code.
+
 ## v0.1.0-alpha.3 (2026-12-16)
 
 See your macro as a graph: follow the lines from each condition to the spell it casts.

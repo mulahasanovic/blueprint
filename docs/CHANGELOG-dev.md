@@ -1,5 +1,16 @@
 # Changelog
 
+## v0.1.0-alpha.4 (2026-12-19)
+
+### Features
+
+- **compiler:** Turn graph edits into text edits (#67) (d9e1819)
+- **core:** Share one spell list and search rule (#68) (ce68a28)
+- **ui:** Edit conditions and targets next to a block (#69) (23f01c9)
+- **ui:** Pick a spell or type any name in the edit panel (#70) (8060f8d)
+- **ui:** Build macros in the graph with + buttons (#71) (bf872f7)
+- **ui:** Offer Simple or Advanced choices in the graph (#72) (0705dc2)
+
 ## v0.1.0-alpha.3 (2026-12-16)
 
 ### Features
