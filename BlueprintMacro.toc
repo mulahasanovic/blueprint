@@ -67,6 +67,7 @@ UI\MainFrame.lua
 Debug\Report.lua
 Debug\Spells.lua
 Debug\Cases.lua
+Debug\SpikeClassSpells.lua
 Debug\SpikeSpells.lua
 Debug\Harness.lua
 #@end-debug@

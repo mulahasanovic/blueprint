@@ -379,6 +379,57 @@ add({
     end,
 })
 
+-- The class list from the research (#81): which IDs are real, read while the add-on loads and again now.
+local function readList()
+    local out = {}
+    for class, ids in pairs(ns.ClassSpells) do
+        for _, id in ipairs(ids) do
+            local name = C_Spell.GetSpellName(id)
+            out[id] = { class = class, exists = C_Spell.DoesSpellExist(id), name = not isBlank(name) and name or nil }
+        end
+    end
+    return out
+end
+local loadedOk, whileLoading = pcall(readList)
+
+add({
+    id = "spells.class_list", kind = "auto",
+    question = "Is every spell in the class list real, and is every class spell of yours in it? (#81)",
+    run = function()
+        local now, out, mine = readList(), {}, {}
+        local _, _, myClass = UnitClass("player")
+        for class, ids in pairs(ns.ClassSpells) do
+            local exist, named, early, missing = 0, 0, 0, {}
+            for _, id in ipairs(ids) do
+                local s = now[id]
+                exist, named = exist + (s.exists and 1 or 0), named + (s.name and 1 or 0)
+                early = early + (loadedOk and whileLoading[id].name and 1 or 0)
+                if not (s.exists and s.name) and #missing < 20 then
+                    missing[#missing + 1] = id
+                end
+                if class == myClass and s.name then
+                    mine[s.name] = true
+                end
+            end
+            out[#out + 1] = ("class %d: %d exist, %d named, %d early, of %d%s"):format(class, exist, named,
+                early, #ids, #missing > 0 and ", missing " .. table.concat(missing, " ") or "")
+        end
+        table.sort(out)
+        local gaps, seen = {}, {}
+        for _, s in ipairs(book()) do
+            if not s.passive and not mine[s.name] and not seen[s.name] then
+                seen[s.name] = true
+                gaps[#gaps + 1] = s.name .. "=" .. s.id
+            end
+        end
+        out[#out + 1] = "in my spellbook but not in the list: " .. (#gaps == 0 and "none" or table.concat(gaps, ", "))
+        for _, what in ipairs({ 1310706, 399956, "Frostbolt", "Sinister Strike", "Smite", "Frostblt" }) do
+            out[#out + 1] = ("DoesSpellExist(%s)=%s"):format(show(what), show(C_Spell.DoesSpellExist(what)))
+        end
+        return table.concat(out, " // ")
+    end,
+})
+
 local OPEN = "Type /bpm spells to open the test window (it stays open for all of these). "
 
 add({
