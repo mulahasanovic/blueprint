@@ -874,6 +874,28 @@ add({
 })
 
 add({
+    id = "ui.sides", ticket = "#77", kind = "guided",
+    question = "Does the add-on know which spells are for friends and which for enemies?",
+    steps = "Type /cast [help] and an attack of yours: the If block gets an orange edge, and Problems says the "
+        .. "spell is for enemies. Click Change condition: it becomes [harm], and Undo takes it back. In the "
+        .. "graph, spells have a small tag, friend or enemy. Click the spell: those that fit the condition "
+        .. "are listed first. Look through the list for a wrong tag; spells without a target, such as Fade, "
+        .. "have none. Click Run: it saves the list. Other classes have other spells, so a run on a hunter, "
+        .. "warlock or mage helps too.",
+    run = function(ctx)
+        local out = { friend = {}, enemy = {}, none = {} }
+        for _, spell in ipairs(ns.Lookups.spells()) do
+            if not spell.passive then
+                local list = out[spell.side or "none"]
+                list[#list + 1] = spell.name
+            end
+        end
+        return "friend: " .. table.concat(out.friend, ", ") .. " // enemy: " .. table.concat(out.enemy, ", ")
+            .. " // no tag: " .. table.concat(out.none, ", ") .. " // " .. ctx.show(#ns.UI.DebugState().text)
+    end,
+})
+
+add({
     id = "ui.drop", ticket = "#50", kind = "guided",
     question = "Do drops and Shift-clicks from the spellbook and bags write the right text in the code?",
     steps = "Empty the code box and drag a spell with ranks onto it: /cast Name(Rank N) and a new line. Type "

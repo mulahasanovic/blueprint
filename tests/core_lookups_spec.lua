@@ -174,6 +174,56 @@ describe("Core/Lookups", function()
         end)
     end)
 
+    insulate("who a spell is for (#77)", function()
+        it("says friend or enemy for spells with a range, when the game is clear about it", function()
+            local S = { [1] = { true, true, false }, [2] = { true, false, true }, [3] = { true, false, false },
+                [4] = { true, true, true }, [5] = { false, true, false }, [6] = { true, "secret", false } }
+            _G.issecretvalue = function(v) return v == "secret" end
+            _G.C_Spell = {
+                GetSpellInfo = function(name) return { spellID = tonumber(name), iconID = 9 } end,
+                SpellHasRange = function(id) return S[id][1] end,
+                IsSpellHelpful = function(id) return S[id][2] end,
+                IsSpellHarmful = function(id) return S[id][3] end,
+            }
+            _G.Enum = { SpellBookSpellBank = { Player = 0 } }
+            local count = 5
+            _G.C_SpellBook = {
+                GetNumSpellBookSkillLines = function() return 1 end,
+                GetSpellBookSkillLineInfo = function() return { itemIndexOffset = 0, numSpellBookItems = count } end,
+                GetSpellBookItemInfo = function(i) return { name = tostring(i), iconID = 9, spellID = i } end,
+            }
+            local ns, env = load()
+            local said, listed = {}, {}
+            for i = 1, 6 do said[i] = ns.Lookups.spell(tostring(i)).side or "-" end
+            assert.are.same({ "friend", "enemy", "-", "-", "-", "-" }, said)
+            for i, spell in ipairs(ns.Lookups.spells()) do listed[i] = spell.side or "-" end
+            assert.are.same({ "friend", "enemy", "-", "-", "-" }, listed)
+            count = 6 -- one that can't be read now: the list isn't kept
+            env.fire("SPELLS_CHANGED")
+            assert.are_not.equal(ns.Lookups.spells(), ns.Lookups.spells())
+        end)
+
+        it("gives none to spells that go to your pet or the ground, in any rank", function()
+            local names = { [136] = "Mend Pet", [3111] = "Mend Pet", [10] = "Blizzard", [116] = "Frostbolt" }
+            _G.issecretvalue = nil
+            _G.C_Spell = {
+                GetSpellInfo = function(id) return { spellID = tonumber(id), iconID = 9 } end,
+                GetSpellName = function(id) return names[id] end,
+                SpellHasRange = function() return true end,
+                IsSpellHelpful = function(id) return names[id] == "Mend Pet" end,
+                IsSpellHarmful = function(id) return names[id] ~= "Mend Pet" end,
+            }
+            local ns = load()
+            local function side(id) return ns.Lookups.spell(tostring(id)).side end
+            assert.is_nil(side(3111))
+            assert.is_nil(side(10)) -- while other names aren't loaded yet
+            for _, id in ipairs({ 755, 2120, 5740, 1510, 1543, 16914, 1725 }) do names[id] = "Spell " .. id end
+            names[6219] = names[5740] -- another rank of one that wasn't loaded before
+            assert.is_nil(side(6219))
+            assert.are.equal("enemy", side(116))
+        end)
+    end)
+
     insulate("a client without the APIs", function()
         it("reports nothing rather than failing", function()
             local ns = load()

@@ -18,7 +18,51 @@ local function spellKnown(id)
     return IsPlayerSpell ~= nil and IsPlayerSpell(id) == true
 end
 
--- name → { id, known, icon } or nil
+-- Who a spell is for: "friend", "enemy", or nil when the game doesn't clearly say; the second result is true when
+-- that's because of a secret value. Only for spells with a range: the answers are wrong for some without, such as
+-- Fade and Psychic Scream (#80). Spells that go to your pet or a place on the ground, whatever your target is, have
+-- no side either. They're listed by one ID each and compared by name, so every rank counts.
+local ELSEWHERE = { 136, 755, -- Mend Pet, Health Funnel
+    10, 2120, 5740, 1510, 1543, 16914, 1725 } -- Blizzard, Flamestrike, Rain of Fire, Volley, Flare, Hurricane, Distract
+local elsewhere
+
+local function goesElsewhere(id)
+    if not C_Spell.GetSpellName then
+        return false
+    end
+    local names = elsewhere
+    if not names then
+        local all = true
+        names = {}
+        for _, e in ipairs(ELSEWHERE) do
+            local name = C_Spell.GetSpellName(e)
+            if name == nil or isSecret(name) then
+                all = false -- ask again next time
+            else
+                names[name] = true
+            end
+        end
+        elsewhere = all and names or nil
+    end
+    local name = C_Spell.GetSpellName(id)
+    return name ~= nil and not isSecret(name) and names[name] == true
+end
+
+local function sideOf(id)
+    local S = C_Spell
+    if not (id and S and S.IsSpellHelpful and S.IsSpellHarmful and S.SpellHasRange) then
+        return nil, false
+    end
+    local range, helpful, harmful = S.SpellHasRange(id), S.IsSpellHelpful(id), S.IsSpellHarmful(id)
+    if isSecret(range) or isSecret(helpful) or isSecret(harmful) then
+        return nil, true
+    elseif not range or (helpful == true) == (harmful == true) or goesElsewhere(id) then
+        return nil, false
+    end
+    return helpful and "friend" or "enemy", false
+end
+
+-- name → { id, known, icon, side } or nil
 function Lookups.spell(name)
     if not (C_Spell and C_Spell.GetSpellInfo) then
         return nil
@@ -27,7 +71,8 @@ function Lookups.spell(name)
     if not info or isSecret(info.spellID) or isSecret(info.iconID) then
         return nil
     end
-    return { id = info.spellID, known = spellKnown(info.spellID), icon = info.iconID }
+    return { id = info.spellID, known = spellKnown(info.spellID), icon = info.iconID,
+        side = (sideOf(info.spellID)) }
 end
 
 -- "Name" or "item:123" → { id, icon } or nil. Item data can be uncached, so nil isn't final.
@@ -49,10 +94,11 @@ local function learned(item)
     return not (types and item.itemType == types.FutureSpell or item.isOffSpec)
 end
 
--- Every spell in your spellbook, in its order and once per name: { name, icon, id, passive, missing }. missing:
--- true when you can't cast it now. id is nil for something else in the book, such as a flyout. The icon
--- picker and the graph's spell search share it (#68), so don't change the list. It's read once and kept until
--- the game says the spellbook changed: a name being typed asks for it at every letter (#88).
+-- Every spell in your spellbook, in its order and once per name: { name, icon, id, passive, missing, side }.
+-- missing: true when you can't cast it now; side: "friend", "enemy" or nil. id is nil for something else in the
+-- book, such as a flyout. The icon picker and the graph's spell search share it (#68), so don't change the list.
+-- It's read once and kept until the game says the spellbook changed: a name being typed asks for it at every
+-- letter (#88).
 local kept
 for _, event in ipairs({ "SPELLS_CHANGED", "PLAYER_SPECIALIZATION_CHANGED", "LEARNED_SPELL_IN_SKILL_LINE" }) do
     ns.On(event, function() kept = nil end)
@@ -83,8 +129,10 @@ function Lookups.spells()
             complete = complete and not secret
             if not secret and name and icon and not seen[name] then
                 seen[name] = true
+                local side, unreadable = sideOf(id)
+                complete = complete and not unreadable
                 out[#out + 1] = { name = name, icon = icon, id = id, passive = passive == true,
-                    missing = not learned(item) or nil }
+                    missing = not learned(item) or nil, side = side }
             end
         end
     end

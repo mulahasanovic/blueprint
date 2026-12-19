@@ -406,6 +406,9 @@ local function diagnosticSentence(run, d, id)
     elseif d.code == "badArg" and d.args.reason then
         key = key .. "_" .. d.args.reason
     end
+    if d.code == "wrongSide" and d.args.side == "enemy" then
+        key = key .. "_enemy"
+    end
     local values = {}
     for k, v in pairs(d.args) do
         values[k] = seg(NUMBER_ARGS[k] and "number" or "code", tostring(v))

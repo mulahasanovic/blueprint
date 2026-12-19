@@ -22,11 +22,11 @@ local function isNote(line)
         and (line.kind == "meta" or cmd.inert or cmd.mode == "raw" or line.spans.indent ~= nil)
 end
 
--- The icon of a spell or item, or unknown = true when the lookups couldn't find it.
+-- The icon of a spell or item and who a spell is for, or unknown = true when the lookups couldn't find it.
 local function addSpell(ctx, out, action)
     local found = ctx.report.resolved[action]
     if found then
-        out.icon = found.icon
+        out.icon, out.side = found.icon, found.side
     elseif ctx.notFound[action.s] or (action.spans.name and ctx.notFound[action.spans.name.s]) then
         out.unknown = true
     end

@@ -51,6 +51,10 @@ local COLOURS = {
     wireYes = "ff7fd36b",
     wireNo = "ff9a8f80",
 
+    -- The tag behind a spell: who it's for
+    friend = "ff7fb88a",
+    enemy = "ffd98a7a",
+
     -- The edit panel next to a block: small buttons, and the ones that are chosen
     edge = "ff8a6a2e",
     choice = "ff2a241c",

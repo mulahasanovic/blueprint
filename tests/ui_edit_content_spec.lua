@@ -439,6 +439,28 @@ describe("EditPanel content: sequences", function()
         assert.are.equal(L.EDIT_BAD_STEP, items(two, "text")[1].text)
     end)
 
+    it("tags spells, and lists those that fit the conditions first (#77)", function()
+        local spells = { { name = "Vanish" }, { name = "Renew", side = "friend" }, { name = "Smite", side = "enemy" } }
+        local function listed(text, id, more)
+            local out, state = {}, more or {}
+            state.spells = spells
+            for i, item in ipairs(items(of(text, id, state), "spell")) do out[i] = plain(item.text) end
+            return table.concat(out, ", ")
+        end
+        local friends, enemies = "Renew  friend, Vanish, Smite  enemy", "Smite  enemy, Vanish, Renew  friend"
+        local neither = "Renew  friend, Smite  enemy, Vanish"
+        assert.are.equal(friends, listed("/cast [help] A; B", "1.1.a"))
+        assert.are.equal(friends, listed("/cast [@mouseover,help][help][@player] A", "1.1.a"))
+        assert.are.equal(enemies, listed("/cast [@mouseover,harm][harm,combat] A; B", "1.1.a"))
+        for _, when in ipairs({ "[help][harm]", "[help,harm]", "[nohelp]", "[combat]", "" }) do
+            assert.are.equal(neither, listed("/cast " .. when .. " A; B", "1.1.a"), when)
+        end
+        assert.are.equal(enemies, listed("/castsequence [harm] A, B", "1.1.seq.1"))
+        assert.are.equal(enemies, listed("/castsequence [harm] A, B", "+step.1.1.seq"))
+        assert.are.equal(friends, listed("/cast [combat] A; B", "+option.1",
+            { naming = true, draft = { conditions = { Choices.byKey("help") } } }))
+    end)
+
     it("refuses a name with a comma wherever it's dropped", function()
         local sword = { name = "Thunderfury, Blessed Blade", command = "/equip" }
         for _, id in ipairs({ "1.1.seq.1", "1.1.seq", "+step.1.1.seq", "+option.1" }) do

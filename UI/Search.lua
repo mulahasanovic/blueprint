@@ -23,8 +23,8 @@ function Search.matcher(query)
 end
 
 -- The entries ({ name, ... }) that match, by name, those starting with the query first. A blank query
--- matches all. Returns a new list.
-function Search.filter(list, query)
+-- matches all. rank, optional: entry → number, and lower ones come before the rest of their kind. Returns a new list.
+function Search.filter(list, query, rank)
     local found, matches, start = {}, Search.matcher(query), clean(query)
     for _, entry in ipairs(list) do
         if not matches or matches(entry.name) then
@@ -38,6 +38,10 @@ function Search.filter(list, query)
         local x, y = startsWith(a), startsWith(b)
         if x ~= y then
             return x
+        end
+        local m, n = rank and rank(a) or 0, rank and rank(b) or 0
+        if m ~= n then
+            return m < n
         end
         return a.name < b.name
     end)

@@ -6,6 +6,9 @@ ns.UI = ns.UI or {}
 local ProblemText = {}
 ns.UI.ProblemText = ProblemText
 
+-- What the button says when "Fix" isn't enough. With the wrong side, the spell may be the mistake instead.
+local FIX_TEXTS = { rank = "UI_FIX_RANK", rankUnknown = "UI_FIX_RANK", wrongSide = "UI_FIX_SIDE" }
+
 -- { severity, code, text, span = { s, e }, fix?, fixText?, shorten? } per diagnostic, in report order
 -- (sorted by position).
 function ProblemText.rows(doc)
@@ -18,7 +21,7 @@ function ProblemText.rows(doc)
             span = { s = d.s, e = math.max(d.e, d.s) },
             fix = d.fix,
             -- A rank may be there on purpose, so removing it is a choice and not a repair.
-            fixText = d.fix and ((d.code == "rank" or d.code == "rankUnknown") and ns.L.UI_FIX_RANK or ns.L.UI_FIX),
+            fixText = d.fix and ns.L[FIX_TEXTS[d.code] or "UI_FIX"],
             shorten = d.code == "overLimit" or nil,
         }
     end

@@ -67,6 +67,22 @@ describe("UI.BlockText", function()
         assert.are.equal(135907, cards[4].content.icon)
     end)
 
+    it("tags spells for friends or enemies (#77)", function()
+        local tag = ns.UI.ExplainText.side
+        assert.are.equal("", tag(nil))
+        assert.truthy(tag("friend"):find(ns.L.UI_SIDE_friend, 1, true))
+        local function text(block, kind)
+            local parts = UI.BlockText.of({ kind = kind, blocks = { block } }).parts
+            return parts[#parts].text
+        end
+        local said = { { kind = "action", text = "Smite" } }
+        assert.are.equal(text({ segments = said }, "action") .. tag("enemy"),
+            text({ segments = said, side = "enemy" }, "action"))
+        local function step(side) return { count = 2, nodes = { "1" }, segments = said, icon = 1, side = side } end
+        assert.truthy(text({ segments = said, steps = { step("friend") } }, "sequence"):find(" ×2" .. tag("friend"), 1,
+            true))
+    end)
+
     it("titles a first check If, also when it always matches", function()
         local _, cards = open("/cast [] A; B")
         assert.are.equal("If: Always", says(cards[2]))

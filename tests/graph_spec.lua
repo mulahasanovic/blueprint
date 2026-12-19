@@ -53,6 +53,17 @@ local function wires(text, n)
     return out
 end
 
+describe("Model.Graph: who a spell is for (#77)", function()
+    it("is on the action and on each step", function()
+        local sides = { Smite = "enemy", Renew = "friend" }
+        local lookup = { spell = function(name) return { id = 1, icon = 1, side = sides[name] } end }
+        assert.are.equal("enemy", graph("/cast [harm] Smite", lookup).groups[1].blocks[3].side)
+        local steps = graph("/castsequence Renew, Fade", lookup).groups[1].blocks[2].steps
+        assert.are.equal("friend", steps[1].side)
+        assert.is_nil(steps[2].side)
+    end)
+end)
+
 describe("Model.Graph: the ladder", function()
     it("gives a command, one check per option and its spell, in order", function()
         local text = "/cast [mod:shift] Flash Heal; [combat] Renew; Smite"

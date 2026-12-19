@@ -17,6 +17,14 @@ local function escape(text)
 end
 ExplainText.escape = escape
 
+-- The tag behind a spell that's for friends or enemies, or "" when that isn't known (#77).
+function ExplainText.side(side)
+    if not side then
+        return ""
+    end
+    return "  |c" .. ns.UI.Theme.hex(side) .. ns.L["UI_SIDE_" .. side] .. "|r"
+end
+
 -- id → node for the document's tree (cached per parse).
 local function nodes(doc)
     if doc.nodesFor ~= doc.result then

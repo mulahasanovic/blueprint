@@ -301,10 +301,37 @@ local function wrongFor(what, typed)
     return typed:find("[;%[%]]") and L.EDIT_BAD_NAME or nil
 end
 
+-- The side an option is for: "friend" when its brackets ask for [help], "enemy" for [harm], nil for both or
+-- neither. A bracket that asks for nothing, such as [@player], doesn't count. They're lists of { name, negated }.
+local SIDES = { help = "friend", harm = "enemy" }
+
+local function sideOf(brackets)
+    local side
+    for _, conditions in ipairs(brackets) do
+        for _, c in ipairs(conditions) do
+            local asks = not c.negated and SIDES[c.canonical or c.name] or nil
+            if asks and side and side ~= asks then
+                return nil
+            end
+            side = side or asks
+        end
+    end
+    return side
+end
+
+local function sideOfClause(clause)
+    local brackets = {}
+    for i, g in ipairs(clause and clause.groups or {}) do
+        brackets[i] = g.conditions
+    end
+    return sideOf(brackets)
+end
+
 -- The spell list and what's typed above it. what: as in Choices.TAKES; now: the name it has; act(name)
 -- → the action to pick it; first: items above the list, while nothing is typed; wrong, optional: says what's
--- wrong with what was typed, or nil (wrongFor does it otherwise).
-local function picker(id, what, now, state, act, first, wrong)
+-- wrong with what was typed, or nil (wrongFor does it otherwise); side: the one the option is for, whose spells
+-- come first.
+local function picker(id, what, now, state, act, first, wrong, side)
     local L, items, enter = ns.L, {}, nil
     local typed = (state.query or ""):match("^%s*(.-)%s*$")
     local passives = state.asking and state.asking.name == "known" -- "you know" is often about a passive one
@@ -328,10 +355,12 @@ local function picker(id, what, now, state, act, first, wrong)
         items[#items + 1] = { kind = "text", colour = "warning", text = problem }
     else
         local known = false
-        for _, spell in ipairs(what == "spell" and UI.Search.filter(state.spells or {}, typed) or {}) do
+        local function rank(spell) return spell.side == side and 0 or spell.side and 2 or 1 end
+        local spells = what == "spell" and UI.Search.filter(state.spells or {}, typed, side and rank) or {}
+        for _, spell in ipairs(spells) do
             if not spell.passive or passives then
                 known = known or spell.name:lower() == typed:lower()
-                add(spell.name, UI.ExplainText.escape(spell.name), spell.icon)
+                add(spell.name, UI.ExplainText.escape(spell.name) .. UI.ExplainText.side(spell.side), spell.icon)
             end
         end
         if typed ~= "" and not known then
@@ -407,7 +436,7 @@ local function actionPicker(doc, at, state, hidden)
     end
     local function set(name) return { edit = "setAction", id = id, value = name } end
     local content = picker(id, takes(at.line.command, clause), clause and clause.action.name, state, set, first,
-        at.line.command.mode == "list" and wrongStep or nil)
+        at.line.command.mode == "list" and wrongStep or nil, sideOfClause(clause))
     content.pick = function(entry) return accepts(at.line.command.cmd, entry) and set(entry.name) or nil end
     return content
 end
@@ -418,7 +447,8 @@ end
 local function stepPicker(at, id, target, edit, now, state, first)
     local word = at.line.command.cmd
     local function act(name) return { edit = edit, id = target, value = name } end
-    local content = picker(id, UI.EditChoices.TAKES[word], now, state, act, first, wrongStep)
+    local content = picker(id, UI.EditChoices.TAKES[word], now, state, act, first, wrongStep,
+        sideOfClause(at.clause))
     content.pick = function(entry)
         return accepts(word, entry) and act(entry.name) or nil
     end
@@ -630,7 +660,8 @@ local function newOption(doc, id, state)
     if state.naming then
         local function add(name) return { edit = "addOption", id = cmd.id, value = with(draft, { name = name }) } end
         local content = picker(id, what, nil, state, add,
-            { { kind = "buttons", buttons = { { text = L.EDIT_CONDITIONS, action = { draft = draft } } } } })
+            { { kind = "buttons", buttons = { { text = L.EDIT_CONDITIONS, action = { draft = draft } } } } }, nil,
+            sideOf({ draft.conditions }))
         content.pick = function(entry) return accepts(cmd.cmd, entry) and add(entry.name) or nil end
         return content
     end

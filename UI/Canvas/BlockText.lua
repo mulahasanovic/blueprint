@@ -62,7 +62,7 @@ local function sequenceParts(block, more)
         local icon = "|T" .. (step.unknown and UNKNOWN_ICON or step.icon or UNKNOWN_ICON) .. ":16:16|t "
         parts[#parts + 1] = { node = step.nodes[1], nodes = step.nodes,
             text = i .. "  " .. icon .. render(step.segments, step.unknown)
-                .. (step.count > 1 and " ×" .. step.count or "") }
+                .. (step.count > 1 and " ×" .. step.count or "") .. ns.UI.ExplainText.side(step.side) }
     end
     if more then
         parts[#parts + 1] = { node = block.node, nodes = {}, add = "step", text = coloured("add", ns.L.EDIT_STEP) }
@@ -108,7 +108,8 @@ function BlockText.of(box)
     elseif box.kind == "sequence" then
         out.parts = sequenceParts(block, box.step)
     else
-        out.parts[1] = { node = block.node, nodes = {}, text = render(block.segments, block.unknown) }
+        out.parts[1] = { node = block.node, nodes = {},
+            text = render(block.segments, block.unknown) .. ns.UI.ExplainText.side(block.side) }
         ignoredParts(out.parts, block)
         if box.kind == "action" then
             out.icon = block.unknown and UNKNOWN_ICON or block.icon

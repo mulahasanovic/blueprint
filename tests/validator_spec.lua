@@ -402,6 +402,67 @@ describe("Validator: spells of others, and typos", function()
     end)
 end)
 
+describe("Validator: spells for friends and enemies (#77)", function()
+    local sides = { Smite = "enemy", ["Flash Heal"] = "friend", Renew = "friend", Dispel = false }
+    local ctx = { lookup = { spell = function(name)
+        if sides[name] ~= nil then return { id = 1, known = true, icon = 1, side = sides[name] or nil } end
+    end } }
+    local function said(text)
+        local out = {}
+        for _, d in ipairs(validate(text, ctx).diagnostics) do
+            if d.code == "wrongSide" then
+                local fixed = d.fix and Macro.Compiler.apply(text, { d.fix })
+                out[#out + 1] = text:sub(d.s, d.e) .. " " .. d.args.name .. " -> " .. tostring(fixed)
+                assert.are.equal("warning", d.severity)
+            end
+        end
+        return out
+    end
+
+    it("warns when the condition and the spell are for different sides, and swaps the condition", function()
+        assert.are.same({ "help Smite -> /cast [harm] Smite; Renew" }, said("/cast [help] Smite; Renew"))
+        assert.are.same({ "harm Flash Heal -> /cast [@mouseover,help,nodead] Flash Heal" },
+            said("/cast [@mouseover,harm,nodead] Flash Heal"))
+        assert.are.same({ "help Smite -> /use [combat][harm] Smite" }, said("/use [combat][help] Smite"))
+    end)
+
+    it("doesn't offer the swap when it would stop an option from ever running", function()
+        for _, text in ipairs({ "/cast [help] Smite; [harm] Frostbolt; Renew", "/cast [harm] Frostbolt; [help] Smite",
+            "/cast [help][harm] Renew", "/cast [nohelp,harm] Renew", "/cast [help,noharm] Smite",
+            "/cast [help,help] Smite", "/cast [@Focus,harm] Smite; [@focus,help,nodead] Smite" }) do
+            local out = said(text)
+            assert.are.equal(1, #out, text)
+            assert.truthy(out[1]:find(" -> nil", 1, true), text)
+        end
+    end)
+
+    it("swaps next to another unit, and when both are the wrong way round", function()
+        assert.are.same({ "harm Renew -> /cast [@mouseover,help][help] Renew" },
+            said("/cast [@mouseover,help][harm] Renew"), "another unit")
+        assert.are.same({ "help Smite -> /cast [harm] Smite; [harm] Renew",
+            "harm Renew -> /cast [help] Smite; [help] Renew" }, said("/cast [help] Smite; [harm] Renew"))
+    end)
+
+    it("says it once per condition of a sequence, and keeps a condition another step needs", function()
+        assert.are.same({ "help Smite -> /castsequence [harm] reset=5 Smite, Smite" },
+            said("/castsequence [help] reset=5 Smite, Smite"))
+        assert.are.same({ "help Smite -> nil" }, said("/castsequence [help] Renew, Smite, Smite"))
+    end)
+
+    it("says nothing when it fits or isn't clear", function()
+        for _, text in ipairs({ "/cast [help] Renew; [harm] Smite", "/cast [nohelp] Smite; [noharm] Renew",
+            "/cast [help] Dispel; [harm] Dispel", "/cast [@player] Smite", "/cast [@cursor] Smite", "/cast Smite",
+            "/cast [help,harm] Smite", "/cast [harm,help] Smite", "/cast [help] Frostbolt", "#showtooltip [help] Smite",
+            "/cast [help] 13", "/target [help] Smite" }) do
+            assert.are.same({}, said(text), text)
+        end
+    end)
+
+    it("says nothing without a lookup", function()
+        assert.is_nil(find("/cast [help] Smite", "wrongSide"))
+    end)
+end)
+
 describe("Validator.CODES", function()
     it("lists every code the Parser and Validator report, once", function()
         local listed = {}
@@ -409,7 +470,7 @@ describe("Validator.CODES", function()
             assert.is_nil(listed[code], "listed twice: " .. code)
             listed[code] = true
         end
-        assert.are.equal(45, #Validator.CODES)
+        assert.are.equal(46, #Validator.CODES)
         for _, entry in ipairs(dofile("tests/fixtures/index.lua")) do
             local f = assert(io.open("tests/fixtures/macros/" .. entry.id .. ".macro", "rb"))
             local text = f:read("*a")

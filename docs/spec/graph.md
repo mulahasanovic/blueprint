@@ -29,11 +29,11 @@ In reading order. Every block has `key` (unique in the graph), `node` and `kind`
 |---|---|---|
 | `command` | The start of a Command, `/cast` | `segments` |
 | `check` | One Condition group, or "Otherwise" for a Clause without one | `target?` (`{ node, segments }`, "On your focus"), `items` (`{ node, segments }`, all must be true), `always?` |
-| `action` | What a Clause does | `segments`, `icon?`, `unknown?`, `ignored?` |
+| `action` | What a Clause does | `segments`, `icon?`, `side?`, `unknown?`, `ignored?` |
 | `sequence` | A `/castsequence` or `/castrandom` | `segments` (heading), `steps`, `reset?`, `ignored?` |
 | `note` | A Line with one meaning as a whole: chat, `/run`, unknown or broken commands, `#` notes | `segments` |
 
-- **Steps** are `{ segments, count, nodes, text, icon?, unknown? }`. Equal neighbours are one step with
+- **Steps** are `{ segments, count, nodes, text, icon?, side?, unknown? }`. Equal neighbours are one step with
   a `count`, and `nodes` keeps each one's id.
 - **`always`** checks say "Always" when first and "Otherwise" later. A first bracket with only a Target
   override has no items: its target says enough.

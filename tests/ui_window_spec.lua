@@ -1257,6 +1257,19 @@ insulate("the window", function()
         assert.is_true(asked > before)
     end)
 
+    it("warns about an enemy spell on a friend, and changes the condition with one click (#77)", function()
+        start()
+        ns.Lookups.spell = function(name)
+            return { id = 1, known = true, icon = 1, side = name == "Smite" and "enemy" or nil }
+        end
+        type("/cast [help] Smite; Renew")
+        press(ns.L.UI_FIX_SIDE)
+        assert.are.equal("/cast [harm] Smite; Renew", state().text)
+        assert.is_nil(find("Button", function(f) return f.text == ns.L.UI_FIX_SIDE end))
+        press("Undo")
+        assert.are.equal("/cast [help] Smite; Renew", state().text)
+    end)
+
     it("stays on the same panel when a choice changes nothing", function()
         start()
         book()
