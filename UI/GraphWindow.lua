@@ -9,6 +9,11 @@ UI.GraphWindow = GraphWindow
 
 local TOP, SIDE, BOTTOM = 54, 10, 12 -- the title and button row above the graph, and the margins
 
+-- How far it lies above the main window. They share a layer, and the border and title of Blizzard's window
+-- template are some 500 levels above their own frame: less, and the two windows show through each other
+-- (found in game). The edit panel is a layer higher.
+local ABOVE = 1000
+
 local Window = {}
 
 local function screen()
@@ -44,6 +49,7 @@ function Window:open(saved, w, h)
         end
         GraphWindow.place(f, side)
     end
+    f:SetFrameLevel(self.main:GetFrameLevel() + ABOVE)
     f:Show()
 end
 
@@ -81,6 +87,7 @@ function GraphWindow.grip(f, onDone)
     return grip
 end
 
+-- Not a top-level frame of its own: a click on it raises the main window, and this one along with it.
 -- main: the main window. opts: onClose() for its X, onMoved() after moving or resizing.
 function GraphWindow.build(main, opts)
     local ok, f = pcall(CreateFrame, "Frame", nil, main, "ButtonFrameTemplate")
@@ -99,7 +106,6 @@ function GraphWindow.build(main, opts)
     elseif f.TitleText then
         f.TitleText:SetText(ns.L.UI_PANE_GRAPH)
     end
-    f:SetToplevel(true)
     f:SetMovable(true)
     f:SetResizable(true)
     f:EnableMouse(true)
