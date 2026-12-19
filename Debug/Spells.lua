@@ -21,6 +21,11 @@ local ROLES = {
       ids = { 2983, 1966, 185311, 17, 2061, 20554, 1784 } },
     { key = "toggle", what = "a spell that toggles off when cast again",
       ids = { 1784 } },                        -- Stealth
+    { key = "ranked", what = "a spell with several ranks that you can cast on yourself (#80)",
+      ids = { 139 } },                         -- Renew
+    { key = "racial", what = "an active racial (#80)",
+      -- Berserking, Shadowmeld, Stoneform, Perception, Will of the Forsaken, Escape Artist, War Stomp, Blood Fury
+      ids = { 20554, 20580, 20594, 20600, 7744, 20589, 20549, 20572 } },
 }
 Spells.ROLES = ROLES
 
