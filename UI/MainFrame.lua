@@ -181,7 +181,7 @@ function widgets.settleSoon()
     local now = typed
     if doc.pending then
         C_Timer.After(SETTLE, function()
-            if now == typed and doc.pending then
+            if now == typed and doc.pending and frame:IsShown() then -- hidden: when it opens again
                 widgets.code:settle()
             end
         end)
@@ -1158,12 +1158,16 @@ local function build()
     table.insert(UISpecialFrames, FRAME_NAME)
 
     -- Native sounds on open and close; overlay panels never outlive the window.
-    frame:HookScript("OnShow", function() UI.Sound("IG_CHARACTER_INFO_OPEN") end)
+    frame:HookScript("OnShow", function()
+        UI.Sound("IG_CHARACTER_INFO_OPEN")
+        widgets.settleSoon()
+    end)
     frame:HookScript("OnHide", function()
         UI.Sound("IG_CHARACTER_INFO_CLOSE")
         widgets.iconPicker.hide()
         widgets.shortenPreview.hide()
         widgets.confirm.hide()
+        ns.SpellNames.forget()
     end)
 
     widgets.confirm = UI.Confirm.build(frame)

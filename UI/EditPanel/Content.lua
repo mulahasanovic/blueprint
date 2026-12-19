@@ -54,7 +54,10 @@ local function editable(line)
 end
 
 local function phrases(doc)
-    return ns.Macro.Explainer.phrases(doc.result, doc.report, ns.L)
+    if doc.phrasesFor ~= doc.report then -- one set per check of the macro, not one per block
+        doc.phrases, doc.phrasesFor = ns.Macro.Explainer.phrases(doc.result, doc.report, ns.L), doc.report
+    end
+    return doc.phrases
 end
 
 local function coloured(segments)

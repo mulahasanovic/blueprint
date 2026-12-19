@@ -383,6 +383,20 @@ describe("EditPanel content: sequences", function()
         end
     end)
 
+    it("follows the macro: nothing is left from the text before", function()
+        local doc = document("/cast Smite")
+        Content.of(doc, "1.1.a", {})
+        for _, text in ipairs({ "/userandom [combat] Apple, Bread; Cheese", "/use [@focus,help] 13; 14",
+            "/castsequence reset=5 A, B", "/click [mod] Button1; Button2" }) do
+            doc:setText(text)
+            for _, id in ipairs({ "1.1", "1.1.a", "1.1.seq", "1.2", "1.2.a" }) do
+                local fresh, again = Content.of(document(text), id, {}), Content.of(doc, id, {})
+                assert.are.same(fresh and { fresh.title, fresh.items }, again and { again.title, again.items },
+                    text .. " " .. id)
+            end
+        end
+    end)
+
     it("takes any number of seconds", function()
         local function typed(query) return of(TEXT, "1.1.seq", { seconds = true, query = query }) end
         assert.are.equal("/castsequence [harm] reset=8/target Smite, Smite, Heal; Renew",

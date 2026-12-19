@@ -14,7 +14,7 @@ local View = {}
 -- Was this text read from a macro with colour codes of its own that strip() would remove? Very rare
 -- (another add-on wrote it); it is shown uncoloured so its bytes stay exact.
 local function hasOwnCodes(text)
-    return (UI.Highlight.strip(text)) ~= text
+    return text:find("|", 1, true) ~= nil and (UI.Highlight.strip(text)) ~= text
 end
 
 -- The plain text and caret, read from the box.
@@ -23,7 +23,10 @@ function View:read()
     if self.uncoloured then
         return shown, at
     end
-    local text, toPlain = UI.Highlight.strip(shown)
+    if shown ~= self.strippedFrom then -- asked for several times per letter
+        self.strippedFrom, self.stripped, self.toPlain = shown, UI.Highlight.strip(shown)
+    end
+    local text, toPlain = self.stripped, self.toPlain
     return text, toPlain[at] or #text
 end
 

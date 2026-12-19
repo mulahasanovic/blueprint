@@ -12,7 +12,7 @@ local SIZE, GAP = 36, 4
 
 -- parent: the main window. onPick(icon) gets the chosen icon (as CreateMacro / EditMacro take it).
 function IconPicker.build(parent, onPick)
-    local picker = { buttons = {}, list = { icons = {}, suggestedEnd = 0 } }
+    local picker = { buttons = {}, list = { icons = {}, suggestedEnd = 0 }, full = {} }
 
     -- Covers the whole window under its title, on a higher strata, with a solid background: on the
     -- same strata the window's own text drew over the icons (found in game).
@@ -24,6 +24,9 @@ function IconPicker.build(parent, onPick)
     panel:EnableMouse(true) -- clicks stay in the panel
     panel:Hide()
     ns.UI.EscapeFirst(panel)
+    panel:HookScript("OnHide", function() -- the lists hold tens of thousands of icons
+        picker.list, picker.full, picker.names = { icons = {}, suggestedEnd = 0 }, {}, nil
+    end)
 
     local bg = panel:CreateTexture(nil, "BACKGROUND", nil, -8)
     bg:SetAllPoints()
@@ -167,9 +170,12 @@ function IconPicker.build(parent, onPick)
         picker:draw()
     end)
 
-    -- Rebuilds the list for the current filter and redraws from the top.
+    -- Shows the current filter's icons that match the search, from the top. The game is asked once per filter
+    -- while the picker is open.
     function picker:fill()
-        self.list = ns.UI.IconList.build(self.suggested, self.kind, self.query, self.names)
+        local IconList = ns.UI.IconList
+        self.full[self.kind] = self.full[self.kind] or IconList.build(self.suggested, self.kind)
+        self.list = IconList.search(self.full[self.kind], self.query, self.names)
         picker.none:SetShown(#self.list.icons == 0)
         for kind, b in pairs(filters) do
             b:SetEnabled(kind ~= self.kind)
@@ -181,6 +187,7 @@ function IconPicker.build(parent, onPick)
     -- current: the macro's icon now. suggested: icons of the spells this macro casts.
     function picker:open(current, suggested)
         self.suggested, self.selected, self.kind, self.query = suggested, current, "all", ""
+        self.full = {}
         self.names = ns.Lookups and ns.Lookups.spellbookIcons() or {}
         ns.UI.Sound("IG_CHARACTER_INFO_OPEN")
         search:SetText("")

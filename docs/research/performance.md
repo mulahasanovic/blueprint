@@ -27,6 +27,22 @@ Researched 2026-12-19, on `main` at `9912a2d`. Third-party code was read for the
   `/bpm`), table pools, spreading work over frames, delaying the graph, calling `collectgarbage`.
 - **Only the game can tell** what its own calls and the widgets cost. One debug case is proposed below.
 
+## Result (#88)
+
+The four changes are made. Measured again on the real code, still outside the game:
+
+| | Before | After |
+|---|---|---|
+| Spellbook, per letter while a name is unknown | 110 game calls | 0, after reading it once |
+| Opening the icon picker | 8 icon calls, 6.3 MB used | 4 calls, 4.0 MB |
+| One letter in the icon search | 4 icon calls, 2.3 MB | 0 calls, 27 KB |
+| Colours stripped per letter | 3 times | once |
+| Freed when the picker closes | 0 | 517 KB |
+| Freed when the window closes | 0 | 844 KB |
+
+What the game's own calls cost is still open: the guided case `perf.cost` measures it. The benchmark scripts
+(`bench/` below) aren't in the repo.
+
 ## Sources
 
 | Ref | Source | Trust |

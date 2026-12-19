@@ -32,7 +32,7 @@ local function load()
     for _, path in ipairs({ "Core/Lookups.lua", "Core/ClassSpells.lua", "Core/SpellNames.lua" }) do
         files[#files + 1] = path
     end
-    return env.load(files)
+    return env.load(files), env
 end
 
 describe("Core/Lookups", function()
@@ -128,6 +128,52 @@ describe("Core/Lookups", function()
         end)
     end)
 
+    insulate("keeping the spell list", function()
+        local ns, env, reads, items
+        before_each(function()
+            _G.Enum = { SpellBookSpellBank = { Player = 0 } }
+            _G.issecretvalue = function(v) return v == "secret" end
+            reads, items = 0, { { name = "Smite", iconID = 1, spellID = 585 } }
+            _G.C_SpellBook = {
+                GetNumSpellBookSkillLines = function() return 1 end,
+                GetSpellBookSkillLineInfo = function() return { itemIndexOffset = 0, numSpellBookItems = #items } end,
+                GetSpellBookItemInfo = function(index)
+                    reads = reads + 1
+                    return items[index]
+                end,
+            }
+            ns, env = load()
+        end)
+
+        it("reads the spellbook again only after the game says it changed", function()
+            local first = ns.Lookups.spells()
+            assert.are.equal(first, ns.Lookups.spells())
+            assert.are.equal(1, reads)
+            for i, event in ipairs({ "SPELLS_CHANGED", "PLAYER_SPECIALIZATION_CHANGED",
+                "LEARNED_SPELL_IN_SKILL_LINE" }) do
+                items[#items + 1] = { name = "Spell " .. i, iconID = i, spellID = i }
+                env.fire(event)
+                assert.are.equal(#items, #ns.Lookups.spells(), event)
+            end
+            items[#items + 1] = { name = "Last", iconID = 9, spellID = 9 }
+            ns.Lookups.forget()
+            assert.are.equal(#items, #ns.Lookups.spells())
+        end)
+
+        it("keeps no list that's empty or has secret values left out", function()
+            items[2] = { name = "secret", iconID = 2, spellID = 2 }
+            assert.are.equal(1, #ns.Lookups.spells())
+            items[2].name = "Renew"
+            assert.are.equal(2, #ns.Lookups.spells())
+            env.fire("SPELLS_CHANGED")
+            local all = items
+            items = {}
+            assert.are.equal(0, #ns.Lookups.spells())
+            items = all
+            assert.are.equal(2, #ns.Lookups.spells())
+        end)
+    end)
+
     insulate("a client without the APIs", function()
         it("reports nothing rather than failing", function()
             local ns = load()
@@ -197,6 +243,14 @@ describe("Core/Lookups", function()
             ns.Lookups.spells = function() return { { name = "Frostbolt", id = 116, icon = 1 } } end
             assert.is_true(ns.Lookups.names().index.frostbolt.own)
             assert.is_nil(ns.Lookups.names().index.smite.own)
+        end)
+
+        it("can let go of them, and makes them again", function()
+            local before = ns.Lookups.names()
+            ns.SpellNames.forget()
+            local after = ns.Lookups.names()
+            assert.are_not.equal(before, after)
+            assert.are.same(before, after)
         end)
 
         it("works through the Validator", function()

@@ -51,9 +51,23 @@ end
 
 -- Every spell in your spellbook, in its order and once per name: { name, icon, id, passive, missing }. missing:
 -- true when you can't cast it now. id is nil for something else in the book, such as a flyout. The icon
--- picker and the graph's spell search share it (#68).
+-- picker and the graph's spell search share it (#68), so don't change the list. It's read once and kept until
+-- the game says the spellbook changed: a name being typed asks for it at every letter (#88).
+local kept
+for _, event in ipairs({ "SPELLS_CHANGED", "PLAYER_SPECIALIZATION_CHANGED", "LEARNED_SPELL_IN_SKILL_LINE" }) do
+    ns.On(event, function() kept = nil end)
+end
+
+-- Reads the spellbook again the next time (for the debug case perf.cost).
+function Lookups.forget()
+    kept = nil
+end
+
 function Lookups.spells()
-    local out, seen = {}, {}
+    if kept then
+        return kept
+    end
+    local out, seen, complete = {}, {}, true
     local book = C_SpellBook
     local bank = Enum and Enum.SpellBookSpellBank and Enum.SpellBookSpellBank.Player
     if not (book and book.GetNumSpellBookSkillLines and book.GetSpellBookSkillLineInfo
@@ -66,6 +80,7 @@ function Lookups.spells()
             local item = book.GetSpellBookItemInfo(info.itemIndexOffset + i, bank) or {}
             local name, icon, id, passive = item.name, item.iconID, item.spellID, item.isPassive
             local secret = isSecret(name) or isSecret(icon) or isSecret(id) or isSecret(passive)
+            complete = complete and not secret
             if not secret and name and icon and not seen[name] then
                 seen[name] = true
                 out[#out + 1] = { name = name, icon = icon, id = id, passive = passive == true,
@@ -73,6 +88,7 @@ function Lookups.spells()
             end
         end
     end
+    kept = complete and out[1] and out or nil -- a secret value may be readable later
     return out
 end
 

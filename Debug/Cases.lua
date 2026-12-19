@@ -1150,3 +1150,43 @@ add({
         .. "back and Hide macros. Click Run while still in combat.",
     run = windowState,
 })
+
+add({
+    id = "perf.cost", ticket = "#88", kind = "guided",
+    question = "What do the slow parts cost in the real game: memory, typing, the spellbook and the icon list?",
+    steps = "Type /reload. Open the window, type /cast [help] Flash Haal; Smite letter by letter, wait two seconds, "
+        .. "open the icon picker, search for fire, and close the picker. Click Run while out of combat.",
+    run = function(ctx)
+        local profiler, metric = C_AddOnProfiler, Enum.AddOnProfilerMetric
+        local function memory()
+            collectgarbage() -- dev case only: a full round, so nothing thrown away is counted
+            UpdateAddOnMemoryUsage()
+            return GetAddOnMemoryUsage(ns.name)
+        end
+        local out = { ("memory %.0f KB"):format(memory()),
+            ("slowest frame %.1f ms, frames over 5 ms %d, over 10 ms %d"):format(
+                profiler.GetAddOnMetric(ns.name, metric.PeakTime),
+                profiler.GetAddOnMetric(ns.name, metric.CountTimeOver5Ms),
+                profiler.GetAddOnMetric(ns.name, metric.CountTimeOver10Ms)) }
+        local function measure(name, fn)
+            local r = profiler.MeasureCall(fn)
+            out[#out + 1] = ("%s %.2f ms %.0f KB"):format(name, r.elapsedMilliseconds, r.allocatedBytes / 1024)
+        end
+        local doc = ns.UI.Document.new(ns.Lookups)
+        local text = "#showtooltip\n/cast [@mouseover,help,nodead][help] Flash Heal; [harm] Smite; Renew\n/use 13"
+        ns.Lookups.forget() -- both are kept from the typing before this
+        ns.SpellNames.forget()
+        measure("spellbook", ns.Lookups.spells)
+        measure("spellbook again", ns.Lookups.spells)
+        measure("first names", ns.Lookups.names)
+        measure("names again", ns.Lookups.names)
+        measure("one letter, without the window", function() doc:setText(text) end)
+        measure("one letter, unknown name", function() doc:setText(text .. "\n/cast Flash Haal") end)
+        for _, name in ipairs({ "GetLooseMacroIcons", "GetLooseMacroItemIcons", "GetMacroIcons",
+            "GetMacroItemIcons" }) do
+            measure(name, function() _G[name]({}) end)
+        end
+        measure("icon list", function() ns.UI.IconList.build({}, "all") end)
+        return table.concat(out, " // ") .. " // " .. ctx.show(profiler.IsEnabled())
+    end,
+})

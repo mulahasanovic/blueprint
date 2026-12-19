@@ -1189,6 +1189,74 @@ insulate("the window", function()
         assert.are.equal("/castsequence Renew, Heal", state().text)
     end)
 
+    it("asks for the icons once per filter, and lets go of them with the picker (#88)", function()
+        start()
+        local calls = 0
+        _G.GetMacroIcons = function(t)
+            calls = calls + 1
+            t[1], t[2] = "Spell_Holy_Heal", "Spell_Fire_Fire"
+        end
+        local picker = ns.UI.IconPicker.build(_G.UIParent, function() end)
+        picker:open(nil, {})
+        assert.are.equal(1, calls)
+        for _, query in ipairs({ "f", "fi", "fire" }) do
+            picker.query = query
+            picker:fill()
+        end
+        assert.are.same({ "Spell_Fire_Fire" }, picker.list.icons)
+        assert.are.equal(1, calls)
+        picker.kind = "spell"
+        picker:fill()
+        picker.kind = "all"
+        picker:fill()
+        assert.are.equal(2, calls)
+        picker.hide()
+        assert.are.same({}, picker.list.icons)
+        assert.are.same({}, picker.full)
+        picker:open(nil, { 7 })
+        assert.are.equal(3, calls)
+        assert.are.same({ ns.UI.IconList.QUESTION_MARK, 7, "Spell_Holy_Heal", "Spell_Fire_Fire" }, picker.list.icons)
+        _G.GetMacroIcons = nil
+    end)
+
+    it("lets go of the other classes' spell names when it closes (#88)", function()
+        start()
+        _G.UnitClass = function() return "Priest", "PRIEST", 5 end
+        _G.C_Spell = { GetSpellName = function(id) return "Spell " .. id end,
+            GetSpellTexture = function() return 1 end }
+        local names, again = ns.Lookups.names(), ns.Lookups.names()
+        ns.UI.Toggle()
+        local after = ns.Lookups.names()
+        _G.C_Spell, _G.UnitClass = nil, nil
+        assert.are.equal(names, again)
+        assert.are_not.equal(names, after)
+    end)
+
+    it("judges a name that was being typed when it opens again, not while it's closed (#88)", function()
+        start()
+        local asked, resting = 0, nil
+        ns.Lookups.spell = function() return nil end
+        ns.Lookups.names = function()
+            asked = asked + 1
+            return { list = {}, index = {}, classNames = {}, meant = {} }
+        end
+        local after = C_Timer.After
+        C_Timer.After = function(delay, fn)
+            if delay == 1 then resting = fn else after(delay, fn) end
+        end
+        type("/cast Flash Haal")
+        ns.UI.Toggle()
+        local before = asked
+        resting()
+        assert.are.equal(before, asked)
+        resting = nil
+        ns.UI.Toggle()
+        env.settle()
+        assert(resting, "nothing judges the name")()
+        C_Timer.After = after
+        assert.is_true(asked > before)
+    end)
+
     it("stays on the same panel when a choice changes nothing", function()
         start()
         book()

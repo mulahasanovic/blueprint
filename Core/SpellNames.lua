@@ -43,11 +43,18 @@ local function build()
     return out
 end
 
+-- Frees the names, and the letters Typos keeps of them. They're made again when a name isn't found.
+function SpellNames.forget()
+    shipped, last = nil, nil
+end
+
 -- { list, index, classNames, class, meant } for Validator's lookup.names (docs/spec/validator.md). mine: the spellbook,
 -- from Lookups.spells(); its spells are marked as the player's own, without what can't be cast.
 function SpellNames.all(mine)
     if not (C_Spell and C_Spell.GetSpellName and ns.ClassSpells) then
         return nil
+    elseif last and last.mine == mine then
+        return last.names
     end
     local castable, ids = {}, {}
     for _, spell in ipairs(mine) do
@@ -57,6 +64,7 @@ function SpellNames.all(mine)
     end
     local book = table.concat(ids, ",")
     if last and last.book == book then
+        last.mine = mine
         return last.names
     end
     shipped = shipped or build()
@@ -77,6 +85,6 @@ function SpellNames.all(mine)
             out.list[#out.list + 1] = entry
         end
     end
-    last = { book = book, names = out }
+    last = { book = book, names = out, mine = mine }
     return out
 end
