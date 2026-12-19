@@ -655,6 +655,17 @@ local function dropAction(place, entry)
     return UI.EditContent.dropped(doc, place, usable and entry or { name = "?", command = "/cast" }), usable
 end
 
+-- Does an edit made in the graph itself, as one undo step, and marks the block it's about. id: that block's node.
+local function editGraph(id, action)
+    local edits, reason = ns.Macro.Edits[action.edit](doc.result, action.id, action.value)
+    local text = edits and ns.Macro.Compiler.apply(doc.text, edits)
+    if not text then
+        ns.Error(("Couldn't change %s in the graph (%s): %s"):format(id, action.edit, tostring(reason)))
+    elseif text ~= doc.text and write(text, edits[1].s - 1 + #edits[1].replacement, refuse) then
+        pick(UI.EditContent.next(doc, id, action, edits))
+    end
+end
+
 local function dropInGraph(place)
     local entry = ns.Lookups.held()
     local action, usable = dropAction(place, entry)
@@ -670,13 +681,7 @@ local function dropInGraph(place)
         widgets.editPanel:open(place, action)
         return
     end
-    local edits, reason = ns.Macro.Edits[action.edit](doc.result, action.id, action.value)
-    local text = edits and ns.Macro.Compiler.apply(doc.text, edits)
-    if not text then
-        ns.Error(("Couldn't drop %s on %s: %s"):format(entry.name, place, tostring(reason)))
-    elseif text ~= doc.text and write(text, edits[1].s - 1 + #edits[1].replacement, refuse) then
-        pick(UI.EditContent.next(doc, action.id, action, edits))
-    end
+    editGraph(action.id, action)
 end
 
 local function buildGraphPane(pane)
@@ -686,6 +691,7 @@ local function buildGraphPane(pane)
             return action ~= nil and usable
         end,
         onDrop = dropInGraph,
+        onReorder = editGraph,
         onPick = function(id)
             pick(id)
             widgets.editPanel:open(id)

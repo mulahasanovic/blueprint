@@ -46,6 +46,7 @@ local COLOURS = {
     labelEdge = "ff4a3d2a",
     reason = "ffdddddd",        -- why an option never runs
     add = "ffcbb57a",           -- the "+" buttons
+    grip = "99ffffff",          -- the lines on a title bar you can drag a block by
     wireStart = "ffdddddd",
     wireYes = "ff7fd36b",
     wireNo = "ff9a8f80",

@@ -13,13 +13,14 @@ local COMMAND_MIN, LABEL_MAX = 62, 300
 local HEAD, PAD, ICON = 18, 7, 20
 local OR_HEIGHT = 13
 local FADED = 0.42
+local GRIP, GRIP_GAP = 9, 3 -- the lines that say a title bar can be dragged
 
--- events: onDown(button, part), onUp(button, part or nil), onEnter(frame, part), onLeave(), onDrop(part), shared
--- by all blocks.
-local function listen(f, events, partOf)
-    f:SetScript("OnMouseDown", function(_, button) events.onDown(button, partOf()) end)
+-- events: onDown(button, part, moves), onUp(button, part or nil), onEnter(frame, part, moves), onLeave(),
+-- onDrop(part), shared by all blocks. movesOf: only for a title bar, what dragging it moves.
+local function listen(f, events, partOf, movesOf)
+    f:SetScript("OnMouseDown", function(_, button) events.onDown(button, partOf(), movesOf and movesOf()) end)
     f:SetScript("OnMouseUp", function(_, button) events.onUp(button, partOf()) end)
-    f:SetScript("OnEnter", function(self) events.onEnter(self, partOf()) end)
+    f:SetScript("OnEnter", function(self) events.onEnter(self, partOf(), movesOf and movesOf()) end)
     f:SetScript("OnLeave", events.onLeave)
     f:SetScript("OnReceiveDrag", function() events.onDrop(partOf()) end)
 end
@@ -49,8 +50,30 @@ function Blocks.new(world, events)
     f.title = f:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
     f.title:SetPoint("TOPLEFT", PAD, -4)
     f.icon = f:CreateTexture(nil, "ARTWORK")
-    listen(f, events, function() return f.parts[1].part end)
+    local function first() return f.parts[1].part end
+    listen(f, events, first)
+    f.grip = CreateFrame("Button", nil, f) -- the title bar of a block that can be dragged to another place
+    f.grip:SetPoint("TOPLEFT")
+    f.grip:SetPoint("TOPRIGHT")
+    f.grip:SetHighlightTexture("Interface\\QuestFrame\\UI-QuestTitleHighlight", "ADD")
+    f.grip.lines = {}
+    for i = 1, 3 do
+        f.grip.lines[i] = f.grip:CreateTexture(nil, "OVERLAY")
+        f.grip.lines[i]:SetColorTexture(UI.Theme.rgba("grip"))
+    end
+    listen(f.grip, events, first, function() return f.moves end)
     return f
+end
+
+local function fillGrip(f, moves, snap)
+    f.moves = moves
+    f.grip:SetShown(moves ~= nil)
+    f.grip:SetHeight(snap(HEAD))
+    for i, line in ipairs(f.grip.lines) do
+        line:SetSize(snap(GRIP), snap(1, 1))
+        line:ClearAllPoints()
+        line:SetPoint("TOPRIGHT", -PAD, -snap(HEAD / 2 + (i - 2) * GRIP_GAP))
+    end
 end
 
 local function widthOf(f, box, content)
@@ -61,7 +84,8 @@ local function widthOf(f, box, content)
     local text = f.parts[1].text
     text:SetWidth(0)
     text:SetText(content.parts[1].text)
-    local width = math.max(text:GetStringWidth() + 1, box.kind == "command" and f.title:GetStringWidth() or 0) + 2 * PAD
+    local width = math.max(text:GetStringWidth() + 1,
+        box.kind == "command" and f.title:GetStringWidth() + (content.moves and GRIP + PAD or 0) or 0) + 2 * PAD
     return math.max(COMMAND_MIN, math.min(LABEL_MAX, width))
 end
 
@@ -73,7 +97,8 @@ local function paintHead(f, name)
     end
 end
 
--- Shows a box's words and sets box.w and box.h. snap(length, min pixels): to whole pixels.
+-- Shows a box's words and sets box.w and box.h. content: from BlockText.of; its moves (EditContent.moves) makes
+-- the title bar a handle. snap(length, min pixels): to whole pixels.
 function Blocks.fill(f, box, content, snap)
     for i = #f.parts + 1, #content.parts do
         f.parts[i] = newPart(f)
@@ -116,7 +141,9 @@ function Blocks.fill(f, box, content, snap)
     box.w = width
     box.h = snap(math.max(y, content.icon and head + ICON + 8 or 0) + 4)
     f:SetSize(box.w, box.h)
-    f:SetAlpha(content.faded and FADED or 1)
+    f.faded = content.faded
+    Blocks.lift(f, false)
+    fillGrip(f, content.moves, snap)
     f.body:ClearAllPoints()
     f.body:SetPoint("TOPLEFT", border, -border)
     f.body:SetPoint("BOTTOMRIGHT", -border, border)
@@ -127,6 +154,11 @@ function Blocks.fill(f, box, content, snap)
     f.head:SetHeight(snap(HEAD))
     f.isLabel = box.kind == "label"
     f.count = #content.parts
+end
+
+-- Pale while it's being dragged.
+function Blocks.lift(f, lifted)
+    f:SetAlpha((lifted or f.faded) and FADED or 1)
 end
 
 -- The border and the lit part. isLit(part index) → bool; problem: "error", "warning" or nil.

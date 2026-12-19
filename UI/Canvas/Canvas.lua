@@ -16,6 +16,8 @@ local View = {}
 local SCROLL_STEP, ZOOM_STEP = 40, 1.1
 local DRAG_START = 4 -- the mouse moves this far before a click becomes a drag
 local WIRE, PIN = 2, 9
+local LANDING = 3 -- the line where a dragged block will go
+local SCROLL_ZONE, SCROLL_SPEED = 24, 300 -- a block held this near the top or bottom scrolls the graph
 local DASH, DASH_GAP = 4, 3
 local FADED = 0.4
 local WIRE_COLOUR = { start = "wireStart", yes = "wireYes", no = "wireNo" }
@@ -130,6 +132,7 @@ function View:draw()
     self.cards = {}
     for i, box in ipairs(plan.boxes) do
         local content = UI.BlockText.of(box)
+        content.moves = content.head and UI.EditContent.moves(doc, box.blocks[1].node) or nil
         local widget = self:take("blocks", function() return UI.Blocks.new(world, self.events) end)
         UI.Blocks.fill(widget, box, content, snap)
         self.cards[i] = { box = box, content = content, widget = widget }
@@ -158,6 +161,9 @@ function View:draw()
     self.start:SetShown(#plan.boxes == 0)
     self.problems = UI.Link.problems(doc, self.cards)
     self.camera:setGraph(placed.w, placed.h)
+    if self.drag then
+        self.drag.items = nil -- the blocks are somewhere else now
+    end
     self:paint()
     self:look()
 end
@@ -244,6 +250,9 @@ end
 -- doc: UI/Document.lua, already up to date.
 function View:show(doc)
     self:hover(nil)
+    if self.drag and self.drag.moves and self.drag.text ~= doc.text then
+        self:cancelDrag() -- its places are another macro's
+    end
     self.doc, self.litId = doc, nil
     self:draw()
 end
@@ -291,7 +300,44 @@ function View:cursor()
     return x / scale, y / scale
 end
 
-local function onDrag(self)
+-- A block is held by its title bar: shows where it would land.
+function View:dragBlock(x, y, elapsed)
+    local drag, camera, frame = self.drag, self.camera, self.frame
+    local left, down = x - frame:GetLeft(), frame:GetTop() - y
+    local hidden = camera.y + camera.h * camera.z - camera.paneH -- below the pane
+    local inside = left >= 0 and left <= camera.paneW and down >= 0 and down <= camera.paneH
+    if inside and down < SCROLL_ZONE and camera.y < 0 then
+        camera:moveBy(0, math.min(SCROLL_SPEED * elapsed, -camera.y))
+        self:look()
+    elseif inside and down > camera.paneH - SCROLL_ZONE and hidden > 0 then
+        camera:moveBy(0, -math.min(SCROLL_SPEED * elapsed, hidden))
+        self:look()
+    end
+    if not drag.items then
+        drag.items = UI.Reorder.items(self.cards, drag.moves)
+        self:lift(true)
+    end
+    local to = inside and UI.Reorder.at(drag.items, drag.moves.place, (down - camera.y) / camera.z) or nil
+    drag.to = to and to.place
+    self.landing:SetShown(to ~= nil)
+    if to then
+        local k = pixelsPerUnit(self.world)
+        self.landing:ClearAllPoints()
+        self.landing:SetPoint("TOPLEFT", self.world, "TOPLEFT", to.left, -math.floor((to.y - LANDING / 2) * k) / k)
+        self.landing:SetSize(to.right - to.left, math.ceil(LANDING * k) / k)
+    end
+end
+
+-- Makes the dragged blocks pale, or puts them back.
+function View:lift(lifted)
+    for _, item in ipairs(self.drag.items or {}) do
+        for _, card in ipairs(item.place == self.drag.moves.place and item.cards or {}) do
+            UI.Blocks.lift(card.widget, lifted)
+        end
+    end
+end
+
+local function onDrag(self, elapsed)
     local drag = self.drag
     if not drag or not IsMouseButtonDown("LeftButton") then -- let go where no frame saw it
         self:stopDrag()
@@ -304,23 +350,42 @@ local function onDrag(self)
     if not drag.moved then
         drag.moved = true
         GameTooltip:Hide()
+        if drag.moves then
+            self.onBackground() -- the edit panel would be in the way
+        end
+    end
+    if drag.moves then
+        self:dragBlock(x, y, elapsed or 0)
+        return
     end
     self.camera:moveTo(drag.x + x - drag.fromX, drag.y - (y - drag.fromY))
     self:look()
 end
 
-function View:startDrag()
+-- part, moves: the block held by its title bar and what Content.moves says of it; none: the graph moves.
+function View:startDrag(part, moves)
     local x, y = self:cursor()
-    self.drag = { fromX = x, fromY = y, x = self.camera.x, y = self.camera.y }
-    self.frame:SetScript("OnUpdate", function() onDrag(self) end)
+    self.drag = { fromX = x, fromY = y, x = self.camera.x, y = self.camera.y, moves = moves, node = part and part.node,
+        text = self.doc and self.doc.text }
+    self.frame:SetScript("OnUpdate", function(_, elapsed) onDrag(self, elapsed) end)
 end
 
 -- Returns whether the mouse had moved far enough to be a drag.
 function View:stopDrag()
     local moved = self.drag and self.drag.moved or false
+    if self.drag then
+        self:lift(false)
+    end
+    self.landing:Hide()
     self.drag = nil
     self.frame:SetScript("OnUpdate", nil)
     return moved
+end
+
+-- Ends a drag before the mouse button is up: letting go then does nothing, and isn't a click either.
+function View:cancelDrag()
+    self.cancelled = self.drag ~= nil
+    self:stopDrag()
 end
 
 function View:wheel(delta)
@@ -344,7 +409,7 @@ end
 function View:state()
     local lit = self.litId and self.cards and UI.Link.of(self.cards, self.litId)
     return { blocks = self.pools.blocks.used, lines = self.pools.lines.used, zoom = self.camera.z,
-        lit = lit and lit.first, stale = self.stale }
+        lit = lit and lit.first, stale = self.stale, landing = self.drag and self.drag.to }
 end
 
 -- The byte span of a node, or nil for one without text.
@@ -363,6 +428,7 @@ end
 --   onHide()           the pane is hidden
 --   canDrop(place)     can the spell or item on the cursor go to this node or "+" button ("+command")?
 --   onDrop(place)      it was dropped there
+--   onReorder(id, action)  the block of a node was dragged to another place; action: as in EditPanel/Content.lua
 function Canvas.build(pane, opts)
     local frame = CreateFrame("Frame", nil, pane)
     frame:SetPoint("TOPLEFT", 4, -4)
@@ -370,6 +436,7 @@ function Canvas.build(pane, opts)
     frame:SetClipsChildren(true)
     local view = { frame = frame, camera = UI.Camera.new(), onZoom = opts.onZoom, onMove = opts.onMove,
         advanced = opts.advanced, canDrop = opts.canDrop, onDrop = opts.onDrop,
+        onBackground = opts.onBackground,
         onPickZoom = opts.onPickZoom, problems = {},
         pools = { blocks = { used = 0 }, lines = { used = 0 }, pins = { used = 0 }, words = { used = 0 },
             adds = { used = 0 } } }
@@ -381,6 +448,12 @@ function Canvas.build(pane, opts)
     back:SetColorTexture(UI.Theme.rgba("canvas"))
     view.world = CreateFrame("Frame", nil, frame)
     view.world:SetSize(1, 1)
+    view.landing = CreateFrame("Frame", nil, view.world)
+    view.landing:SetFrameLevel(view.world:GetFrameLevel() + 20) -- over the blocks
+    local line = view.landing:CreateTexture(nil, "OVERLAY")
+    line:SetAllPoints()
+    line:SetColorTexture(UI.Theme.rgba("blockLit"))
+    view.landing:Hide()
     view.hint = frame:CreateFontString(nil, "OVERLAY", "GameFontDisable")
     view.hint:SetPoint("TOP", frame, "CENTER", 0, -8)
     view.hint:SetWidth(240)
@@ -397,16 +470,24 @@ function Canvas.build(pane, opts)
 
     -- Blocks take the mouse from the pane, so they pass a drag on.
     view.events = {
-        onDown = function(button, part)
+        onDown = function(button, part, moves)
             view.held = ns.Lookups.isHolding() -- then this click only puts it down
+            view.cancelled = false
             if button == "LeftButton" and view.held then
                 view:putDown(part)
             elseif button == "LeftButton" then
-                view:startDrag()
+                view:startDrag(part, moves)
             end
         end,
         onUp = function(button, part)
-            if view.held or button ~= "LeftButton" or view:stopDrag() then
+            if view.held or view.cancelled or button ~= "LeftButton" then
+                return
+            end
+            local drag = view.drag
+            if view:stopDrag() then
+                if drag.to then
+                    opts.onReorder(drag.node, { edit = drag.moves.edit, id = drag.moves.id, value = drag.to })
+                end
                 return
             elseif not part then
                 opts.onBackground()
@@ -425,7 +506,7 @@ function Canvas.build(pane, opts)
                 view:putDown(part)
             end
         end,
-        onEnter = function(owner, part)
+        onEnter = function(owner, part, moves)
             if ns.Lookups.isHolding() then
                 view:holdOver(part)
                 return
@@ -435,6 +516,11 @@ function Canvas.build(pane, opts)
                 local r, g, b, a = UI.Theme.rgba("text")
                 GameTooltip:SetOwner(owner, "ANCHOR_RIGHT")
                 GameTooltip:SetText(UI.ExplainText.escape(view.doc.text:sub(span.s, span.e)), r, g, b, a, true)
+                if moves then
+                    local L = ns.L
+                    GameTooltip:AddLine(moves.edit == "moveOption" and L.GRAPH_DRAG_OPTION or L.GRAPH_DRAG_COMMAND,
+                        UI.Theme.rgba("add"))
+                end
                 GameTooltip:Show()
             end
         end,
@@ -465,7 +551,7 @@ function Canvas.build(pane, opts)
     frame:SetScript("OnMouseUp", function(_, button) view.events.onUp(button) end)
     frame:SetScript("OnMouseWheel", function(_, delta) view:wheel(delta) end)
     frame:SetScript("OnHide", function()
-        view:stopDrag()
+        view:cancelDrag()
         opts.onHide()
     end)
     frame:SetScript("OnShow", function()

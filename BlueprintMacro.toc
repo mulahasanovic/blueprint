@@ -60,6 +60,7 @@ UI\CodeView\CodeView.lua
 UI\Canvas\BlockText.lua
 UI\Canvas\Link.lua
 UI\Canvas\Camera.lua
+UI\Canvas\Reorder.lua
 UI\Canvas\Blocks.lua
 UI\Canvas\Canvas.lua
 UI\EditPanel\Choices.lua

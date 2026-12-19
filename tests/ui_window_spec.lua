@@ -161,6 +161,175 @@ insulate("the window", function()
         assert.is_nil(view.scripts.OnUpdate)
     end)
 
+    describe("dragging a block by its title bar", function()
+        local function grip(text)
+            local block = part(text)
+            while not block.grip do block = block.parent end
+            return block.grip
+        end
+        local function viewOf(f)
+            while not f.scripts.OnMouseWheel do f = f.parent end
+            return f
+        end
+        -- Holds a block's title bar with the mouse at the top ("above") or bottom ("below") of another block.
+        local function hold(text, where, other)
+            local g = grip(text)
+            env.press(g)
+            local block = grip(other).parent
+            local _, b, _, t = env.rect(block)
+            env.mouse.y = where == "above" and t + 1 or b - 1
+            viewOf(g):fire("OnUpdate", 0.01)
+            return g
+        end
+
+        it("moves an option, as Up and Down do, in one undo step", function()
+            start()
+            type("/cast [help] Heal; [harm] Smite; [combat] Fade; Renew")
+            local g = hold("Casts Heal", "below", "Casts Fade")
+            assert.are.equal(3, state().graph.landing)
+            env.release(g)
+            env.settle()
+            assert.are.equal("/cast [harm] Smite; [combat] Fade; [help] Heal; Renew", state().text)
+            assert.is_nil(state().graph.landing)
+            assert.is_nil(state().editing)
+            assert.are.equal(7, state().graph.lit) -- Heal's block, at its new place
+            press("Undo")
+            assert.are.equal("/cast [help] Heal; [harm] Smite; [combat] Fade; Renew", state().text)
+        end)
+
+        it("moves a whole command, and its only option moves with it", function()
+            start()
+            type("#showtooltip\n/cast Smite\n/use 13\n/stopcasting")
+            env.release(hold("Casts Smite", "below", "/use"))
+            env.settle()
+            assert.are.equal("#showtooltip\n/use 13\n/cast Smite\n/stopcasting", state().text)
+            env.release(hold("/stopcasting", "above", "/use"))
+            env.settle()
+            assert.are.equal("#showtooltip\n/stopcasting\n/use 13\n/cast Smite", state().text)
+        end)
+
+        it("changes nothing at its own place, or outside the graph", function()
+            start()
+            type("/cast [help] Heal; [harm] Smite; Renew")
+            local g = hold("Casts Heal", "above", "Casts Smite")
+            assert.is_nil(state().graph.landing)
+            env.release(g)
+            g = hold("Casts Heal", "below", "Casts Renew")
+            assert.are.equal(3, state().graph.landing)
+            env.mouse.x = 0
+            viewOf(g):fire("OnUpdate", 0.01)
+            assert.is_nil(state().graph.landing)
+            env.release(g)
+            env.settle()
+            assert.are.equal("/cast [help] Heal; [harm] Smite; Renew", state().text)
+            assert.are.equal(1, g.parent.alpha)
+        end)
+
+        it("scrolls a tall graph while the block is held at the edge, and not past its end", function()
+            start()
+            type("/cast Smite" .. ("\n/use 13"):rep(14) .. "\n/stopcasting")
+            local g = grip("Casts Smite")
+            local view, last = viewOf(g), part("/stopcasting")
+            for _ = 1, 60 do -- up to the first block
+                if select(4, env.rect(g)) > select(4, env.rect(view)) then view:fire("OnMouseWheel", 1) end
+            end
+            env.press(g)
+            local _, bottom = env.rect(view)
+            assert.is_true((select(2, env.rect(last))) < bottom) -- out of sight
+            env.mouse.y = bottom + 2
+            for _ = 1, 200 do view:fire("OnUpdate", 0.1) end
+            local _, b = env.rect(last)
+            assert.is_true(b >= bottom)
+            assert.is_true(b < bottom + 60)
+            assert.are.equal(16, state().graph.landing)
+            env.release(g)
+            env.settle()
+            assert.are.equal(("/use 13\n"):rep(14) .. "/stopcasting\n/cast Smite", state().text)
+        end)
+
+        it("keeps its places when the graph is zoomed meanwhile", function()
+            start()
+            type("/cast [help] Heal; [harm] Smite; Renew")
+            local g = hold("Casts Heal", "below", "Casts Smite")
+            env.edit.ctrl = true
+            for _ = 1, 6 do viewOf(g):fire("OnMouseWheel", -1) end
+            env.edit.ctrl = false
+            local block = grip("Casts Smite").parent
+            env.mouse.y = select(2, env.rect(block)) - 1
+            viewOf(g):fire("OnUpdate", 0.01)
+            assert.is_true(grip("Casts Heal").parent.alpha < 1) -- still pale
+            assert.are.equal(1, block.alpha)
+            assert.are.equal(2, state().graph.landing)
+            env.mouse.y = select(4, env.rect(block)) + 1
+            viewOf(g):fire("OnUpdate", 0.01)
+            assert.is_nil(state().graph.landing)
+            env.mouse.y = select(2, env.rect(block)) - 1
+            viewOf(g):fire("OnUpdate", 0.01)
+            env.release(g)
+            env.settle()
+            assert.are.equal("/cast [harm] Smite; [help] Heal; Renew", state().text)
+        end)
+
+        it("leaves a graph that fits where it is", function()
+            start()
+            type("/cast [help] Heal; Renew")
+            press(ns.L.UI_GRAPH_FIT)
+            env.edit.ctrl = true
+            local view = viewOf(part("Casts Heal"))
+            env.mouse.x, env.mouse.y = env.rect(view), select(4, env.rect(view))
+            view:fire("OnMouseWheel", -1) -- smaller than the pane
+            env.edit.ctrl = false
+            local g = hold("Casts Heal", "below", "Casts Renew")
+            local top = select(4, env.rect(g))
+            env.mouse.y = select(2, env.rect(viewOf(g))) + 2
+            for _ = 1, 5 do viewOf(g):fire("OnUpdate", 0.1) end
+            assert.are.equal(top, (select(4, env.rect(g))))
+            assert.are.equal(2, state().graph.landing)
+            env.release(g)
+        end)
+
+        it("is a click when the mouse stays, and says it can be dragged", function()
+            start()
+            type("/cast [help] Heal; Smite")
+            local g = grip("Casts Heal")
+            g:fire("OnEnter")
+            assert.are.equal("Heal\n" .. ns.L.GRAPH_DRAG_OPTION, env.tooltip)
+            env.click(g)
+            assert.truthy(state().editing)
+        end)
+
+        it("has no handle when there's nowhere to go", function()
+            start()
+            type("#showtooltip\n/cast Smite")
+            assert.is_false(grip("Casts Smite"):IsShown())
+        end)
+
+        it("stops when the macro changes meanwhile", function()
+            start()
+            type("/cast [help] Heal; Smite")
+            local g = hold("Casts Heal", "below", "Casts Smite")
+            type("/cast [help] Heal; Renew")
+            env.release(g)
+            env.settle()
+            assert.are.equal("/cast [help] Heal; Renew", state().text)
+            assert.is_nil(state().editing) -- letting go isn't a click
+            env.click(g) -- the next one is
+            assert.truthy(state().editing)
+        end)
+
+        it("forgets the drag when the window is hidden", function()
+            start()
+            type("/cast [help] Heal; Smite")
+            local g = hold("Casts Heal", "below", "Casts Smite")
+            BlueprintMacroFrame:Hide()
+            env.release(g)
+            BlueprintMacroFrame:Show()
+            env.settle()
+            assert.is_nil(state().editing)
+            assert.are.equal("/cast [help] Heal; Smite", state().text)
+        end)
+    end)
+
     it("keeps every block on whole screen pixels with a border of at least one", function()
         start()
         type(MACRO)

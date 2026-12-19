@@ -136,6 +136,7 @@ function M.install(screen)
     local function letters(line)
         return #(line:gsub("|T.-|t", "xx"):gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r", ""):gsub("[\128-\191]", ""))
     end
+    function Region:SetAlpha(v) self.alpha = v end
     function Region:SetText(t) self.text = t end
     function Region:SetColorTexture(...) self.filled = { ... } end
     function Region:SetTextColor(...) self.colour = { ... } end
@@ -252,7 +253,8 @@ function M.install(screen)
     _G.GetRealmName = function() return "Realm" end
     _G.ChatFontNormal = {}
     _G.GameTooltip = { SetOwner = function() end, Show = function() end, Hide = function() env.tooltip = nil end,
-        SetText = function(_, text) env.tooltip = text end }
+        SetText = function(_, text) env.tooltip = text end,
+        AddLine = function(_, text) env.tooltip = env.tooltip .. "\n" .. text end }
     return env
 end
 

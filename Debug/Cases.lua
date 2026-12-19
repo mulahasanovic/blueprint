@@ -899,6 +899,18 @@ add({
 })
 
 add({
+    id = "ui.graph_move", ticket = "#75", kind = "guided",
+    question = "Can you drag options and commands to another place, and does it feel smooth?",
+    steps = "Paste a macro with three options and two commands. Blocks that can move have three short lines on their "
+        .. "title bar. Drag an option by its title bar: it turns pale, a line shows where it will land, and letting go "
+        .. "puts it there, the same as Up and Down. Drag a Start block: the whole command moves. Undo takes each back "
+        .. "in one step. Dragging anywhere else still moves the graph, and a click on a title bar still opens the "
+        .. "panel. Try it zoomed out, in the graph's own window, with a macro taller than the pane (hold the block "
+        .. "near the edge: it scrolls), and let go outside the graph: nothing changes. Click Run.",
+    run = windowState,
+})
+
+add({
     id = "ui.graph_above", ticket = "#83", kind = "guided",
     question = "Does the graph's own window lie wholly above the main window?",
     steps = "Click Own window and drag the graph's window over the main one: all of it is on top, with nothing of "

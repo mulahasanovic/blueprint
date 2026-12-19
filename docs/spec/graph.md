@@ -89,6 +89,7 @@ local placed = ns.Model.Layout.place(plan, round)   -- sets box.x and box.y
 | `BlockText.lua` | A box's title and parts. A part is what can be lit, clicked and hovered: a bracket, a sequence step, or the whole block. |
 | `Link.lua` | Node id → parts to light, and which boxes have a problem. |
 | `Camera.lua` | Pan, zoom (50–160%), Fit, and bringing a block into view. |
+| `Reorder.lua` | Where a dragged block lands. |
 | `Blocks.lua`, `Canvas.lua` | The widgets, reused for every redraw, and the mouse. |
 
 Found in game (#55), and kept in `Canvas.lua` and `Blocks.lua`:
@@ -135,6 +136,10 @@ edits (`Macro/Edits.lua`, `docs/spec/round-trip.md`).
   makes a draft like a new option; a unit without a condition is only accepted for the last option.
 - Up, Down and Delete act on the Clause, or on the whole line when it has one Clause. Deleting doesn't ask: Undo
   brings it back. The panel follows what moved (`Content.next`) and closes after a delete.
+- **Dragging to reorder (#75).** The title bar of a block that can move is a handle (three short lines); anywhere
+  else a drag moves the graph. `Content.moves` gives Up, Down and dragging the same places, and the edit is the same
+  one, as one undo step. The held Clause or Line is pale, and a line shows where it will land. Near the top or bottom
+  edge the graph scrolls. Letting go at its own place or outside the pane changes nothing.
 - The panel stays inside the window the graph is in (`Room.beside`) and scrolls when it's too tall.
 
 ## Tests

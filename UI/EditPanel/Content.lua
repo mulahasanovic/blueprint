@@ -155,45 +155,54 @@ local function refusal(items, doc, count)
     end
 end
 
--- The places a line can move to: the commands and chat lines before and after it.
-local function neighbours(doc, line)
-    local before, after, seen
-    if line.kind == "command" or line.kind == "chat" then
-        for i, l in ipairs(doc.result.lines) do
-            if l == line then
-                seen = true
-            elseif l.kind == "command" or l.kind == "chat" then
-                if not seen then
-                    before = i
-                else
-                    after = after or i
+-- What Up, Down and dragging do with the block of a node: { edit = "moveOption" | "moveLine", id, place (where it
+-- is), places (where it can be, in order) }, or nil when it has nowhere to go. A command's only option moves
+-- with its line.
+function Content.moves(doc, id)
+    local at = locate(doc, id)
+    if not at then
+        return nil
+    end
+    local out = { places = {} }
+    local options = ns.Model.Graph.options(phrases(doc), at.line.command)
+    if at.clause and #options > 1 then
+        out.edit, out.id, out.place = "moveOption", at.clause.id, tonumber(at.clause.id:match("%d+$"))
+        for i, clause in ipairs(options) do
+            out.places[i] = tonumber(clause.id:match("%d+$"))
+        end
+    else
+        for i, line in ipairs(doc.result.lines) do
+            if line.kind == "command" or line.kind == "chat" then
+                out.places[#out.places + 1] = i
+                if line == at.line then
+                    out.edit, out.id, out.place = "moveLine", line.id, i
                 end
             end
         end
     end
-    return before, after
+    return out.place and #out.places > 1 and out or nil
 end
 
 -- Up, Down and Delete, for an option or for the whole line when it has only one.
 local function foot(doc, at)
     local L, line = ns.L, at.line
     local buttons = {}
-    local function move(text, edit, id, to)
-        buttons[#buttons + 1] = { text = text, disabled = to == nil, action = { edit = edit, id = id, value = to } }
+    local moves = Content.moves(doc, (at.clause or line).id)
+    if moves then
+        local before, after
+        for i, place in ipairs(moves.places) do
+            if place == moves.place then
+                before, after = moves.places[i - 1], moves.places[i + 1]
+            end
+        end
+        buttons[1] = { text = L.EDIT_UP, disabled = not before,
+            action = { edit = moves.edit, id = moves.id, value = before } }
+        buttons[2] = { text = L.EDIT_DOWN, disabled = not after,
+            action = { edit = moves.edit, id = moves.id, value = after } }
     end
-    local options = ns.Model.Graph.options(phrases(doc), line.command)
-    if at.clause and #options > 1 then
-        local i = tonumber(at.clause.id:match("%d+$"))
-        local last = tonumber(options[#options].id:match("%d+$"))
-        move(L.EDIT_UP, "moveOption", at.clause.id, i > 1 and i - 1 or nil)
-        move(L.EDIT_DOWN, "moveOption", at.clause.id, i < last and i + 1 or nil)
+    if moves and moves.edit == "moveOption" then
         buttons[3] = { text = L.EDIT_DELETE_OPTION, action = { edit = "removeOption", id = at.clause.id } }
     else
-        local before, after = neighbours(doc, line)
-        if before or after then
-            move(L.EDIT_UP, "moveLine", line.id, before)
-            move(L.EDIT_DOWN, "moveLine", line.id, after)
-        end
         buttons[#buttons + 1] = { text = editable(line) and L.EDIT_DELETE_COMMAND or L.EDIT_DELETE_LINE,
             action = { edit = "removeLine", id = line.id } }
     end
