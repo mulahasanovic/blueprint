@@ -1,6 +1,29 @@
 # Changelog
 
 
+## v0.1.0-beta.2 (2026-12-20)
+
+### Features
+
+- **ui:** Browse ready-made macros next to the graph and code (#94) (a5f5aeb)
+- Our own icon, and a coffee link in the README (b5c10ef)
+
+### Docs
+
+- README and user guide for players (#96) (b003bc2)
+- **readme:** Show the build status and the newest version (bfe6029)
+
+### CI
+
+- **release:** Upload releases to the add-on stores too (6916039)
+- **release:** Upload releases to the CurseForge project too (796d987)
+- **release:** Upload releases to the WoWInterface add-on too (671ed86)
+
+### Chores
+
+- **github:** Show a Sponsor button with the coffee link (04c303d)
+
+
 ## v0.1.0-beta.1 (2026-12-20)
 
 ### Features
