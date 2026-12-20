@@ -222,6 +222,7 @@ local opened = 0
 -- Puts a stored macro into the window (from the grid, after Save, or for Revert).
 function widgets.load(entry)
     opened = opened + 1
+    widgets.iconPicker.hide() -- its icon was meant for the macro before
     UI.open = { tab = entry.tab, name = entry.name, body = entry.body or "", icon = entry.icon }
     UI.pendingIcon = nil
     widgets.macroBar.selected = entry.name
@@ -235,6 +236,7 @@ end
 
 function widgets.newMacro()
     opened = opened + 1
+    widgets.iconPicker.hide() -- its icon was meant for the macro before
     UI.open = nil
     UI.pendingIcon = nil
     widgets.macroBar.selected = nil
@@ -375,9 +377,18 @@ local function macroIcons()
     return out
 end
 
+function widgets.shorten()
+    widgets.iconPicker.hide()
+    widgets.shortenPreview:open(doc)
+end
+
 function widgets.chooseIcon()
+    if widgets.iconPicker.isShown() then -- a second click closes it
+        widgets.iconPicker.hide()
+        return
+    end
     local current = UI.pendingIcon or (UI.open and UI.open.icon) or UI.MacroStore.QUESTION_MARK
-    widgets.iconPicker:open(current, macroIcons())
+    widgets.iconPicker:open(current, macroIcons(), widgets.iconButton)
 end
 
 -- Title, unsaved marker and which buttons are available.
@@ -494,7 +505,7 @@ function widgets.showProblems(rows)
         row.text:SetText(data.text)
         if data.shorten then
             row.fix:SetText(L.UI_SHORTEN)
-            row.fix:SetScript("OnClick", function() widgets.shortenPreview:open(doc) end)
+            row.fix:SetScript("OnClick", function() widgets.shorten() end)
         elseif data.fix then
             row.fix:SetText(data.fixText)
             row.fix:SetScript("OnClick", function()
@@ -983,7 +994,7 @@ local function buildEditing()
                 widgets.followCaret(nil) -- it kept its block lit
             end
         end,
-        shorten = function() widgets.shortenPreview:open(doc) end,
+        shorten = function() widgets.shorten() end,
         refuse = refuse,
     })
 end
@@ -1141,7 +1152,10 @@ local function build()
     widgets.iconButton = iconButton
     local new = button(frame, L.UI_NEW, function() widgets.newMacro() end)
     new:SetPoint("LEFT", iconButton, "RIGHT", 10, 0)
-    local examples = button(frame, L.UI_EXAMPLES, function() widgets.examples:open() end)
+    local examples = button(frame, L.UI_EXAMPLES, function()
+        widgets.iconPicker.hide()
+        widgets.examples:open()
+    end)
     examples:SetPoint("LEFT", new, "RIGHT", 4, 0)
     local save = button(frame, L.UI_SAVE, function() widgets.saveMacro() end)
     save:SetPoint("LEFT", examples, "RIGHT", 4, 0)
@@ -1262,7 +1276,14 @@ local function build()
     widgets.iconPicker = UI.IconPicker.build(frame, function(icon)
         UI.pendingIcon = icon
         widgets.updateActions()
-    end)
+    end, {
+        load = function() return ns.db and ns.db.window.iconAt end,
+        save = function(at)
+            if ns.db then
+                ns.db.window.iconAt = at
+            end
+        end,
+    })
 
     -- Until the draft is restored, the empty start-up text must not count as "nothing unsaved":
     -- that wiped every draft on the first /bpm after a reload (found in game).

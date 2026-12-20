@@ -1219,6 +1219,98 @@ insulate("the window", function()
         _G.GetMacroIcons = nil
     end)
 
+    describe("choosing an icon (#91)", function()
+        before_each(function()
+            _G.GetMacroIcons = function(t) t[1], t[2], t[3] = "A", "B", "C" end
+        end)
+        after_each(function() _G.GetMacroIcons, _G.UnitClass, _G.C_CreatureInfo = nil, nil, nil end)
+
+        local function iconButton()
+            return assert(find("Button", function(f) return f.scripts.OnEnter and f.tex and not f.mark end))
+        end
+        local function iconWindow()
+            local ok = find("Button", function(f) return f.text == ns.L.UI_ICON_OK end)
+            return ok and ok.parent.parent
+        end
+        local function onScreen(f)
+            local l, b, r, t = env.rect(f)
+            local _, _, w, h = env.rect(_G.UIParent)
+            return l >= -0.5 and b >= -0.5 and r <= w + 0.5 and t <= h + 0.5
+        end
+
+        it("opens a small window under the icon, and a second click closes it", function()
+            start()
+            local button = iconButton()
+            env.click(button)
+            local f = assert(iconWindow())
+            assert.is_true(f:GetWidth() < 500 and f:GetHeight() < 500)
+            assert.is_near(button:GetLeft(), f:GetLeft(), 1)
+            assert.is_near(button:GetBottom() - 4, f:GetTop(), 1)
+            for _, g in ipairs(env.frames) do -- nothing in it sticks out at the side
+                if g.parent == f or g.parent and g.parent.parent == f and g:IsVisible() and g.kind ~= "Texture" then
+                    assert.is_true(g:GetLeft() >= f:GetLeft() - 1 and g:GetRight() <= f:GetRight() + 1, g.text)
+                end
+            end
+            env.click(button)
+            assert.is_nil(iconWindow())
+        end)
+
+        it("stays where it's dragged, also after a reload, but always on the screen", function()
+            start()
+            env.click(iconButton())
+            local f = iconWindow()
+            f:ClearAllPoints()
+            f:SetPoint("TOPLEFT", _G.UIParent, "TOPLEFT", 33, -44)
+            f.scripts.OnDragStop(f)
+            assert.are.same({ x = 33, y = 44 }, ns.db.window.iconAt)
+            env.click(iconButton())
+            env.click(iconButton())
+            assert.is_near(33, iconWindow():GetLeft(), 0.1)
+            start(nil, { schemaVersion = 3, window = { iconAt = { x = 5000, y = 5000 } } })
+            env.click(iconButton())
+            assert.is_true(onScreen(iconWindow()))
+            start({ width = 1024, height = 768 })
+            env.click(iconButton())
+            assert.is_true(onScreen(iconWindow()))
+        end)
+
+        it("closes with Escape, with another macro and under a list or preview; the main window stays", function()
+            start()
+            _G.UnitClass = function() return "Priest", "PRIEST", 5 end
+            _G.C_CreatureInfo = { GetClassInfo = function(id) return { className = "Class " .. id } end }
+            env.click(iconButton())
+            local f = iconWindow()
+            f.scripts.OnKeyDown(f, "ESCAPE")
+            assert.is_nil(iconWindow())
+            assert.is_true(state().shown)
+            for _, label in ipairs({ ns.L.UI_NEW, ns.L.UI_EXAMPLES }) do
+                env.click(iconButton())
+                assert.is_truthy(iconWindow())
+                press(label)
+                assert.is_nil(iconWindow(), label)
+            end
+            _G.Constants = { MacroConsts = { MAX_ACCOUNT_MACROS = 120, MAX_CHARACTER_MACROS = 30 } }
+            _G.GetNumMacros = function() return 1, 0 end
+            _G.GetMacroInfo = function(i) if i == 1 then return "Mine", 1, "/cast Smite" end end
+            press(ns.L.UI_NEW) -- reads the macros again
+            env.click(iconButton())
+            env.click(assert(find("Button", function(b) return b.entry and b.entry.name == "Mine" end)))
+            assert.are.equal("account:Mine", state().open)
+            assert.is_nil(iconWindow())
+            _G.Constants, _G.GetNumMacros, _G.GetMacroInfo = nil, nil, nil
+        end)
+
+        it("hands over the chosen icon", function()
+            start()
+            type("/cast Smite")
+            env.click(iconButton())
+            env.click(assert(find("Button", function(f) return f.icon == "B" end)))
+            press(ns.L.UI_ICON_OK)
+            assert.is_nil(iconWindow())
+            assert.are.equal("B", ns.UI.pendingIcon)
+        end)
+    end)
+
     it("lets go of the other classes' spell names when it closes (#88)", function()
         start()
         _G.UnitClass = function() return "Priest", "PRIEST", 5 end

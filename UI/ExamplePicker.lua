@@ -62,7 +62,7 @@ end
 function ExamplePicker.build(parent, onPick)
     local picker, filters, rows = {}, {}, {}
 
-    -- Over the whole window, like the icon picker.
+    -- Over the whole window: the descriptions need the room, and the macro behind it is replaced anyway (#91).
     local panel = CreateFrame("Frame", nil, parent, "InsetFrameTemplate")
     panel:SetPoint("TOPLEFT", parent, "TOPLEFT", 6, -24)
     panel:SetPoint("BOTTOMRIGHT", parent, "BOTTOMRIGHT", -6, 6)

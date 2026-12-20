@@ -17,7 +17,7 @@ function Confirm.build(parent)
     local f = CreateFrame("Frame", nil, parent)
     f:SetSize(340, 110)
     f:SetPoint("CENTER", parent, "CENTER", 0, 60)
-    f:SetFrameStrata("DIALOG")
+    f:SetFrameStrata("FULLSCREEN_DIALOG") -- a question is above the icon window too
     f:SetToplevel(true)
     f:EnableMouse(true)
     f:Hide()

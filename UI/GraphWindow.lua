@@ -87,9 +87,9 @@ function GraphWindow.grip(f, onDone)
     return grip
 end
 
--- Not a top-level frame of its own: a click on it raises the main window, and this one along with it.
--- main: the main window. opts: onClose() for its X, onMoved() after moving or resizing.
-function GraphWindow.build(main, opts)
+-- A window of Blizzard's look that belongs to the main one: it can be dragged and never leaves the screen. onMoved
+-- runs after dragging. Not a top-level frame of its own: a click on it raises the main window, and this one with it.
+function GraphWindow.shell(main, title, onMoved)
     local ok, f = pcall(CreateFrame, "Frame", nil, main, "ButtonFrameTemplate")
     if not ok then
         f = CreateFrame("Frame", nil, main, "BasicFrameTemplateWithInset")
@@ -102,20 +102,26 @@ function GraphWindow.build(main, opts)
         f.Inset:Hide()
     end
     if f.SetTitle then
-        f:SetTitle(ns.L.UI_PANE_GRAPH)
+        f:SetTitle(title)
     elseif f.TitleText then
-        f.TitleText:SetText(ns.L.UI_PANE_GRAPH)
+        f.TitleText:SetText(title)
     end
     f:SetMovable(true)
-    f:SetResizable(true)
     f:EnableMouse(true)
     f:SetClampedToScreen(true)
     f:RegisterForDrag("LeftButton")
     f:SetScript("OnDragStart", f.StartMoving)
     f:SetScript("OnDragStop", function(self)
         self:StopMovingOrSizing()
-        opts.onMoved()
+        onMoved()
     end)
+    return f
+end
+
+-- main: the main window. opts: onClose() for its X, onMoved() after moving or resizing.
+function GraphWindow.build(main, opts)
+    local f = GraphWindow.shell(main, ns.L.UI_PANE_GRAPH, opts.onMoved)
+    f:SetResizable(true)
     if f.CloseButton then
         f.CloseButton:SetScript("OnClick", opts.onClose)
     end

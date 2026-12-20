@@ -986,6 +986,17 @@ add({
 })
 
 add({
+    id = "ui.icon_window", ticket = "#91", kind = "guided",
+    question = "Is choosing an icon a small window that stays out of your way?",
+    steps = "Put the graph in its own window. Click the macro's icon: a small window opens under it, above everything "
+        .. "else, with the graph still visible next to it. Can you read all of it, and do the icons stay inside? Drag "
+        .. "it to every edge of the screen: it stays on it. Close it and open it again: same place, also after "
+        .. "/reload. Search, scroll, try the three filters. Escape, the X and Cancel close only this window. Open "
+        .. "it, then click another macro: it closes. Choose an icon and Save. Click Run.",
+    run = windowState,
+})
+
+add({
     id = "ui.shorten", ticket = "#31", kind = "guided",
     question = "Over 255, does Shorten show a before/after preview and bring the macro under the limit?",
     steps = "Paste a long macro with lots of spaces (for example a guide macro written as [ @mouseover , help , "

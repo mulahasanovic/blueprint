@@ -1,6 +1,6 @@
--- Choosing a macro's icon (#38): a panel over the main window with the question mark first, then
--- this macro's own spell icons, then every icon the game offers. There can be tens of thousands,
--- so only the visible rows have buttons; they are reused as you scroll.
+-- Choosing a macro's icon (#38): a small window (#91) with the question mark first, then this macro's own spell
+-- icons, then every icon the game offers. There can be tens of thousands, so only the visible rows have buttons;
+-- they are reused as you scroll.
 local _, ns = ...
 local L = ns.L
 ns.UI = ns.UI or {}
@@ -9,35 +9,43 @@ local IconPicker = {}
 ns.UI.IconPicker = IconPicker
 
 local SIZE, GAP = 36, 4
+local WIDTH, HEIGHT = 420, 440
 
 -- parent: the main window. onPick(icon) gets the chosen icon (as CreateMacro / EditMacro take it).
-function IconPicker.build(parent, onPick)
+-- place (optional): load() gives where it was last time, { x, y }, or nil; save(at) keeps that.
+function IconPicker.build(parent, onPick, place)
     local picker = { buttons = {}, list = { icons = {}, suggestedEnd = 0 }, full = {} }
+    local GraphWindow = ns.UI.GraphWindow
 
-    -- Covers the whole window under its title, on a higher strata, with a solid background: on the
-    -- same strata the window's own text drew over the icons (found in game).
-    local panel = CreateFrame("Frame", nil, parent, "InsetFrameTemplate")
-    panel:SetPoint("TOPLEFT", parent, "TOPLEFT", 6, -24)
-    panel:SetPoint("BOTTOMRIGHT", parent, "BOTTOMRIGHT", -6, 6)
-    panel:SetFrameStrata("DIALOG")
-    panel:SetToplevel(true)
-    panel:EnableMouse(true) -- clicks stay in the panel
-    panel:Hide()
-    ns.UI.EscapeFirst(panel)
-    panel:HookScript("OnHide", function() -- the lists hold tens of thousands of icons
+    -- On a higher strata than the main window and the graph's: on the same one their text drew over the icons
+    -- (found in game).
+    local window
+    window = GraphWindow.shell(parent, L.UI_ICON_TITLE, function()
+        local rect = GraphWindow.rect(window)
+        if place then
+            place.save({ x = rect.x, y = rect.y })
+        end
+    end)
+    window:SetFrameStrata("DIALOG")
+    ns.UI.EscapeFirst(window)
+    if window.CloseButton then
+        window.CloseButton:SetScript("OnClick", function() window:Hide() end)
+    end
+    window:HookScript("OnHide", function() -- the lists hold tens of thousands of icons
         picker.list, picker.full, picker.names = { icons = {}, suggestedEnd = 0 }, {}, nil
     end)
 
+    local panel = CreateFrame("Frame", nil, window, "InsetFrameTemplate")
+    panel:SetPoint("TOPLEFT", 8, -24)
+    panel:SetPoint("BOTTOMRIGHT", -6, 6)
     local bg = panel:CreateTexture(nil, "BACKGROUND", nil, -8)
     bg:SetAllPoints()
     ns.UI.Theme.fill(bg, "panel")
     ns.UI.Theme.pane(panel)
 
-    local title = panel:CreateFontString(nil, "OVERLAY", "GameFontNormal")
-    title:SetPoint("TOPLEFT", 12, -10)
-    title:SetText(L.UI_ICON_TITLE)
     local hint = panel:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
-    hint:SetPoint("TOPLEFT", title, "BOTTOMLEFT", 0, -4)
+    hint:SetPoint("TOPLEFT", 12, -8)
+    hint:SetPoint("RIGHT", panel, "RIGHT", -12, 0)
     hint:SetJustifyH("LEFT")
     hint:SetWordWrap(true)
     hint:SetText(L.UI_ICON_HINT)
@@ -51,9 +59,9 @@ function IconPicker.build(parent, onPick)
         b:SetText(f[2])
         b:SetSize(math.max(70, b:GetTextWidth() + 24), 22)
         if prevFilter then
-            b:SetPoint("RIGHT", prevFilter, "LEFT", -4, 0)
+            b:SetPoint("LEFT", prevFilter, "RIGHT", 4, 0)
         else
-            b:SetPoint("TOPRIGHT", panel, "TOPRIGHT", -10, -8)
+            b:SetPoint("TOPLEFT", 10, -66)
         end
         b:SetScript("OnClick", function()
             picker.kind = f[1]
@@ -67,9 +75,9 @@ function IconPicker.build(parent, onPick)
     if not ok2 then
         search = CreateFrame("EditBox", nil, panel, "InputBoxTemplate")
     end
-    search:SetSize(180, 22)
-    search:SetPoint("RIGHT", prevFilter, "LEFT", -12, 0)
-    hint:SetPoint("RIGHT", search, "LEFT", -16, 0) -- the search box cut it off (found in game)
+    search:SetHeight(22)
+    search:SetPoint("TOPLEFT", 18, -40) -- below a two-line hint
+    search:SetPoint("TOPRIGHT", -12, -40)
     search:SetAutoFocus(false)
     search:HookScript("OnTextChanged", function(self)
         picker.query = self:GetText()
@@ -89,9 +97,9 @@ function IconPicker.build(parent, onPick)
     cancel:SetSize(90, 22)
     cancel:SetText(L.UI_ICON_CANCEL)
     cancel:SetPoint("RIGHT", ok, "LEFT", -6, 0)
-    cancel:SetScript("OnClick", function() panel:Hide() end)
+    cancel:SetScript("OnClick", function() window:Hide() end)
     ok:SetScript("OnClick", function()
-        panel:Hide()
+        window:Hide()
         if picker.selected ~= nil then
             onPick(ns.UI.IconList.forSaving(picker.selected))
         end
@@ -99,7 +107,7 @@ function IconPicker.build(parent, onPick)
 
     local scroll = ns.UI.ScrollFrame(panel)
     ns.UI.AutoHideScrollBar(scroll)
-    scroll:SetPoint("TOPLEFT", 12, -58) -- below a two-line hint
+    scroll:SetPoint("TOPLEFT", 12, -96)
     scroll:SetPoint("BOTTOMRIGHT", -32, 42)
     picker.none = panel:CreateFontString(nil, "OVERLAY", "GameFontDisable")
     picker.none:SetPoint("CENTER", scroll, "CENTER")
@@ -185,23 +193,35 @@ function IconPicker.build(parent, onPick)
         self:draw()
     end
 
-    -- current: the macro's icon now. suggested: icons of the spells this macro casts.
-    function picker:open(current, suggested)
+    -- Where it was last time, or under the button it's opened from. Always inside the screen.
+    local function put(button)
+        local at = place and place.load()
+        if not at then
+            local from = GraphWindow.rect(button or parent)
+            at = { x = from.x, y = from.y + (button and from.h + 4 or 0) }
+        end
+        local screen = { w = UIParent:GetWidth(), h = UIParent:GetHeight() }
+        GraphWindow.place(window, ns.UI.Room.inside(screen, { x = at.x, y = at.y, w = WIDTH, h = HEIGHT }))
+    end
+
+    -- current: the macro's icon now. suggested: icons of the spells this macro casts. button: what it's opened from.
+    function picker:open(current, suggested, button)
         self.suggested, self.selected, self.kind, self.query = suggested, current, "all", ""
         self.full = {}
         self.names = ns.Lookups and ns.Lookups.spellbookIcons() or {}
         ns.UI.Sound("IG_CHARACTER_INFO_OPEN")
         search:SetText("")
-        panel:Show()
+        put(button)
+        window:Show()
         self:fill()
     end
 
     function picker.isShown()
-        return panel:IsShown()
+        return window:IsShown()
     end
 
     function picker.hide()
-        panel:Hide()
+        window:Hide()
     end
 
     return picker
