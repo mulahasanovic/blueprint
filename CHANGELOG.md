@@ -1,6 +1,19 @@
 # Changelog
 
 
+## v0.1.0-beta.1 (2026-12-20)
+
+### New
+
+- Build and change /castsequence macros in the graph: add, swap, repeat, reorder and delete steps, and choose when they start over.
+- Spells show whether they're for friends or enemies, and you get a warning when one can't work with its condition, such as an attack on a friend.
+- New "Ready-made" button: pick a macro for your class, see what it does, then save it or change it.
+- You can now pick the colours: Blizzard's, a set that's easy to tell apart with red-green colour blindness, high contrast or soft.
+- The ready-made list has more macros for every class, and says whose idea they follow.
+- The colours follow the game's colorblind mode by themselves, unless you pick your own.
+- Choosing an icon is now a small window you can move, so your macro and its graph stay in view.
+
+
 ## v0.1.0-alpha.5 (2026-12-20)
 
 Drag spells straight from your spellbook into the graph, and get help when you misspell one.
