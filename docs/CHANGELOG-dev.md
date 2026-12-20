@@ -1,6 +1,28 @@
 # Changelog
 
 
+## v0.1.0-beta.1 (2026-12-20)
+
+### Features
+
+- **ui:** Edit the steps of a sequence in the graph (#87) (ad162ff)
+- **validator:** Say when a spell is for the wrong side (#77) (735c7d0)
+- **ui:** Ready-made macros for every class (#76) (4ff2301)
+- **ui:** Colour presets and a settings page (#62) (118102f)
+- **ui:** More ready-made macros, with credits (#76) (fb125f9)
+- **ui:** Colours follow the game's colorblind settings (#62) (77992ab)
+- **ui:** Choose an icon in a small window of its own (#91) (e1ce5ad)
+
+### Docs
+
+- **research:** Find Forever macro guides and measure memory use (#76, #88) (d3ceb84)
+- **research:** Speed and memory measured in game (#88) (fdff2de)
+
+### perf
+
+- Keep the spellbook and icon lists only while they're needed (#88) (a6f667d)
+
+
 ## v0.1.0-alpha.5 (2026-12-20)
 
 ### Features
