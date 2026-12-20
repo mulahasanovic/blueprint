@@ -27,11 +27,28 @@ Short names such as W6 or S5 below are numbers in that private list.
 
 ## What we ship (#76)
 
-`Core/Examples.lua`: 40 macros of our own, four for everyone and four per class. They're the common patterns the
-guides agree on, with our names and descriptions, and the guides are linked in the window. Left out as doubtful:
-Charge, Ice Block, Ghost Wolf, other travel forms, Nature's Swiftness, and conditions on an item type such as `Shields`, which is
-localized. Many are short standard patterns, so a few are the same as in a guide. None has been tried in game yet
-(#89). Shift with the keys 1 to 6 may turn the action bar page instead: that has to be checked too.
+`Core/Examples.lua`: 58 macros of our own, four for everyone and five to seven per class. They're the common patterns
+the guides agree on, with our names and descriptions, and the guides are linked in the window. Eighteen follow a
+pattern from Elvenbane's forum thread, Method's class guides or Timesaver's macro pages, and say so in the list. None has been tried in game yet (#89).
+
+- **Left out as doubtful:** Charge (Method says a talent adds a hidden rank, so the spellbook's version is needed),
+  Ice Block, Ghost Wolf, other travel forms and Nature's Swiftness.
+- **Left out because they depend on the game's language:** poisons, conditions on an item type such as `Shields`, and
+  the kinds of `/ping`.
+- **Shift with the keys 1 to 6** has a key binding of its own, and key bindings come before a macro's modifiers
+  [elv]. The list says so; check it in game. [elv] also warns that the Self Cast Key (Alt by default) can disturb
+  macros with Alt and a unit.
+
+### Read on 2026-12-20
+
+| Ref | Page | Macros | Reuse |
+|---|---|---|---|
+| [elv] | Elvenbane, "Useful Macro Templates", https://us.forums.blizzard.com/en/wow/t/useful-macro-templates/42937 | Templates for retail and Classic, with placeholders, and one utility macro per class for retail | Nothing said; we credit it |
+| [met] | Method, "Interface, Addons & Macros" of every spec guide for patch 1.60.1, https://www.method.gg/wow-forever/class-guides | Yes, except for Holy Paladin | "All rights reserved" |
+| [tim] | Timesaver, a macro page for every class by Sam Okonkwo, updated 4 to 16 December for 1.60.1, https://timesaver.gg/guides/wow-forever | 11 to 22 per class; checked against spell data, no word on testing in game | Nothing said; has copy buttons |
+| Maxroll | Endgame guides of all nine classes, https://maxroll.gg/wow-forever/class-guides | None | May not be reproduced |
+| Wowhead | "Macro Guide for World of Warcraft" and the Forever beginner's guide 34950 | The text didn't load | Unknown |
+| Icy Veins | https://www.icy-veins.com/wow-forever | Refused (403) | Unknown |
 
 ## Sources
 

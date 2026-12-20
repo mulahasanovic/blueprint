@@ -53,6 +53,16 @@ describe("Examples", function()
         end
     end)
 
+    it("credits the guide whose pattern an example follows", function()
+        local count = 0
+        for _, example in ipairs(Examples.LIST) do
+            local by = Examples.thanks(example)
+            assert.are.equal(example.idea ~= nil, by ~= nil, example.key)
+            count = count + (by and 1 or 0)
+        end
+        assert.are.equal(18, count)
+    end)
+
     it("links guides to read more, with the day they were checked", function()
         assert.is_true(#Examples.GUIDES > 0)
         for _, guide in ipairs(Examples.GUIDES) do

@@ -8,7 +8,7 @@ local ExamplePicker = {}
 ns.UI.ExamplePicker = ExamplePicker
 
 local ICON, GAP = 32, 6
-local GUIDES_HEIGHT = 78
+local GUIDES_HEIGHT = 26 + 26 * #ns.Examples.GUIDES
 
 -- The first spell of an example that you don't have, when you're of that class.
 local function missing(example)
@@ -22,13 +22,23 @@ local function missing(example)
     end
 end
 
+-- What's said about an example: what it does, and what to know about it.
+local function aboutOf(example)
+    local about = L["EXAMPLE_" .. example.key .. "_ABOUT"]
+    if example.text:find("mod:shift", 1, true) then
+        about = about .. " " .. L.EXAMPLES_SHIFT
+    end
+    local by = ns.Examples.thanks(example)
+    return by and about .. " " .. L.EXAMPLES_THANKS:format(by) or about
+end
+
 -- What the list shows for a class: { name, about, text?, icon, missing? } per macro. Without text, the game hasn't
 -- loaded one of its spells yet; missing: a spell you don't have.
 function ExamplePicker.rows(class)
     local out = {}
     for i, example in ipairs(ns.Examples.of(class)) do
         local spell = tonumber(example.text:match("{(%d+)}"))
-        out[i] = { name = L["EXAMPLE_" .. example.key], about = L["EXAMPLE_" .. example.key .. "_ABOUT"],
+        out[i] = { name = L["EXAMPLE_" .. example.key], about = aboutOf(example),
             text = ns.Examples.text(example, ns.Lookups.nameOf), missing = missing(example),
             icon = spell and ns.Lookups.iconOf(spell) or ns.UI.IconList.QUESTION_MARK }
     end

@@ -10,7 +10,7 @@ ns.Examples = Examples
 -- Forever's class IDs.
 Examples.CLASSES = { 1, 2, 3, 4, 5, 7, 8, 9, 11 }
 
--- { class, key, text }; class 0 is for everyone.
+-- { class, key, text, idea? }; class 0 is for everyone. idea: the guide whose pattern it follows (a key in GUIDES).
 Examples.LIST = {
     { class = 0, key = "general_nextEnemy",
         text = "/targetenemy [noharm][dead]\n/startattack" },
@@ -28,6 +28,10 @@ Examples.LIST = {
         text = "#showtooltip {7384}\n/cast [stance:1] {7384}; {2457}" },
     { class = 1, key = "warrior_taunt",
         text = "#showtooltip {355}\n/cast [nostance:2] {71}; [@mouseover,harm,nodead][] {355}" },
+    { class = 1, key = "warrior_kick", idea = "timesaver",
+        text = "#showtooltip\n/cast [stance:3] {6552}; {72}" },
+    { class = 1, key = "warrior_hamstring", idea = "timesaver",
+        text = "#showtooltip\n/startattack\n/cast {1715}" },
     { class = 2, key = "paladin_flash",
         text = "#showtooltip\n/cast [@mouseover,help,nodead][help,nodead][@player] {19750}" },
     { class = 2, key = "paladin_cleanse",
@@ -36,6 +40,12 @@ Examples.LIST = {
         text = "#showtooltip\n/stopcasting\n/cast [@focus,harm,nodead][] {853}" },
     { class = 2, key = "paladin_judge",
         text = "#showtooltip\n/startattack\n/cast {20271}" },
+    { class = 2, key = "paladin_protect", idea = "method",
+        text = "#showtooltip\n/cast [@mouseover,help,nodead][help,nodead][@player] {1022}" },
+    { class = 2, key = "paladin_strike", idea = "method",
+        text = "#showtooltip\n/startattack\n/cast {678}" },
+    { class = 2, key = "paladin_bubble", idea = "timesaver",
+        text = "#showtooltip\n/stopcasting\n/cancelaura {642}\n/cast {642}" },
     { class = 3, key = "hunter_mark",
         text = "#showtooltip\n/petattack [harm,nodead]\n/cast {1130}" },
     { class = 3, key = "hunter_petcare",
@@ -44,6 +54,10 @@ Examples.LIST = {
         text = "/petattack [@mouseover,harm,nodead][harm,nodead]" },
     { class = 3, key = "hunter_autoshot",
         text = "#showtooltip\n/cast !{75}" },
+    { class = 3, key = "hunter_melee", idea = "method",
+        text = "#showtooltip\n/startattack\n/cast {1495}\n/cast {2973}" },
+    { class = 3, key = "hunter_feign", idea = "timesaver",
+        text = "#showtooltip\n/stopattack\n/petfollow\n/cast {5384}" },
     { class = 4, key = "rogue_opener",
         text = "#showtooltip\n/startattack [nostealth]\n/cast [stealth] {1833}; {1752}" },
     { class = 4, key = "rogue_kick",
@@ -52,6 +66,10 @@ Examples.LIST = {
         text = "#showtooltip\n/cast [@cursor] {1725}" },
     { class = 4, key = "rogue_sap",
         text = "#showtooltip {2070}\n/cast [nostealth] {1784}; [@mouseover,harm,nodead][] {2070}" },
+    { class = 4, key = "rogue_pickpocket", idea = "method",
+        text = "#showtooltip {1833}\n/cast [stealth] {921}\n/cast [stealth] {1833}" },
+    { class = 4, key = "rogue_vanish", idea = "timesaver",
+        text = "#showtooltip\n/stopattack\n/cast {1856}" },
     { class = 5, key = "priest_flash",
         text = "#showtooltip\n/cast [@mouseover,help,nodead][help,nodead][@player] {2061}" },
     { class = 5, key = "priest_shield",
@@ -60,6 +78,10 @@ Examples.LIST = {
         text = "#showtooltip\n/stopcasting\n/cast {8122}" },
     { class = 5, key = "priest_wand",
         text = "#showtooltip\n/cast !{5019}" },
+    { class = 5, key = "priest_dispel", idea = "elvenbane",
+        text = "#showtooltip\n/cast [@mouseover,exists,nodead][] {527}" },
+    { class = 5, key = "priest_pain", idea = "method",
+        text = "#showtooltip\n/cast [@mouseover,harm,nodead][] {589}" },
     { class = 7, key = "shaman_chain",
         text = "#showtooltip\n/cast [@mouseover,help,nodead][help,nodead][@player] {1064}" },
     { class = 7, key = "shaman_shock",
@@ -68,6 +90,9 @@ Examples.LIST = {
         text = "#showtooltip\n/cast [mod:shift] {8143}; {8177}" },
     { class = 7, key = "shaman_healorhurt",
         text = "#showtooltip\n/cast [help,nodead] {331}; [harm,nodead] {403}" },
+    { class = 7, key = "shaman_purge", idea = "elvenbane",
+        text = "#showtooltip\n/cast [@mouseover,help,nodead] {526}; "
+            .. "[@mouseover,harm,nodead][harm,nodead] {370}; {526}" },
     { class = 8, key = "mage_sheep",
         text = "#showtooltip\n/cast [@focus,harm,nodead][] {118}" },
     { class = 8, key = "mage_counter",
@@ -76,6 +101,8 @@ Examples.LIST = {
         text = "#showtooltip\n/stopmacro [channeling]\n/cast [mod:shift,@cursor] {2120}; [@cursor] {10}" },
     { class = 8, key = "mage_conjure",
         text = "#showtooltip\n/cast [mod:shift] {587}; {5504}" },
+    { class = 8, key = "mage_nova", idea = "timesaver",
+        text = "#showtooltip\n/stopcasting\n/cast {122}" },
     { class = 9, key = "warlock_fear",
         text = "#showtooltip\n/cast [@focus,harm,nodead][] {5782}" },
     { class = 9, key = "warlock_corruption",
@@ -84,6 +111,10 @@ Examples.LIST = {
         text = "#showtooltip\n/petattack [harm,nodead]\n/cast {686}" },
     { class = 9, key = "warlock_stones",
         text = "#showtooltip\n/cast [mod:shift] {693}; {6202}" },
+    { class = 9, key = "warlock_drain", idea = "elvenbane",
+        text = "#showtooltip\n/stopmacro [channeling]\n/cast {689}" },
+    { class = 9, key = "warlock_back", idea = "timesaver",
+        text = "/petpassive\n/petfollow" },
     { class = 11, key = "druid_rejuvenation",
         text = "#showtooltip\n/cast [@mouseover,help,nodead][help,nodead][@player] {774}" },
     { class = 11, key = "druid_opener",
@@ -92,6 +123,12 @@ Examples.LIST = {
         text = "#showtooltip\n/cast [@mouseover,help,dead][] {20484}" },
     { class = 11, key = "druid_roots",
         text = "#showtooltip\n/cast [@focus,harm,nodead][] {339}" },
+    { class = 11, key = "druid_curse", idea = "elvenbane",
+        text = "#showtooltip\n/cast [@mouseover,help,nodead][help,nodead][@player] {2782}" },
+    { class = 11, key = "druid_moonfire", idea = "method",
+        text = "#showtooltip\n/cast [@mouseover,harm,nodead][] {8921}" },
+    { class = 11, key = "druid_prowl", idea = "timesaver",
+        text = "#showtooltip {5215}\n/cast [noform] {768}; !{5215}" },
 }
 
 -- Where to read more: the Forever guides we know, with the day we last looked.
@@ -100,7 +137,22 @@ Examples.GUIDES = {
         address = "https://warcraftmaps.com/guides/macros", checked = "2026-12-19" },
     { site = "ForeverDB", title = "WoW Forever macros", address = "https://foreverdb.net/macros",
         checked = "2026-12-19" },
+    { key = "elvenbane", by = "Elvenbane", site = "Blizzard forums", title = "Useful Macro Templates, by Elvenbane",
+        address = "https://us.forums.blizzard.com/en/wow/t/useful-macro-templates/42937", checked = "2026-12-20" },
+    { key = "method", by = "Method", site = "Method", title = "class guides, under Interface, Addons & Macros",
+        address = "https://www.method.gg/wow-forever/class-guides", checked = "2026-12-20" },
+    { key = "timesaver", by = "Timesaver", site = "Timesaver", title = "macros for every class, by Sam Okonkwo",
+        address = "https://timesaver.gg/guides/wow-forever", checked = "2026-12-20" },
 }
+
+-- Who an example's idea comes from, or nil.
+function Examples.thanks(example)
+    for _, guide in ipairs(Examples.GUIDES) do
+        if example.idea and guide.key == example.idea then
+            return guide.by
+        end
+    end
+end
 
 -- The examples for a class ID (0: for everyone), in order.
 function Examples.of(class)
