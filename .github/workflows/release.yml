@@ -1,7 +1,8 @@
 name: Release
 
-# A signed tag vX.Y.Z (scripts/release.sh tag) builds the zip and publishes a GitHub Release.
-# Alphas and betas (vX.Y.Z-alpha.N, -beta.N) become pre-releases. Stores are parked: GitHub only.
+# A signed tag vX.Y.Z (scripts/release.sh tag) builds the zip and publishes it as a GitHub Release and on
+# every add-on store whose project ID is in BlueprintMacro.toc (docs/releasing.md). Alphas and betas
+# (vX.Y.Z-alpha.N, -beta.N) become pre-releases, and alpha or beta files on CurseForge and Wago.
 # Third-party actions are pinned to a commit SHA (CLAUDE.md → Conventions).
 on:
   push:
@@ -52,3 +53,10 @@ jobs:
       - uses: BigWigsMods/packager@01e8631a69c69d7654c788d152630d5fed9e3812 # v2
         env:
           GITHUB_OAUTH: ${{ secrets.GITHUB_TOKEN }}
+          CF_API_TOKEN: ${{ secrets.BPM_CURSE_GITHUB }}
+          WAGO_API_TOKEN: ${{ secrets.WAGO_ADDON_API }}
+
+      - name: Upload to WoWInterface
+        run: scripts/upload-wowinterface.sh "$GITHUB_REF_NAME" .release/*.zip RELEASE_NOTES.md
+        env:
+          WOWI_API_TOKEN: ${{ secrets.BPM_WOWINTERFACE_GITHUB }}

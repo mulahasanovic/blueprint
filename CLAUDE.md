@@ -194,8 +194,8 @@ the player), separators `; ,`, comments/meta lines.
   `Player:` lines) and `docs/CHANGELOG-dev.md` (developers, every commit); after merging,
   `scripts/release.sh tag X.Y.Z` pushes the user's signed tag, and the Release workflow publishes a
   **GitHub Release** (alphas and betas as pre-releases, notes generated). Details:
-  `docs/releasing.md`. Uploading to CurseForge/Wago/WoWInterface and the website are parked: don't
-  add them.
+  `docs/releasing.md`. It also uploads to each store whose project ID is in the TOC (CurseForge, Wago,
+  WoWInterface); keys are repository secrets. A website is parked: don't add one.
 
 ## Prior art to study (don't copy code without checking licences)
 

@@ -1,6 +1,6 @@
 # Releasing
 
-Releases go to **GitHub Releases** only (stores are parked). One branch, `main`, with SemVer tags.
+Releases go to **GitHub Releases** and the add-on stores (see [below](#the-add-on-stores)). One branch, `main`, with SemVer tags.
 Changelogs come from Conventional Commits: `CHANGELOG.md` for players (only `Player:` lines) and
 `docs/CHANGELOG-dev.md` for developers (every commit).
 
@@ -33,6 +33,20 @@ Tag it directly, no PR: `scripts/release.sh tag 0.2.0-beta.1`. The workflow gene
 notes from `Player:` lines since the last full release and publishes a **pre-release**. Nothing is
 committed. `ignore_tags = "alpha|beta"` in both cliff configs means the next full release's notes
 cover the whole cycle.
+
+## The add-on stores
+
+The same workflow uploads the same zip and notes to each store whose project ID is in
+`BlueprintMacro.toc`. Without its line, a store is skipped.
+
+| Store | Line in the TOC | Secret on GitHub | Uploaded by |
+|---|---|---|---|
+| CurseForge | `## X-Curse-Project-ID: 123456` | `BPM_CURSE_GITHUB` | the packager |
+| Wago Addons | `## X-Wago-ID: abcd1234` | `WAGO_ADDON_API` | the packager |
+| WoWInterface | `## X-WoWI-ID: 12345` | `BPM_WOWINTERFACE_GITHUB` | `scripts/upload-wowinterface.sh` |
+
+The IDs are public, the keys aren't: they're only in the repository's secrets. CurseForge and Wago mark
+alphas and betas by the tag's name; WoWInterface has no such mark.
 
 ## Tools
 

@@ -5,6 +5,7 @@
 ## IconTexture: Interface\Icons\INV_Misc_Note_01
 ## Version: @project-version@
 ## SavedVariables: BlueprintMacroDB
+## X-Wago-ID: aN08mANj
 
 Locales\enUS.lua
 
