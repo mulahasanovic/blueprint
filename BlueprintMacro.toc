@@ -2,7 +2,7 @@
 ## Title: Blueprint Macro
 ## Notes: Read, build and understand macros as a visual graph.
 ## Author: mulahasanovic
-## IconTexture: Interface\Icons\INV_Misc_Note_01
+## IconTexture: Interface\AddOns\BlueprintMacro\Media\icon.tga
 ## Version: @project-version@
 ## SavedVariables: BlueprintMacroDB
 ## X-Wago-ID: aN08mANj

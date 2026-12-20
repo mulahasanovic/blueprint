@@ -1,3 +1,5 @@
+<img src="docs/images/icon.png" alt="A keyboard drawn as a blueprint" width="140" align="right">
+
 # Blueprint Macro
 
 [![Build status](https://github.com/mulahasanovic/blueprint/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/mulahasanovic/blueprint/actions/workflows/ci.yml)
@@ -55,6 +57,11 @@ with:
 ## Made with AI
 
 Blueprint Macro is built with the help of AI (Claude). I decide what goes in, and I test it in the game myself.
+
+## Buy me a coffee
+
+Blueprint Macro is free and stays free. If it helps you and you'd like to say thanks, you can
+[buy me a coffee](https://buymeacoffee.com/sead1dev).
 
 ## For developers
 

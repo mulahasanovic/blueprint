@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Copy the add-on into the WoW: Forever AddOns folder (dev build, debug files included).
-# Only plain text files are copied. Nothing touches the running game: it reads them on /reload.
+# Only plain text files and our icon are copied. Nothing touches the running game: it reads them on /reload.
 #
 # Override the target in .env.local:  WOW_ADDONS_DIR="/mnt/c/.../_forever_/Interface/AddOns"
 set -euo pipefail
@@ -25,7 +25,7 @@ mkdir -p "$target"
 
 # Copy only what the add-on loads: an allow-list, so dev folders never reach the game.
 items=()
-for item in BlueprintMacro.toc LICENSE Core Locales Debug Macro Model UI Libs; do
+for item in BlueprintMacro.toc LICENSE Core Locales Debug Macro Media Model UI Libs; do
     [ -e "$root/$item" ] && items+=("$item")
 done
 (cd "$root" && rsync -rtR --delete --delete-excluded --itemize-changes "${items[@]}" "$target/")

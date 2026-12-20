@@ -110,6 +110,7 @@ contains a clean `BlueprintMacro/` folder.
     ExamplePicker.lua  the window with ready-made macros, next to the main one (Core/Examples.lua: ours, spells as IDs)
     Drops.lua      takes spells and items from Blizzard's spellbook and bags; no spell panel of our own
     MacroList/     the player's existing macros, import/export, save to slot
+  Media/icon.tga  our icon in the game (64x64, 32-bit); docs/images/icon.svg and .png for everything else
   Locales/     enUS first; all user-facing strings go through L[]
   Debug/       in-game test harness (/bpm debug): cases, runner, report. Listed in the TOC
                inside #@debug@ … #@end-debug@, so packaged releases leave it out
