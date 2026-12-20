@@ -1,6 +1,14 @@
 # Changelog
 
 
+## v0.1.0-beta.2 (2026-12-20)
+
+### New
+
+- Ready-made macros open in a window of their own. Click through them and watch the graph and the code change, then go back to your own macro.
+- Blueprint Macro has its own icon in the add-on list and the add-on menu by the minimap.
+
+
 ## v0.1.0-beta.1 (2026-12-20)
 
 The first beta: start from ready-made macros for your class, build cast sequences in the graph, and pick your colours.
