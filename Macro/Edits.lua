@@ -7,7 +7,8 @@
 --   badText         a name or unit that would be read as something else (it has ; [ ] or a line break)
 --   needsCondition  an option without conditions would always match and block those after it
 --   always          the option has no condition, so there is nothing to add an "or" to
---   sequence        the steps of a sequence can't be edited here
+--   sequence        a sequence has steps, not one action: use the step edits
+--   lastStep        a sequence's only step can't go; its option can
 -- Edits touch only their own part of the text, and write it in house style.
 local _, ns = ...
 ns.Macro = ns.Macro or {}
@@ -209,6 +210,22 @@ local function dropItems(at, dropped)
     return edits
 end
 
+-- Reorders texts between their places: slots are { s, e } spans, and slot `from` goes to place `to`.
+local function reorder(text, slots, from, to)
+    local order = {}
+    for i in ipairs(slots) do
+        order[i] = i
+    end
+    table.insert(order, to, table.remove(order, from))
+    local edits = {}
+    for i, was in ipairs(order) do
+        if was ~= i then
+            edits[#edits + 1] = replace(slots[i].s, slots[i].e, sub(text, slots[was].s, slots[was].e))
+        end
+    end
+    return edits
+end
+
 ---------------------------------------------------------------- conditions and target
 
 -- Both can't be true, or say the same: the new one takes the old one's place.
@@ -317,7 +334,10 @@ function Edits.setAction(result, id, name)
     end
     name = spellText(name)
     if at.cmd.mode == "list" then
-        return nil, "sequence"
+        if at.clause and #Edits.stepRuns(at.clause.action) > 0 then
+            return nil, "sequence"
+        end
+        return Edits.addStep(result, id, name)
     elseif not name then
         return nil, "badText"
     elseif not at.clause then
@@ -330,6 +350,162 @@ function Edits.setAction(result, id, name)
     end
     local spaced = #clause.groups > 0 or at.index > 1
     return { insert(action.s, (spaced and " " or "") .. name) }
+end
+
+---------------------------------------------------------------- the steps of a sequence
+
+-- Equal neighbours are one run, "Frostbolt x3": { first, last, text, steps = { Action, ... } }, first and last
+-- being step numbers. Empty steps are in none: the game skips them.
+function Edits.stepRuns(sequence)
+    local runs = {}
+    for i, step in ipairs(sequence.steps) do
+        local last = runs[#runs]
+        if step.kind ~= "empty" and last and last.text == step.text then
+            last.last, last.steps[#last.steps + 1] = i, step
+        elseif step.kind ~= "empty" then
+            runs[#runs + 1] = { first = i, last = i, text = step.text, steps = { step } }
+        end
+    end
+    return runs
+end
+
+-- id: a sequence ("1.1.seq"), one of its steps, or its option. Returns the sequence's place as find() does, its
+-- runs, and the number of the run the step is in (nil when the id names no step).
+local function sequenceAt(result, id)
+    local clause, step = tostring(id):match("^(%d+%.%d+)%.seq%.?(%d*)$")
+    local at, reason = find(result, clause or id)
+    if not at or not at.clause or at.group or at.clause.action.type ~= "sequence" then
+        return nil, reason or "notThere"
+    end
+    local runs, number = Edits.stepRuns(at.clause.action), tonumber(step)
+    for i, run in ipairs(runs) do
+        if number and number >= run.first and number <= run.last then
+            return at, runs, i
+        end
+    end
+    if number then
+        return nil, "notThere"
+    end
+    return at, runs
+end
+
+-- A comma would make two steps of it, and reset= something else.
+local function stepText(name)
+    name = plain(name, "[;,%[%]\r\n]")
+    return name and not name:lower():find("^reset=") and name or nil
+end
+
+-- A new last step. id: the sequence, its option, or a command that has nothing yet. The edits' step field
+-- is the new step's number.
+function Edits.addStep(result, id, name)
+    name = stepText(name)
+    if not name then
+        return nil, "badText"
+    end
+    local command = find(result, id)
+    if command and not command.clause and command.cmd and command.cmd.mode == "list"
+        and #(command.cmd.clauses or {}) == 0 then
+        local edits = fillCommand(command, name)
+        edits.step = 1
+        return edits
+    end
+    local at, reason = sequenceAt(result, id)
+    if not at then
+        return nil, reason
+    end
+    local sequence = at.clause.action
+    local count = #sequence.steps
+    local last = sequence.steps[count]
+    if last.kind ~= "empty" then
+        return { insert(last.e + 1, ", " .. name), step = count + 1 }
+    end
+    local spaced = count > 1 or sequence.reset or #at.clause.groups > 0 or at.index > 1
+    return { insert(last.s, (spaced and " " or "") .. name), step = count }
+end
+
+-- Another spell or item for a step and its equal neighbours.
+function Edits.setStep(result, id, name)
+    local at, runs, i = sequenceAt(result, id)
+    name = stepText(name)
+    if not i then
+        return nil, at and "notThere" or runs
+    elseif not name then
+        return nil, "badText"
+    end
+    local edits = {}
+    for _, step in ipairs(runs[i].steps) do
+        edits[#edits + 1] = replace(step.s, step.e, name)
+    end
+    return edits
+end
+
+-- How many times in a row the step is there.
+function Edits.repeatStep(result, id, times)
+    local at, runs, i = sequenceAt(result, id)
+    if not i or times < 1 then
+        return nil, at and "notThere" or runs
+    end
+    local steps = runs[i].steps
+    if times > #steps then
+        return { insert(steps[#steps].e + 1, (", " .. runs[i].text):rep(times - #steps)) }
+    elseif times < #steps then
+        return { replace(steps[times].e + 1, steps[#steps].e, "") }
+    end
+    return {}
+end
+
+-- With its equal neighbours.
+function Edits.removeStep(result, id)
+    local at, runs, i = sequenceAt(result, id)
+    if not i then
+        return nil, at and "notThere" or runs
+    elseif #runs == 1 then
+        return nil, "lastStep"
+    end
+    local steps = runs[i].steps
+    if i == #runs then
+        local before = runs[i - 1].steps
+        return { replace(before[#before].e + 1, steps[#steps].e, "") }
+    end
+    return { replace(steps[1].s, runs[i + 1].steps[1].s - 1, "") }
+end
+
+-- to: the number of the run whose place it gets. Equal neighbours move together. The edits' step field is the
+-- step's new number.
+function Edits.moveStep(result, id, to)
+    local at, runs, i = sequenceAt(result, id)
+    if not i or not runs[to] then
+        return nil, at and "notThere" or runs
+    end
+    local slots, order = {}, {}
+    for k, run in ipairs(runs) do
+        slots[k], order[k] = { s = run.steps[1].s, e = run.steps[#run.steps].e }, run
+    end
+    local edits = reorder(textOf(result), slots, i, to)
+    table.insert(order, to, table.remove(order, i))
+    edits.step = runs[1].first
+    for k = 1, to - 1 do
+        edits.step = edits.step + order[k].last - order[k].first + runs[k + 1].first - runs[k].last
+    end
+    return edits
+end
+
+-- When the sequence starts over: "5/target", or nil for never.
+function Edits.setReset(result, id, value)
+    local at, runs = sequenceAt(result, id)
+    if not at then
+        return nil, runs
+    elseif value and (value == "" or value:find("[%s;%[%]]")) then
+        return nil, "badText"
+    end
+    local sequence = at.clause.action
+    local key, old, first = sequence.spans.resetKey, sequence.spans.resetValue, sequence.steps[1]
+    if not key then
+        return value and { insert(first.s, "reset=" .. value .. " ") } or {}
+    elseif value then
+        return { replace(key.s, (old or key).e, "reset=" .. value) }
+    end
+    return { replace(key.s, first.s - 1, "") }
 end
 
 ---------------------------------------------------------------- options (Clauses)
@@ -385,22 +561,6 @@ function Edits.removeOption(result, id)
         return { replace(clauses[i - 1].e + 1, clauses[i].e, "") }
     end
     return { replace(clauses[i].s, clauses[i + 1].s - 1, "") }
-end
-
--- Reorders texts between their places: slots are { s, e } spans, and slot `from` goes to place `to`.
-local function reorder(text, slots, from, to)
-    local order = {}
-    for i in ipairs(slots) do
-        order[i] = i
-    end
-    table.insert(order, to, table.remove(order, from))
-    local edits = {}
-    for i, was in ipairs(order) do
-        if was ~= i then
-            edits[#edits + 1] = replace(slots[i].s, slots[i].e, sub(text, slots[was].s, slots[was].e))
-        end
-    end
-    return edits
 end
 
 -- to: the place it gets among the command's options.

@@ -181,7 +181,7 @@ function widgets.settleSoon()
     local now = typed
     if doc.pending then
         C_Timer.After(SETTLE, function()
-            if now == typed and doc.pending then
+            if now == typed and doc.pending and frame:IsShown() then -- hidden: when it opens again
                 widgets.code:settle()
             end
         end)
@@ -222,6 +222,7 @@ local opened = 0
 -- Puts a stored macro into the window (from the grid, after Save, or for Revert).
 function widgets.load(entry)
     opened = opened + 1
+    widgets.iconPicker.hide() -- its icon was meant for the macro before
     UI.open = { tab = entry.tab, name = entry.name, body = entry.body or "", icon = entry.icon }
     UI.pendingIcon = nil
     widgets.macroBar.selected = entry.name
@@ -235,16 +236,54 @@ end
 
 function widgets.newMacro()
     opened = opened + 1
+    widgets.iconPicker.hide() -- its icon was meant for the macro before
     UI.open = nil
     UI.pendingIcon = nil
     widgets.macroBar.selected = nil
     widgets.macroBar:refresh()
     widgets.nameBox:SetText("")
     widgets.graph:home()
+    widgets.explainScroll:SetVerticalScroll(0)
     widgets.code:load("")
     tell("")
     widgets.nameBox:SetFocus()
     widgets.updateActions()
+end
+
+-- Has the open macro, or a new one, anything that isn't saved?
+local function isDirty()
+    local open = UI.open
+    if not open then
+        return doc.text ~= ""
+    end
+    return doc.text ~= open.body or widgets.nameBox:GetText() ~= open.name or UI.pendingIcon ~= nil
+end
+
+-- Would opening something else lose work? Not for a ready-made macro that's still as it was.
+local function isAtRisk()
+    local name, example = widgets.nameBox:GetText(), widgets.example
+    if not UI.open and not UI.pendingIcon and example and doc.text == example.text and name == example.name then
+        return false
+    end
+    return isDirty() or not UI.open and (name ~= "" or UI.pendingIcon ~= nil)
+end
+
+-- Puts a ready-made macro in the window as a new one (#76): it's only added with Save.
+function widgets.openExample(row)
+    local function open()
+        widgets.newMacro()
+        widgets.nameBox:ClearFocus()
+        widgets.nameBox:SetText(row.name)
+        widgets.code:load(row.text)
+        widgets.example = row
+        tell(L.EXAMPLES_OPENED)
+        widgets.updateActions()
+    end
+    if isAtRisk() then
+        widgets.confirm.ask(L.EXAMPLES_UNSAVED, open)
+    else
+        open()
+    end
 end
 
 function widgets.saveMacro()
@@ -338,9 +377,18 @@ local function macroIcons()
     return out
 end
 
+function widgets.shorten()
+    widgets.iconPicker.hide()
+    widgets.shortenPreview:open(doc)
+end
+
 function widgets.chooseIcon()
+    if widgets.iconPicker.isShown() then -- a second click closes it
+        widgets.iconPicker.hide()
+        return
+    end
     local current = UI.pendingIcon or (UI.open and UI.open.icon) or UI.MacroStore.QUESTION_MARK
-    widgets.iconPicker:open(current, macroIcons())
+    widgets.iconPicker:open(current, macroIcons(), widgets.iconButton)
 end
 
 -- Title, unsaved marker and which buttons are available.
@@ -350,8 +398,7 @@ function widgets.updateActions()
     end
     local open = UI.open
     local name = widgets.nameBox:GetText()
-    local dirty = (open and (doc.text ~= open.body or name ~= open.name or UI.pendingIcon ~= nil))
-        or (not open and doc.text ~= "")
+    local dirty = isDirty()
     local icon = UI.pendingIcon or (open and open.icon) or UI.MacroStore.QUESTION_MARK
     widgets.iconButton.tex:SetTexture(UI.IconList.texture(icon))
     local shown = (name ~= "" and name) or (open and open.name) or L.ADDON_TITLE
@@ -437,6 +484,7 @@ local function problemRow(i)
     row.text:SetPoint("TOPLEFT", 18, -2)
     row.text:SetJustifyH("LEFT")
     row.text:SetWordWrap(true)
+    UI.Theme.words(row.text, "text")
     row.fix = CreateFrame("Button", nil, row, "UIPanelButtonTemplate")
     row.fix:SetSize(60, 20)
     row.fix:SetPoint("TOPRIGHT", -2, 0)
@@ -457,7 +505,7 @@ function widgets.showProblems(rows)
         row.text:SetText(data.text)
         if data.shorten then
             row.fix:SetText(L.UI_SHORTEN)
-            row.fix:SetScript("OnClick", function() widgets.shortenPreview:open(doc) end)
+            row.fix:SetScript("OnClick", function() widgets.shorten() end)
         elseif data.fix then
             row.fix:SetText(data.fixText)
             row.fix:SetScript("OnClick", function()
@@ -543,7 +591,7 @@ local function showRows(list)
             fs:SetJustifyH("LEFT")
             fs:SetWordWrap(true)
             fs.band = child:CreateTexture(nil, "BACKGROUND") -- behind the sentence the cursor is in
-            fs.band:SetColorTexture(UI.Theme.rgba("band"))
+            UI.Theme.fill(fs.band, "band")
             fs.band:SetPoint("TOPLEFT", fs, "TOPLEFT", -4, 2)
             fs.band:SetPoint("BOTTOMRIGHT", fs, "BOTTOMRIGHT", 4, -2)
             rows[i] = fs
@@ -713,9 +761,9 @@ local function buildGraphPane(pane)
             elseif add == "when" then
                 pick(node .. ".cmd")
                 panel:open(node .. ".cmd", { picking = true, conditions = true })
-            elseif add == "or" then
+            elseif add == "or" or add == "step" then
                 pick(node)
-                panel:open("+or." .. node)
+                panel:open("+" .. add .. "." .. node)
             else
                 unmark()
             end
@@ -880,6 +928,9 @@ local function buildRoomButtons(codeBox)
     local expand = button(widgets.macroRow, L.UI_HIDE_MACROS, function() setExpanded(not widgets.expanded) end)
     expand:SetPoint("TOPRIGHT", widgets.macroRow, "TOPRIGHT", 0, -5)
     tip(expand, L.UI_HIDE_MACROS_TIP)
+    local colours = button(widgets.macroRow, L.UI_COLOURS, function(self) UI.Settings.menu(self) end)
+    colours:SetPoint("RIGHT", expand, "LEFT", -4, 0)
+    tip(colours, L.UI_COLOURS_TIP)
     local out = button(frame, L.UI_GRAPH_OUT, function() setGraphOut(not widgets.graphOut) end)
     out:SetPoint("TOPRIGHT", codeBox, "BOTTOMRIGHT", 0, -5)
     local fitButton = button(frame, L.UI_GRAPH_FIT, function()
@@ -890,6 +941,7 @@ local function buildRoomButtons(codeBox)
     tip(fitButton, L.UI_GRAPH_FIT_TIP)
     local zoom = fitButton:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
     zoom:SetPoint("RIGHT", fitButton, "LEFT", -6, 0)
+    UI.Theme.words(zoom, "muted")
     -- Right of the checkboxes.
     widgets.undo = button(frame, L.EDIT_UNDO, function() widgets.code:undo() end)
     widgets.redo = button(frame, L.EDIT_REDO, function() widgets.code:undo(true) end)
@@ -942,17 +994,21 @@ local function buildEditing()
                 widgets.followCaret(nil) -- it kept its block lit
             end
         end,
-        shorten = function() widgets.shortenPreview:open(doc) end,
+        shorten = function() widgets.shorten() end,
         refuse = refuse,
     })
 end
 
 ---------------------------------------------------------------- showing the document
 
-local function refresh(d, settled)
+local function paintCounter(d)
     local near = d.limit - d.count < NEAR_LIMIT
-    widgets.counter:SetFormattedText(L.UI_COUNTER, d.count, d.limit)
     widgets.counter:SetTextColor(UI.Theme.rgba(d.over and "error" or near and "warning" or "counter"))
+end
+
+local function refresh(d, settled)
+    widgets.counter:SetFormattedText(L.UI_COUNTER, d.count, d.limit)
+    paintCounter(d)
     local picked = settled and widgets.picked
     if not settled then
         widgets.pinned, widgets.picked = false, nil
@@ -970,6 +1026,27 @@ local function refresh(d, settled)
     widgets.problemsTitle:SetFormattedText(L.UI_PROBLEMS, #rows)
     widgets.showProblems(rows)
 end
+
+-- Another colour preset was picked (#62): the same macro in the same place, drawn again.
+UI.Theme.onChange(function()
+    if not frame then
+        return
+    end
+    paintCounter(doc)
+    local followed, scroll = widgets.followed, widgets.explainScroll:GetVerticalScroll()
+    showRows(UI.ExplainText.rows(doc))
+    widgets.followed = followed
+    for i, row in ipairs(widgets.rowList) do
+        if followed and followed.rows[i] then
+            widgets.showRow(widgets.rows[i], row, followed)
+        end
+    end
+    widgets.explainScroll:SetVerticalScroll(scroll)
+    widgets.graph:draw()
+    widgets.showProblems(UI.ProblemText.rows(doc))
+    widgets.code:recolour()
+    widgets.editPanel:refresh()
+end)
 
 ---------------------------------------------------------------- the window
 
@@ -1075,13 +1152,21 @@ local function build()
     widgets.iconButton = iconButton
     local new = button(frame, L.UI_NEW, function() widgets.newMacro() end)
     new:SetPoint("LEFT", iconButton, "RIGHT", 10, 0)
+    local examples = button(frame, L.UI_EXAMPLES, function()
+        widgets.iconPicker.hide()
+        widgets.examples:open()
+    end)
+    examples:SetPoint("LEFT", new, "RIGHT", 4, 0)
     local save = button(frame, L.UI_SAVE, function() widgets.saveMacro() end)
-    save:SetPoint("LEFT", new, "RIGHT", 4, 0)
+    save:SetPoint("LEFT", examples, "RIGHT", 4, 0)
     local revert = button(frame, L.UI_REVERT, function() widgets.revertMacro() end)
     revert:SetPoint("LEFT", save, "RIGHT", 4, 0)
     local delete = button(frame, L.UI_DELETE, function() widgets.deleteMacro() end)
     delete:SetPoint("LEFT", revert, "RIGHT", 4, 0)
     widgets.save, widgets.revert, widgets.delete = save, revert, delete
+    for _, b in ipairs({ new, examples, save, revert, delete }) do -- leaves room for what came of them
+        b:SetWidth(math.max(60, b:GetTextWidth() + 24))
+    end
     local status = frame:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
     status:SetPoint("LEFT", delete, "RIGHT", 10, 0)
     status:SetPoint("RIGHT", frame, "RIGHT", -16, 0)
@@ -1091,6 +1176,7 @@ local function build()
     -- The code box, always visible.
     local codeBox = create("Frame", frame, "InsetFrameTemplate")
     widgets.codeBox = codeBox
+    UI.Theme.pane(codeBox)
     layoutCode(false)
     buildCodePane(codeBox)
     buildEditing()
@@ -1130,6 +1216,7 @@ local function build()
     problemsBox:SetPoint("BOTTOMLEFT", 12, 12)
     problemsBox:SetPoint("BOTTOMRIGHT", -12, 12)
     problemsBox:SetHeight(PROBLEMS_HEIGHT)
+    UI.Theme.pane(problemsBox)
     local problemsTitle = frame:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
     problemsTitle:SetPoint("BOTTOMLEFT", problemsBox, "TOPLEFT", 2, 3)
     local pScroll = scrolling(problemsBox)
@@ -1156,6 +1243,7 @@ local function build()
     UI.GraphWindow.grip(frame, function() saveWindow() end)
     for _, id in ipairs(PANE_IDS) do
         local pane = create("Frame", host, "InsetFrameTemplate")
+        UI.Theme.pane(pane)
         PANE_BUILDERS[id](pane)
         widgets.panes[id] = pane
     end
@@ -1167,22 +1255,35 @@ local function build()
     table.insert(UISpecialFrames, FRAME_NAME)
 
     -- Native sounds on open and close; overlay panels never outlive the window.
-    frame:HookScript("OnShow", function() UI.Sound("IG_CHARACTER_INFO_OPEN") end)
+    frame:HookScript("OnShow", function()
+        UI.Sound("IG_CHARACTER_INFO_OPEN")
+        widgets.settleSoon()
+    end)
     frame:HookScript("OnHide", function()
         UI.Sound("IG_CHARACTER_INFO_CLOSE")
         widgets.iconPicker.hide()
+        widgets.examples.hide()
         widgets.shortenPreview.hide()
         widgets.confirm.hide()
+        ns.SpellNames.forget()
     end)
 
     widgets.confirm = UI.Confirm.build(frame)
     widgets.shortenPreview = UI.ShortenPreview.build(frame, function(text)
         widgets.code:replace(text, #text)
     end)
+    widgets.examples = UI.ExamplePicker.build(frame, function(row) widgets.openExample(row) end)
     widgets.iconPicker = UI.IconPicker.build(frame, function(icon)
         UI.pendingIcon = icon
         widgets.updateActions()
-    end)
+    end, {
+        load = function() return ns.db and ns.db.window.iconAt end,
+        save = function(at)
+            if ns.db then
+                ns.db.window.iconAt = at
+            end
+        end,
+    })
 
     -- Until the draft is restored, the empty start-up text must not count as "nothing unsaved":
     -- that wiped every draft on the first /bpm after a reload (found in game).

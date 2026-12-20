@@ -46,6 +46,19 @@ describe("Reorder", function()
         assert.are.equal(168, Reorder.at(items, items[1].place, 170).y) -- down: below it
     end)
 
+    it("takes a sequence's steps apart, with the line right at their edges", function()
+        local box = card("1.1.seq", 100, 10, 150, 100)
+        local function part(node, top, place) return { node = node, top = top, height = 15,
+            moves = place and { place = place } or nil } end
+        box.content = { parts = { part("1.1.seq", 20), part("1.1.seq.1", 35, 1), part("1.1.seq.3", 50, 2) } }
+        local items = Reorder.items({ card("1.cmd", 10, 10, 60, 40), box },
+            { edit = "moveStep", id = "1.1.seq.3", place = 2, places = { 1, 2 } })
+        assert.are.equal(2, #items)
+        assert.are.same({ 60, 75, 3 }, { items[2].top, items[2].bottom, items[2].part })
+        assert.are.same({ place = 1, y = 45, left = 100, right = 250 }, Reorder.at(items, 2, 20))
+        assert.are.equal(75, Reorder.at(items, 1, 90).y)
+    end)
+
     it("stays on both sides of its own place", function()
         local items = Reorder.items(CARDS, { edit = "moveOption", id = "2.2", place = 2, places = { 1, 2, 3 } })
         assert.is_nil(Reorder.at(items, 2, 40))

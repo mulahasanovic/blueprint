@@ -22,11 +22,11 @@ local function isNote(line)
         and (line.kind == "meta" or cmd.inert or cmd.mode == "raw" or line.spans.indent ~= nil)
 end
 
--- The icon of a spell or item, or unknown = true when the lookups couldn't find it.
+-- The icon of a spell or item and who a spell is for, or unknown = true when the lookups couldn't find it.
 local function addSpell(ctx, out, action)
     local found = ctx.report.resolved[action]
     if found then
-        out.icon = found.icon
+        out.icon, out.side = found.icon, found.side
     elseif ctx.notFound[action.s] or (action.spans.name and ctx.notFound[action.spans.name.s]) then
         out.unknown = true
     end
@@ -70,16 +70,13 @@ end
 -- Equal neighbours become one step with a count and every step's node.
 local function steps(ctx, cmd, sequence)
     local out = {}
-    for _, step in ipairs(sequence.steps) do
-        local segments = ctx.phrases.step(cmd, step)
-        local last = out[#out]
-        if segments and last and last.text == step.text then
-            last.count = last.count + 1
-            last.nodes[last.count] = step.id
-        elseif segments then
-            local entry = { text = step.text, count = 1, nodes = { step.id }, segments = segments }
-            out[#out + 1] = addSpell(ctx, entry, step)
+    for i, run in ipairs(ns.Macro.Edits.stepRuns(sequence)) do
+        local entry = { text = run.text, count = #run.steps, nodes = {},
+            segments = ctx.phrases.step(cmd, run.steps[1]) }
+        for k, step in ipairs(run.steps) do
+            entry.nodes[k] = step.id
         end
+        out[i] = addSpell(ctx, entry, run.steps[1])
     end
     return out
 end

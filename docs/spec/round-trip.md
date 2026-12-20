@@ -127,6 +127,9 @@ caller checks the 255 limit on the new text.
 | `negate(result, id, negated)` | Adds or removes `no`; the typed spelling stays. |
 | `setTarget(result, id, unit?)` | Sets, changes (the one that counts) or removes the Target override. |
 | `setAction(result, id, name)` | Replaces or fills in the spell or item, `!` and rank included. |
+| `addStep(result, id, name)` | A new last step for a Sequence (its id, its Clause's, or a Command without one). |
+| `setStep(result, id, name)`, `repeatStep(result, id, times)`, `removeStep(result, id)`, `moveStep(result, id, to)` | Work on a step with its equal neighbours: a run (`Edits.stepRuns`). `to` is a run's number. |
+| `setReset(result, id, value?)` | `"5/target"`, or `nil` to take `reset=` away. |
 | `addOption(result, cmdId, { conditions, unit?, name? })` | A new Clause above the first one that always matches, or at the end. Needs a Condition. |
 | `removeOption(result, id)`, `moveOption(result, id, to)` | `to` is a Clause number. Removing the last Clause removes the Line. |
 | `addGroup(result, id, { conditions?, unit? })`, `removeGroup(result, id)` | An "or" for a Clause that has a group. |
@@ -135,7 +138,8 @@ caller checks the 255 limit on the new text.
 | `setTooltip(result, on)` | Adds `#showtooltip`, or removes every `#showtooltip` and `#show`. |
 
 Reasons: `notThere`, `inert` (an unclosed `[`), `badText` (a name or unit with `;`, brackets or a line
-break), `needsCondition`, `always` (nothing to add an "or" to), `sequence` (steps can't be edited yet).
+break), `needsCondition`, `always` (nothing to add an "or" to), `sequence` (it has steps: use the step edits), `lastStep`
+(a Sequence's only step can't go). `addStep` and `moveStep` also return the step's number, as `edits.step`.
 
 - **`[]` stays** in two cases: as one of several groups, and next to Ignored text. `a [combat] b` without
   its group would be the spell `a b`.

@@ -36,4 +36,11 @@ describe("Search", function()
         assert.are.same({}, names("nothing"))
         assert.are.equal("Lesser Heal", SPELLS[1].name) -- the list itself stays as it was
     end)
+
+    it("puts lower ranks first, but names that start with the search before them", function()
+        local out = {}
+        local function rank(s) return s.name == "Lesser Heal" and 0 or 1 end
+        for i, s in ipairs(Search.filter(SPELLS, "heal", rank)) do out[i] = s.name end
+        assert.are.same({ "Heal", "Healing Rain", "Lesser Heal", "Flash Heal" }, out)
+    end)
 end)

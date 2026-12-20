@@ -130,6 +130,8 @@ command("stopspelltarget")
 command("stopmacro")
 command("usetoy", "item")
 command("userandom", "item")
+command("castsequence", "spell")
+command("castrandom", "spell")
 command("equip", "item")
 command("equipslot", "slot")
 command("equipset", "name")
@@ -170,6 +172,17 @@ command("outfit", "number")
 command("settitle", "name")
 command("click", "name")
 command("duel")
+
+-- Commands without a name or spell that still act on the [@unit] they're given, beyond those whose sentence
+-- names one (Explainer's aim).
+Choices.AIMED = { petmoveto = true, ping = true, maintank = true, maintankoff = true, mainassist = true,
+    mainassistoff = true }
+
+-- When a /castsequence starts over: { word or seconds, simple? }.
+Choices.RESETS = { { word = "target", simple = true }, { word = "combat", simple = true }, { word = "shift" },
+    { word = "ctrl" }, { word = "alt" }, { seconds = "3", simple = true }, { seconds = "5", simple = true },
+    { seconds = "10", simple = true }, { seconds = "30" } }
+Choices.MOST_TIMES = 5 -- how often a step is offered in a row
 
 -- Conditions that can't both be true: adding one takes the other away.
 Choices.OPPOSITE = { help = "harm", harm = "help" }

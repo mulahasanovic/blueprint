@@ -41,6 +41,15 @@ insulate("UI.CodeView", function()
         plainEverywhere("/cast Smite")
     end)
 
+    it("colours by what's known after a pause, even if the caret had moved on", function()
+        view:load("/cast Smite")
+        view.typedAt = -1 -- typed somewhere else than where the caret is now
+        local settled = {}
+        view.onChange = function(text) return ns.Macro.Parser.parse(text).tokens, settled end
+        view:settle()
+        assert.are.equal(settled, view.diagnostics)
+    end)
+
     it("keeps the cursor after each typed letter, and re-colours as the text becomes a command", function()
         for letter in ("/cast [mod] Smite"):gmatch(".") do
             env.type(letter)

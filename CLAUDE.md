@@ -96,7 +96,9 @@ contains a clean `BlueprintMacro/` folder.
     Profiles/      Client profiles: one table per WoW client (commands, conditionals, limit,
                    in-game facts). Forever only for now. Spec: docs/spec/profiles.md
   UI/
-    Theme.lua      every colour, named by purpose. UI code never writes a colour itself
+    Theme.lua      every colour, named by purpose, and the presets (Theme.use). UI code never writes a colour
+                   itself: ask while drawing, or Theme.fill for a texture that's painted once
+    Settings.lua   the colour choice: the Colours menu and our page in the game's add-on settings
     MainFrame.lua  window, mode toggle (Graph / Code / Split), Simple/Advanced switch
     Canvas/        the graph pane: block texts, links to the code, camera (no frames), then widgets
     EditPanel/     the panel next to a clicked block: Choices (what it offers), Content (what it shows,
@@ -104,6 +106,8 @@ contains a clean `BlueprintMacro/` folder.
     Room.lua, GraphWindow.lua  the graph in its own window; windows never leave the game screen
     CodeView/      multi-line EditBox with colouring, line ↔ node mapping
     Insert.lua     what a dropped or Shift-clicked spell or item becomes in the code (no frames)
+    IconPicker.lua the small icon window (GraphWindow.shell); it closes when another macro opens
+    ExamplePicker.lua  the list of ready-made macros (Core/Examples.lua: ours, spells as IDs)
     Drops.lua      takes spells and items from Blizzard's spellbook and bags; no spell panel of our own
     MacroList/     the player's existing macros, import/export, save to slot
   Locales/     enUS first; all user-facing strings go through L[]

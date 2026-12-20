@@ -4,7 +4,7 @@ local L = ns.L
 -- SavedVariables schema. Bump CURRENT and add migrations[CURRENT] for every change.
 -- Migrations restructure old data and never read DEFAULTS; defaults fill missing keys afterwards,
 -- so a new default reaches every user (CLAUDE.md → SavedVariables).
-local CURRENT = 2
+local CURRENT = 3
 
 local migrations = {
     [1] = function(db)
@@ -13,11 +13,14 @@ local migrations = {
     -- 2 (#34): drafts per character and window settings. Both are new keys, which the defaults add;
     -- nothing old needs reshaping.
     [2] = function() end,
+    -- 3 (#62): the colour preset, a new key.
+    [3] = function() end,
 }
 
 local DEFAULTS = {
     drafts = {}, -- ["Name-Realm"] = { text, open = { tab, name }, icon }
     window = {}, -- point, x, y, panes, advanced (nil: Simple)
+    theme = "auto", -- the colours: a preset from UI/Theme.lua, or "auto" (UI/Settings.lua)
 }
 
 -- Fills keys that are missing (recursively for tables), never overwriting saved values.

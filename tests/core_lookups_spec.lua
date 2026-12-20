@@ -32,7 +32,7 @@ local function load()
     for _, path in ipairs({ "Core/Lookups.lua", "Core/ClassSpells.lua", "Core/SpellNames.lua" }) do
         files[#files + 1] = path
     end
-    return env.load(files)
+    return env.load(files), env
 end
 
 describe("Core/Lookups", function()
@@ -128,6 +128,118 @@ describe("Core/Lookups", function()
         end)
     end)
 
+    insulate("keeping the spell list", function()
+        local ns, env, reads, items
+        before_each(function()
+            _G.Enum = { SpellBookSpellBank = { Player = 0 } }
+            _G.issecretvalue = function(v) return v == "secret" end
+            reads, items = 0, { { name = "Smite", iconID = 1, spellID = 585 } }
+            _G.C_SpellBook = {
+                GetNumSpellBookSkillLines = function() return 1 end,
+                GetSpellBookSkillLineInfo = function() return { itemIndexOffset = 0, numSpellBookItems = #items } end,
+                GetSpellBookItemInfo = function(index)
+                    reads = reads + 1
+                    return items[index]
+                end,
+            }
+            ns, env = load()
+        end)
+
+        it("reads the spellbook again only after the game says it changed", function()
+            local first = ns.Lookups.spells()
+            assert.are.equal(first, ns.Lookups.spells())
+            assert.are.equal(1, reads)
+            for i, event in ipairs({ "SPELLS_CHANGED", "PLAYER_SPECIALIZATION_CHANGED",
+                "LEARNED_SPELL_IN_SKILL_LINE" }) do
+                items[#items + 1] = { name = "Spell " .. i, iconID = i, spellID = i }
+                env.fire(event)
+                assert.are.equal(#items, #ns.Lookups.spells(), event)
+            end
+            items[#items + 1] = { name = "Last", iconID = 9, spellID = 9 }
+            ns.Lookups.forget()
+            assert.are.equal(#items, #ns.Lookups.spells())
+        end)
+
+        it("keeps no list that's empty or has secret values left out", function()
+            items[2] = { name = "secret", iconID = 2, spellID = 2 }
+            assert.are.equal(1, #ns.Lookups.spells())
+            items[2].name = "Renew"
+            assert.are.equal(2, #ns.Lookups.spells())
+            env.fire("SPELLS_CHANGED")
+            local all = items
+            items = {}
+            assert.are.equal(0, #ns.Lookups.spells())
+            items = all
+            assert.are.equal(2, #ns.Lookups.spells())
+        end)
+    end)
+
+    insulate("who a spell is for (#77)", function()
+        it("says friend or enemy for spells with a range, when the game is clear about it", function()
+            local S = { [1] = { true, true, false }, [2] = { true, false, true }, [3] = { true, false, false },
+                [4] = { true, true, true }, [5] = { false, true, false }, [6] = { true, "secret", false } }
+            _G.issecretvalue = function(v) return v == "secret" end
+            _G.C_Spell = {
+                GetSpellInfo = function(name) return { spellID = tonumber(name), iconID = 9 } end,
+                SpellHasRange = function(id) return S[id][1] end,
+                IsSpellHelpful = function(id) return S[id][2] end,
+                IsSpellHarmful = function(id) return S[id][3] end,
+            }
+            _G.Enum = { SpellBookSpellBank = { Player = 0 } }
+            local count = 5
+            _G.C_SpellBook = {
+                GetNumSpellBookSkillLines = function() return 1 end,
+                GetSpellBookSkillLineInfo = function() return { itemIndexOffset = 0, numSpellBookItems = count } end,
+                GetSpellBookItemInfo = function(i) return { name = tostring(i), iconID = 9, spellID = i } end,
+            }
+            local ns, env = load()
+            local said, listed = {}, {}
+            for i = 1, 6 do said[i] = ns.Lookups.spell(tostring(i)).side or "-" end
+            assert.are.same({ "friend", "enemy", "-", "-", "-", "-" }, said)
+            for i, spell in ipairs(ns.Lookups.spells()) do listed[i] = spell.side or "-" end
+            assert.are.same({ "friend", "enemy", "-", "-", "-" }, listed)
+            count = 6 -- one that can't be read now: the list isn't kept
+            env.fire("SPELLS_CHANGED")
+            assert.are_not.equal(ns.Lookups.spells(), ns.Lookups.spells())
+        end)
+
+        it("gives none to spells that go to your pet or the ground, in any rank", function()
+            local names = { [136] = "Mend Pet", [3111] = "Mend Pet", [10] = "Blizzard", [116] = "Frostbolt" }
+            _G.issecretvalue = nil
+            _G.C_Spell = {
+                GetSpellInfo = function(id) return { spellID = tonumber(id), iconID = 9 } end,
+                GetSpellName = function(id) return names[id] end,
+                SpellHasRange = function() return true end,
+                IsSpellHelpful = function(id) return names[id] == "Mend Pet" end,
+                IsSpellHarmful = function(id) return names[id] ~= "Mend Pet" end,
+            }
+            local ns = load()
+            local function side(id) return ns.Lookups.spell(tostring(id)).side end
+            assert.is_nil(side(3111))
+            assert.is_nil(side(10)) -- while other names aren't loaded yet
+            for _, id in ipairs({ 755, 2120, 5740, 1510, 1543, 16914, 1725 }) do names[id] = "Spell " .. id end
+            names[6219] = names[5740] -- another rank of one that wasn't loaded before
+            assert.is_nil(side(6219))
+            assert.are.equal("enemy", side(116))
+        end)
+    end)
+
+    insulate("a spell by its ID (#76)", function()
+        it("has its name and icon, and nil for none or a secret one", function()
+            _G.issecretvalue = function(v) return v == "secret" or v == 666 end
+            local names, icons = { [1] = "Smite", [2] = "secret", [3] = "" }, { [1] = 7, [2] = 666 }
+            _G.C_Spell = { GetSpellName = function(id) return names[id] end,
+                GetSpellTexture = function(id) return icons[id] end }
+            local ns = load()
+            assert.are.equal("Smite", ns.Lookups.nameOf(1))
+            assert.are.equal(7, ns.Lookups.iconOf(1))
+            for id = 2, 4 do
+                assert.is_nil(ns.Lookups.nameOf(id))
+                assert.is_nil(ns.Lookups.iconOf(id))
+            end
+        end)
+    end)
+
     insulate("a client without the APIs", function()
         it("reports nothing rather than failing", function()
             local ns = load()
@@ -197,6 +309,14 @@ describe("Core/Lookups", function()
             ns.Lookups.spells = function() return { { name = "Frostbolt", id = 116, icon = 1 } } end
             assert.is_true(ns.Lookups.names().index.frostbolt.own)
             assert.is_nil(ns.Lookups.names().index.smite.own)
+        end)
+
+        it("can let go of them, and makes them again", function()
+            local before = ns.Lookups.names()
+            ns.SpellNames.forget()
+            local after = ns.Lookups.names()
+            assert.are_not.equal(before, after)
+            assert.are.same(before, after)
         end)
 
         it("works through the Validator", function()

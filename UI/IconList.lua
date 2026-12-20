@@ -22,11 +22,7 @@ local SOURCES = {
 -- kind: "all" (default), "spell" or "item", like the native picker's filter; suggestions only
 -- show under "all". Returns { icons = { ... }, suggestedEnd = n }: icons[1..suggestedEnd] are the
 -- question mark and the suggestions; every icon appears once.
---
--- query (optional): keep only icons whose file name, or the name in names[icon] (your spells'
--- names, from Lookups.spellbookIcons), contains it, ignoring case. Most icons are bare file IDs
--- with no name, so a search finds named icons and your own spells' icons (search option a, #38).
-function IconList.build(suggested, kind, query, names)
+function IconList.build(suggested, kind)
     kind = kind or "all"
     local icons, seen = {}, {}
     local function add(icon)
@@ -52,12 +48,19 @@ function IconList.build(suggested, kind, query, names)
             end
         end
     end
+    return { icons = icons, suggestedEnd = suggestedEnd }
+end
+
+-- The icons of a list whose file name, or the name in names[icon] (your spells' names, from
+-- Lookups.spellbookIcons), contains the query, ignoring case; the list itself for a blank one. Most icons are
+-- bare file IDs with no name, so a search finds named icons and your own spells' icons (search option a, #38).
+function IconList.search(list, query, names)
     local matches = ns.UI.Search.matcher(query)
     if not matches then
-        return { icons = icons, suggestedEnd = suggestedEnd }
+        return list
     end
     local found = {}
-    for _, icon in ipairs(icons) do
+    for _, icon in ipairs(list.icons) do
         local name = (type(icon) == "string" and icon) or (names and names[icon])
         if name and matches(name) then
             found[#found + 1] = icon

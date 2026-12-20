@@ -18,6 +18,7 @@ Core\Payed.lua
 Core\Lookups.lua
 Core\ClassSpells.lua
 Core\SpellNames.lua
+Core\Examples.lua
 
 Macro\Utf8.lua
 Macro\Typos.lua
@@ -35,6 +36,7 @@ Model\Graph.lua
 Model\Layout.lua
 
 UI\Theme.lua
+UI\Settings.lua
 UI\Panes.lua
 UI\Room.lua
 UI\Document.lua
@@ -46,6 +48,7 @@ UI\MacroStore.lua
 UI\Search.lua
 UI\IconList.lua
 UI\IconPicker.lua
+UI\ExamplePicker.lua
 UI\ShortenPreview.lua
 UI\Confirm.lua
 UI\TextNav.lua

@@ -41,7 +41,7 @@ describe("Explainer strings", function()
             assert.is_true(has("DIAG_" .. code), "missing DIAG_" .. code)
         end
         for _, key in ipairs({ "DIAG_unknownCondition_NO", "DIAG_DID_YOU_MEAN", "DIAG_badArg_none",
-            "DIAG_badArg_missing" }) do
+            "DIAG_badArg_missing", "DIAG_wrongSide_enemy" }) do
             assert.is_true(has(key), "missing " .. key)
         end
     end)

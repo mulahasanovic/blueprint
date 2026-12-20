@@ -60,7 +60,7 @@ function M.install(deferred)
             self.pos = snap(self.text, p)
             fire(self, "OnCursorChanged")
         end
-        function b:HighlightText(s, e) self.marked = self.text:sub(s + 1, e) end
+        function b:HighlightText(s, e) self.marked = self.text:sub((s or 0) + 1, e) end
         function b:HasFocus() return self.focus == true end
         function b:ClearFocus()
             if self.focus then

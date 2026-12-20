@@ -41,7 +41,7 @@ local report = Validator.validate(result, ctx)   -- result from Parser.parse; ne
 | Field | Default | Meaning |
 |---|---|---|
 | `profile` | `Profiles.default` (Forever) | Client profile (`docs/spec/profiles.md`): commands, conditionals, `limit` and in-game `facts`. Rules that depend on client behaviour read a named fact. |
-| `lookup.spell` | none | `function(name) → { id, known, icon } or nil` |
+| `lookup.spell` | none | `function(name) → { id, known, icon, side } or nil`. `side`: `"friend"`, `"enemy"`, or nil when it isn't clear. In game only a spell with a range gets one (`C_Spell.IsSpellHelpful`, `IsSpellHarmful`, `SpellHasRange`), and not one for your pet or the ground (Mend Pet, Blizzard). |
 | `lookup.names` | none | `function() → { list, index, classNames, class, meant }`: the spells of every class, for names `lookup.spell` can't find. `list`: `{ name, id, icon, classes, own? }`, one per name, no passive ones. `classes`: class IDs, empty for racials, weapons and professions. `own`: in the spellbook. `index`: the same by `Typos.key(name)`. `class`: the player's class ID. `meant`: an empty table where the Validator keeps its suggestions; the same one until the spellbook changes. |
 | `typingAt` | none | The caret while the player types. A name it's in or behind, spaces included, isn't judged; `report.pending` is then true, and the caller validates again without `typingAt` after a rest. |
 | `lookup.item` | none | `function(text) → { id, icon } or nil`. `text` is a name or `item:123`. |
@@ -153,6 +153,7 @@ provided each row gives severity, fix and evidence.
 | `rank` | `X(Rank 2)` | info: "always uses Rank 2; without the rank the game uses the highest one you know" | remove it, offered as "Use highest rank" because the rank may be on purpose | #80 |
 | `rankUnknown` | `Levitate(Rank 1)`, `X(Rank 9)` | warning: "you don't have that rank, so the game can't find it". Instead of `rank`, when `lookup.spell` finds the name but not the name with its rank | remove it | #80 (lookup) |
 | `spacedRank` | `X (Rank 2)` | warning: "with a space before the rank the game can't find the spell" | remove the space; then `rank` says the rest | run 3 (lookup) |
+| `wrongSide` | `[help] Smite`, `[harm] Flash Heal` | warning: "this only runs on a friend, but Smite is for enemies". Needs `side` from `lookup.spell`. One per condition, naming the first spell that doesn't fit. Nothing for `nohelp`, `noharm`, a bracket with both, or a unit alone: `[@player] Blizzard` is fine | swap `help` and `harm`, offered as "Change condition"; none when another step of the sequence needs the condition, when the bracket has another `help` or `harm` (negated too), or when another bracket of the command already asks for the other side of the same unit and is right | #77, #80 |
 | `badSlot` | `/cast 20554`, `/use 0` | warning: "slots go from 1 to 19; `/cast` doesn't take spell IDs" | | run 3 |
 
 ### Sequences

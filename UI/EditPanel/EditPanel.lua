@@ -27,6 +27,7 @@ local function choiceButton(parent)
     b.body:SetPoint("BOTTOMRIGHT", -1, 1)
     b.label = b:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
     b.label:SetPoint("CENTER")
+    UI.Theme.words(b.label, "text")
     b.label:SetWordWrap(false)
     b:SetHighlightTexture("Interface\\QuestFrame\\UI-QuestTitleHighlight", "ADD")
     return b
@@ -38,12 +39,13 @@ local function spellButton(parent)
     b:SetSize(INNER, CHOICE_HEIGHT)
     b.lit = b:CreateTexture(nil, "BACKGROUND")
     b.lit:SetAllPoints()
-    b.lit:SetColorTexture(UI.Theme.rgba("choiceOn"))
+    UI.Theme.fill(b.lit, "choiceOn")
     b.icon = b:CreateTexture(nil, "ARTWORK")
     b.icon:SetSize(16, 16)
     b.icon:SetPoint("LEFT", 2, 0)
     b.label = b:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
     b.label:SetPoint("LEFT", 24, 0)
+    UI.Theme.words(b.label, "text")
     b.label:SetWidth(INNER - 26)
     b.label:SetJustifyH("LEFT")
     b.label:SetWordWrap(false)
@@ -267,7 +269,8 @@ function Panel:edit(action)
         return
     end
     local before = self.state
-    self.state = { conditions = true } -- an edited option stays on its conditions
+    local same = action.edit:match("^move") or action.edit == "repeatStep" or action.edit == "setReset"
+    self.state = { conditions = not same or before.conditions } -- an edited option stays on its conditions
     local count = ns.Macro.Compiler.charCount(text)
     if count > doc.limit and count > doc.count then
         self.state = before -- still there to try something else
@@ -283,17 +286,18 @@ function Panel:edit(action)
         end
         local stays
         self.id, stays = UI.EditContent.next(doc, id, action, edits)
-        if action.edit:match("^move") then
-            self.state = { conditions = before.conditions }
-        end
         if self.id then
             self.opts.pick(self.id)
+        end
+        if stays and action.edit == "addStep" then -- and the next one
+            self:step({})
+            return
         end
         if not stays then
             self:close()
             return
         end
-    elseif action.edit == "setAction" then -- the same spell again
+    elseif action.edit == "setAction" or action.edit == "setStep" then -- the same spell again
         self:close()
         return
     end
@@ -314,6 +318,11 @@ function Panel:act(action)
         self:draw()
     elseif action.ask then
         self:step({ asking = action.ask, draft = action.draft, conditions = true })
+    elseif action.open then
+        self.id = action.open
+        self:step({})
+    elseif action.seconds then
+        self:step({ seconds = true })
     elseif action.advanced then
         self.opts.setAdvanced(true)
     elseif action.draft or action.command then
@@ -421,11 +430,11 @@ function EditPanel.build(parent, opts)
     frame:SetSize(WIDTH, 100)
     local edge = frame:CreateTexture(nil, "BACKGROUND", nil, -8)
     edge:SetAllPoints()
-    edge:SetColorTexture(UI.Theme.rgba("edge"))
+    UI.Theme.fill(edge, "edge")
     local body = frame:CreateTexture(nil, "BACKGROUND", nil, -7)
     body:SetPoint("TOPLEFT", 1, -1)
     body:SetPoint("BOTTOMRIGHT", -1, 1)
-    body:SetColorTexture(UI.Theme.rgba("panel"))
+    UI.Theme.fill(body, "panel")
     local title = frame:CreateFontString(nil, "OVERLAY", "GameFontNormal")
     title:SetPoint("TOPLEFT", PAD, -9)
     title:SetPoint("RIGHT", frame, "TOPRIGHT", -26, -9 - 6) -- clear of the X

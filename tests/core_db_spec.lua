@@ -13,8 +13,8 @@ describe("Core/DB", function()
             local env, ns = setup()
             _G.BlueprintMacroDB = nil
             env.fire("ADDON_LOADED", wow.ADDON_NAME)
-            assert.are.same({ schemaVersion = ns.SCHEMA_VERSION, debug = { results = {} }, drafts = {}, window = {} },
-                ns.db)
+            assert.are.same({ schemaVersion = ns.SCHEMA_VERSION, debug = { results = {} }, drafts = {}, window = {},
+                theme = "auto" }, ns.db)
         end)
     end)
 
@@ -49,7 +49,7 @@ describe("Core/DB", function()
             env.load(files)
             env.fire("ADDON_LOADED", wow.ADDON_NAME)
             local snapshot = { schemaVersion = first.schemaVersion, debug = first.debug, drafts = first.drafts,
-                window = first.window }
+                window = first.window, theme = first.theme }
             first.schemaVersion = 0 -- force the migration to run again on the same data
             local env2 = wow.install()
             env2.load(files)
@@ -77,7 +77,7 @@ describe("Core/DB schema 2 (#34)", function()
             local results = { ["ui.open"] = { status = "yes" } }
             _G.BlueprintMacroDB = { schemaVersion = 1, debug = { results = results } }
             env.fire("ADDON_LOADED", wow.ADDON_NAME)
-            assert.are.equal(2, ns.db.schemaVersion)
+            assert.are.equal(ns.SCHEMA_VERSION, ns.db.schemaVersion)
             assert.are.equal(results, ns.db.debug.results)
             assert.are.same({}, ns.db.drafts)
             assert.are.same({}, ns.db.window)
@@ -112,6 +112,25 @@ describe("Core/DB schema 2 (#34)", function()
             env2.fire("ADDON_LOADED", wow.ADDON_NAME)
             assert.are.same(first,
                 { drafts = saved.drafts, window = saved.window, schemaVersion = saved.schemaVersion })
+        end)
+    end)
+end)
+
+describe("Core/DB schema 3 (#62)", function()
+    insulate("from schema 2", function()
+        it("adds the default colours, keeps a saved choice, and is safe to run twice", function()
+            for _, saved in ipairs({ "blizzard", "soft" }) do
+                local db = { schemaVersion = 2, debug = { results = {} }, drafts = {}, window = { x = 1 },
+                    theme = saved ~= "auto" and saved or nil }
+                for _ = 1, 2 do
+                    db.schemaVersion = 2
+                    local env = setup()
+                    _G.BlueprintMacroDB = db
+                    env.fire("ADDON_LOADED", wow.ADDON_NAME)
+                    assert.are.same({ schemaVersion = 3, debug = { results = {} }, drafts = {}, window = { x = 1 },
+                        theme = saved }, db)
+                end
+            end
         end)
     end)
 end)

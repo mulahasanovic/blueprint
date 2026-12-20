@@ -86,7 +86,9 @@ function View:wire(wire)
         end
         local world = self.world
         local word = self:take("words", function()
-            return world:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
+            local fs = world:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
+            UI.Theme.words(fs, "muted")
+            return fs
         end)
         word:SetText(ns.L.GRAPH_NO)
         word:SetAlpha(alpha)
@@ -133,6 +135,9 @@ function View:draw()
     for i, box in ipairs(plan.boxes) do
         local content = UI.BlockText.of(box)
         content.moves = content.head and UI.EditContent.moves(doc, box.blocks[1].node) or nil
+        for _, part in ipairs(box.kind == "sequence" and content.parts or {}) do
+            part.moves = not part.add and part.nodes[1] and UI.EditContent.moves(doc, part.node) or nil
+        end
         local widget = self:take("blocks", function() return UI.Blocks.new(world, self.events) end)
         UI.Blocks.fill(widget, box, content, snap)
         self.cards[i] = { box = box, content = content, widget = widget }
@@ -236,7 +241,7 @@ end
 
 -- The widget of the block a node belongs to, or of a "+" button ("+command", "+option.2"), or nil.
 function View:blockOf(id)
-    id = id:match("^%+or%.(.+)$") or id -- inside the block of its bracket
+    id = id:match("^%+or%.(.+)$") or id:match("^%+step%.(.+)$") or id -- inside the block of its bracket or sequence
     if id:sub(1, 1) == "+" then
         local add = self.addWidgets and self.addWidgets[id]
         return add and add.widget or (self.start:IsShown() and self.start) or nil
@@ -332,7 +337,7 @@ end
 function View:lift(lifted)
     for _, item in ipairs(self.drag.items or {}) do
         for _, card in ipairs(item.place == self.drag.moves.place and item.cards or {}) do
-            UI.Blocks.lift(card.widget, lifted)
+            UI.Blocks.lift(item.part and card.widget.parts[item.part] or card.widget, lifted)
         end
     end
 end
@@ -421,7 +426,8 @@ end
 --   onPick(id)         a block was clicked
 --   onZoom(z)          the view changed
 --   onPickZoom(z)      the player zoomed with the wheel
---   onAdd(add, node)   a "+" button: "condition" or "or" (node: the bracket), "when" or "option" (node: the line),
+--   onAdd(add, node)   a "+" button: "condition" or "or" (node: the bracket), "step" (node: the sequence),
+--                      "when" or "option" (node: the line),
 --                      "command", or "start" on an empty graph
 --   onBackground()     a click next to the blocks
 --   onMove()           the blocks are somewhere else on the screen
@@ -445,19 +451,20 @@ function Canvas.build(pane, opts)
     end
     local back = frame:CreateTexture(nil, "BACKGROUND")
     back:SetAllPoints()
-    back:SetColorTexture(UI.Theme.rgba("canvas"))
+    UI.Theme.fill(back, "canvas")
     view.world = CreateFrame("Frame", nil, frame)
     view.world:SetSize(1, 1)
     view.landing = CreateFrame("Frame", nil, view.world)
     view.landing:SetFrameLevel(view.world:GetFrameLevel() + 20) -- over the blocks
     local line = view.landing:CreateTexture(nil, "OVERLAY")
     line:SetAllPoints()
-    line:SetColorTexture(UI.Theme.rgba("blockLit"))
+    UI.Theme.fill(line, "blockLit")
     view.landing:Hide()
     view.hint = frame:CreateFontString(nil, "OVERLAY", "GameFontDisable")
     view.hint:SetPoint("TOP", frame, "CENTER", 0, -8)
     view.hint:SetWidth(240)
     view.hint:SetText(ns.L.UI_GRAPH_HINT)
+    UI.Theme.words(view.hint, "muted")
     view.start = CreateFrame("Button", nil, frame, "UIPanelButtonTemplate") -- an empty macro starts here
     view.start:SetText(ns.L.EDIT_START)
     view.start:SetSize(math.max(140, view.start:GetTextWidth() + 40), 26)
@@ -518,7 +525,8 @@ function Canvas.build(pane, opts)
                 GameTooltip:SetText(UI.ExplainText.escape(view.doc.text:sub(span.s, span.e)), r, g, b, a, true)
                 if moves then
                     local L = ns.L
-                    GameTooltip:AddLine(moves.edit == "moveOption" and L.GRAPH_DRAG_OPTION or L.GRAPH_DRAG_COMMAND,
+                    GameTooltip:AddLine(moves.edit == "moveOption" and L.GRAPH_DRAG_OPTION
+                        or moves.edit == "moveStep" and L.GRAPH_DRAG_STEP or L.GRAPH_DRAG_COMMAND,
                         UI.Theme.rgba("add"))
                 end
                 GameTooltip:Show()

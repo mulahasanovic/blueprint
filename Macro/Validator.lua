@@ -17,7 +17,7 @@ Validator.CODES = {
     "contradiction", "partyUnitRange",
     "unreachableClause", "emptyClause", "trailingSemicolon", "strayBracket", "spellUnknown", "spellTypo",
     "spellNotLearned", "spellOtherClass", "spellTwoClasses", "spellElsewhere", "itemNotFound",
-    "rank", "rankUnknown", "spacedRank", "badSlot",
+    "rank", "rankUnknown", "spacedRank", "badSlot", "wrongSide",
     "resetCase", "resetUnknownWord", "resetNumber", "emptyStep",
     "noFlying",
 }
@@ -461,7 +461,7 @@ local function lookupAction(ctx, cmd, a)
         end
     end
     if found then
-        ctx.report.resolved[a] = { id = found.id, known = found.known, icon = found.icon }
+        ctx.report.resolved[a] = { id = found.id, known = found.known, icon = found.icon, side = found.side }
     end
     return noRank
 end
@@ -526,6 +526,76 @@ local function checkSequence(ctx, cmd, seq)
     end
 end
 
+---------------------------------------------------------------- friends and enemies
+
+-- The side a bracket asks for: [help] a friend, [harm] an enemy. nil when it asks for neither, or for both.
+-- The second result is the Condition, and the third whether it's the bracket's only word on sides.
+local SIDES = { help = "friend", harm = "enemy" }
+
+local function sideOfGroup(g)
+    local side, condition, count = nil, nil, 0
+    for _, c in ipairs(g.conditions) do
+        local asks = c.known and SIDES[c.canonical]
+        if asks then
+            count = count + 1
+        end
+        if asks and not c.negated then
+            if side and side ~= asks then
+                return nil
+            end
+            side, condition = asks, condition or c
+        end
+    end
+    return side, condition, count == 1
+end
+
+-- The first step or action of a clause for each side.
+local function spellsBySide(ctx, action)
+    local first = {}
+    for _, step in ipairs(action.type == "sequence" and action.steps or { action }) do
+        local found = ctx.report.resolved[step]
+        if found and found.side then
+            first[found.side] = first[found.side] or step
+        end
+    end
+    return first
+end
+
+local function unitOf(g)
+    local unit = g.target and g.target.unit or ""
+    return unit ~= "" and lower(unit) or "target"
+end
+
+-- [help] Smite: the option only runs on a friend, but the spell is for enemies. @player and @cursor say nothing:
+-- [@player] Blizzard is fine. The fix swaps the condition, but only when that can't be the wrong half: not when
+-- another step needs it, when the bracket says more about sides, or when another bracket already has the other
+-- side of the same unit (then one of the two would never run).
+local function checkSides(ctx, cmd)
+    local groups = {}
+    for _, clause in ipairs(cmd.clauses) do
+        local spells = spellsBySide(ctx, clause.action)
+        for _, g in ipairs(clause.groups) do
+            local side, c, only = sideOfGroup(g)
+            local other = side == "friend" and "enemy" or "friend"
+            groups[#groups + 1] = { side = side, other = other, unit = unitOf(g), condition = c,
+                wrong = side and spells[other], swappable = only and not spells[side] }
+        end
+    end
+    for _, g in ipairs(groups) do
+        if g.wrong then
+            local free, c = g.swappable, g.condition
+            for _, o in ipairs(groups) do
+                if o.side == g.other and o.unit == g.unit and not (o.wrong and o.swappable) then
+                    free = false
+                end
+            end
+            local name = c.spans.name or c
+            add(ctx, c.s, c.e, "warning", "wrongSide", { name = g.wrong.name, side = g.side },
+                free and edit(name.s, name.e, g.side == "friend" and "harm" or "help") or nil)
+        end
+    end
+end
+
 ---------------------------------------------------------------- clauses and commands
 
 local function actionIsEmpty(action)
@@ -581,6 +651,9 @@ local function checkCommand(ctx, cmd)
         else
             checkAction(ctx, cmd.cmd, c.action)
         end
+    end
+    if SPELL_COMMANDS[cmd.cmd] and VALUE_COMMANDS[cmd.cmd] or ITEM_COMMANDS[cmd.cmd] then
+        checkSides(ctx, cmd)
     end
 end
 

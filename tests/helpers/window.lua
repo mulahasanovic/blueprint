@@ -139,6 +139,8 @@ function M.install(screen)
     function Region:SetAlpha(v) self.alpha = v end
     function Region:SetText(t) self.text = t end
     function Region:SetColorTexture(...) self.filled = { ... } end
+    function Region:SetVertexColor(...) self.tint = { ... } end
+    function Region:SetGradient(_, from, to) self.gradient = { from, to } end
     function Region:SetTextColor(...) self.colour = { ... } end
     function Region:SetFormattedText(...) self.text = string.format(...) end
     function Region:GetText() return self.text end

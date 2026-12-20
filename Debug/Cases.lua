@@ -874,6 +874,72 @@ add({
 })
 
 add({
+    id = "ui.sides", ticket = "#77", kind = "guided",
+    question = "Does the add-on know which spells are for friends and which for enemies?",
+    steps = "Type /cast [help] and an attack of yours: the If block gets an orange edge, and Problems says the "
+        .. "spell is for enemies. Click Change condition: it becomes [harm], and Undo takes it back. In the "
+        .. "graph, spells have a small tag, friend or enemy. Click the spell: those that fit the condition "
+        .. "are listed first. Look through the list for a wrong tag; spells without a target, such as Fade, "
+        .. "have none. Click Run: it saves the list. Other classes have other spells, so a run on a hunter, "
+        .. "warlock or mage helps too.",
+    run = function(ctx)
+        local out = { friend = {}, enemy = {}, none = {} }
+        for _, spell in ipairs(ns.Lookups.spells()) do
+            if not spell.passive then
+                local list = out[spell.side or "none"]
+                list[#list + 1] = spell.name
+            end
+        end
+        return "friend: " .. table.concat(out.friend, ", ") .. " // enemy: " .. table.concat(out.enemy, ", ")
+            .. " // no tag: " .. table.concat(out.none, ", ") .. " // " .. ctx.show(#ns.UI.DebugState().text)
+    end,
+})
+
+add({
+    id = "ui.colours", ticket = "#62", kind = "guided",
+    question = "Can you change the colours, and does everything open change at once?",
+    steps = "Paste a macro with a problem, such as /cast [comabt] Smite; Renew, put the graph in its own window and "
+        .. "click a block. Click Colours above the macros and pick each one (the menu stays "
+        .. "open): the code, What it does, Problems, the "
+        .. "graph and the panel next to the block change at once, and the text, the cursor and the zoom stay. Does "
+        .. "each look good, and can you read everything? Pick one, /reload: it's still there. Change it in the "
+        .. "game's settings under AddOns, Blueprint Macro (our window closes), then open the window again. Try it in "
+        .. "combat too. Then pick Automatic, and turn on Colorblind Mode in the game's settings under Accessibility: "
+        .. "the colours become Easy to tell apart. Turn it off: Blizzard's again. The same with the "
+        .. "Colorblind Filter for "
+        .. "red or green; with the one for blue, the colours stay Blizzard's. "
+        .. "Put both back as you like them. Click Run.",
+    run = function(ctx)
+        return "colours=" .. tostring(ns.UI.Theme.current) .. " saved=" .. tostring(ns.db.theme) .. " "
+            .. windowState(ctx)
+    end,
+})
+
+add({
+    id = "ui.examples", ticket = "#76", kind = "guided",
+    question = "Can you find a ready-made macro, look at it and add it?",
+    steps = "Click Ready-made next to New: your class is open, with names, icons and descriptions you can read in "
+        .. "full. Look at another class and at Everyone. Click an address below and press Ctrl+C: it's copied, and "
+        .. "typing doesn't change it. Click a macro: it opens with its name, graph and What it does, and isn't in "
+        .. "your macros yet. Save adds it. Change a macro without saving, then open a ready-made one: it asks first. "
+        .. "Then try each macro of your class and Everyone on a bar: does it do what it says? One with Shift: does "
+        .. "it work on a key from 1 to 6, or does the action bar turn its page? A second press during Blizzard or Mend "
+        .. "Pet: does it go on? Escape closes only the list. Click Run.",
+    run = function(ctx)
+        local out = {}
+        for _, choice in ipairs(ns.UI.ExamplePicker.classes()) do
+            for _, row in ipairs(ns.UI.ExamplePicker.rows(choice.class)) do
+                if not row.text then
+                    out[#out + 1] = choice.name .. ": " .. row.name
+                end
+            end
+        end
+        return "not loaded: " .. (out[1] and table.concat(out, ", ") or "none") .. " // "
+            .. ctx.show(ns.UI.DebugState().text)
+    end,
+})
+
+add({
     id = "ui.drop", ticket = "#50", kind = "guided",
     question = "Do drops and Shift-clicks from the spellbook and bags write the right text in the code?",
     steps = "Empty the code box and drag a spell with ranks onto it: /cast Name(Rank N) and a new line. Type "
@@ -916,6 +982,17 @@ add({
     steps = "Click Own window and drag the graph's window over the main one: all of it is on top, with nothing of "
         .. "the main window showing through. Click the main window, then the graph's: that stays so. Click a block: "
         .. "its panel is above both. Click Run.",
+    run = windowState,
+})
+
+add({
+    id = "ui.icon_window", ticket = "#91", kind = "guided",
+    question = "Is choosing an icon a small window that stays out of your way?",
+    steps = "Put the graph in its own window. Click the macro's icon: a small window opens under it, above everything "
+        .. "else, with the graph still visible next to it. Can you read all of it, and do the icons stay inside? Drag "
+        .. "it to every edge of the screen: it stays on it. Close it and open it again: same place, also after "
+        .. "/reload. Search, scroll, try the three filters. Escape, the X and Cancel close only this window. Open "
+        .. "it, then click another macro: it closes. Choose an icon and Save. Click Run.",
     run = windowState,
 })
 
@@ -1099,6 +1176,19 @@ add({
 })
 
 add({
+    id = "edit.sequence", ticket = "#87", kind = "guided",
+    question = "Can you build and change a /castsequence in the graph, and does it cast as it says?",
+    steps = "In Advanced, use + command and pick Cast several spells, one per press. Add two more with + step: the "
+        .. "panel stays open for the next, and Escape closes it. Click a step: pick another spell, set it to 3 times "
+        .. "in a row, move it with Up and Down, delete it. Drag a step by the three lines on its right: only that step "
+        .. "turns pale, and the line shows where it goes. Click the heading: let it start over after 5 seconds and "
+        .. "when you change target. Drop a spell on a step, on the heading and on + step. Undo takes each back. Save "
+        .. "it, put it on a bar and press it: the spells come in order, and it starts over when it should. Click "
+        .. "/stopcasting in a macro: it offers no target without a condition. Click Run.",
+    run = windowState,
+})
+
+add({
     id = "edit.modes", ticket = "#72", kind = "guided",
     question = "Does Advanced only change what you're offered?",
     steps = "Paste /cast [@mouseover,help] Heal; [stealth] Smite; Renew. Tick and untick Advanced: the text stays the "
@@ -1136,4 +1226,44 @@ add({
     steps = "In combat: open the window, open a macro, type in it, drag, zoom, click a block, use Own window, Bring "
         .. "back and Hide macros. Click Run while still in combat.",
     run = windowState,
+})
+
+add({
+    id = "perf.cost", ticket = "#88", kind = "guided",
+    question = "What do the slow parts cost in the real game: memory, typing, the spellbook and the icon list?",
+    steps = "Type /reload. Open the window, type /cast [help] Flash Haal; Smite letter by letter, wait two seconds, "
+        .. "open the icon picker, search for fire, and close the picker. Click Run while out of combat.",
+    run = function(ctx)
+        local profiler, metric = C_AddOnProfiler, Enum.AddOnProfilerMetric
+        local function memory()
+            collectgarbage() -- dev case only: a full round, so nothing thrown away is counted
+            UpdateAddOnMemoryUsage()
+            return GetAddOnMemoryUsage(ns.name)
+        end
+        local out = { ("memory %.0f KB"):format(memory()),
+            ("slowest frame %.1f ms, frames over 5 ms %d, over 10 ms %d"):format(
+                profiler.GetAddOnMetric(ns.name, metric.PeakTime),
+                profiler.GetAddOnMetric(ns.name, metric.CountTimeOver5Ms),
+                profiler.GetAddOnMetric(ns.name, metric.CountTimeOver10Ms)) }
+        local function measure(name, fn)
+            local r = profiler.MeasureCall(fn)
+            out[#out + 1] = ("%s %.2f ms %.0f KB"):format(name, r.elapsedMilliseconds, r.allocatedBytes / 1024)
+        end
+        local doc = ns.UI.Document.new(ns.Lookups)
+        local text = "#showtooltip\n/cast [@mouseover,help,nodead][help] Flash Heal; [harm] Smite; Renew\n/use 13"
+        ns.Lookups.forget() -- both are kept from the typing before this
+        ns.SpellNames.forget()
+        measure("spellbook", ns.Lookups.spells)
+        measure("spellbook again", ns.Lookups.spells)
+        measure("first names", ns.Lookups.names)
+        measure("names again", ns.Lookups.names)
+        measure("one letter, without the window", function() doc:setText(text) end)
+        measure("one letter, unknown name", function() doc:setText(text .. "\n/cast Flash Haal") end)
+        for _, name in ipairs({ "GetLooseMacroIcons", "GetLooseMacroItemIcons", "GetMacroIcons",
+            "GetMacroItemIcons" }) do
+            measure(name, function() _G[name]({}) end)
+        end
+        measure("icon list", function() ns.UI.IconList.build({}, "all") end)
+        return table.concat(out, " // ") .. " // " .. ctx.show(profiler.IsEnabled())
+    end,
 })

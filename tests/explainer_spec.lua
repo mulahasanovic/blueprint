@@ -183,6 +183,18 @@ describe("Explainer: notes and diagnostic messages", function()
         assert.are.same({ "spec needs a value." }, notes("/cast [spec] X"))
     end)
 
+    it("says which side a spell is for when it doesn't fit its condition (#77)", function()
+        local text = "/cast [help] Smite; [harm] Renew"
+        local result = Macro.Parser.parse(text)
+        local report = Macro.Validator.validate(result, { lookup = { spell = function(name)
+            return { id = 1, side = name == "Smite" and "enemy" or "friend" }
+        end } })
+        local said = Macro.Explainer.explain(result, report, L).diagnostics
+        assert.are.equal("This condition needs a friend, but Smite is for enemies.", said[1].text)
+        assert.are.equal("This condition needs someone you can attack, but Renew is for friends. The game may cast "
+            .. "it on you instead.", said[2].text)
+    end)
+
     it("gives a message for every diagnostic in the report", function()
         local ex = explain("/cast [@party5] X\n/cast Smite(Rank 2)")
         assert.are.same({ "party5 never exists: party members go from party1 to party4.",

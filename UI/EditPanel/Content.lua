@@ -1,6 +1,7 @@
 -- What the edit panel shows for a block (#69), as data: no frames here.
 --
--- The id is a node's, or that of a "+" button: "+command", "+option.<line>" or "+or.<bracket>".
+-- The id is a node's, or that of a "+" button: "+command", "+option.<line>", "+or.<bracket>" or
+-- "+step.<sequence>".
 -- Content.of returns { id, title, items, search?, enter?, pick?, asksSpell? } or nil when there is no such
 -- place. search: the hint of a search box on top; enter: the action Enter does in it; pick(entry): the action
 -- for a Shift-clicked spell or item (Core/Lookups.lua), nil when it can't go here; asksSpell: no pick, but a
@@ -21,6 +22,8 @@
 --   { ask, draft? }       ask for the value of this choice of Choices.CONDITIONS
 --   { advanced = true }   switch to Advanced
 --   { shorten = true }    open the Shorten preview
+--   { open = id }         show another place's panel
+--   { seconds = true }    ask after how many seconds a sequence starts over
 local _, ns = ...
 ns.UI = ns.UI or {}
 local UI = ns.UI
@@ -51,7 +54,10 @@ local function editable(line)
 end
 
 local function phrases(doc)
-    return ns.Macro.Explainer.phrases(doc.result, doc.report, ns.L)
+    if doc.phrasesFor ~= doc.report then -- one set per check of the macro, not one per block
+        doc.phrases, doc.phrasesFor = ns.Macro.Explainer.phrases(doc.result, doc.report, ns.L), doc.report
+    end
+    return doc.phrases
 end
 
 local function coloured(segments)
@@ -155,15 +161,46 @@ local function refusal(items, doc, count)
     end
 end
 
--- What Up, Down and dragging do with the block of a node: { edit = "moveOption" | "moveLine", id, place (where it
--- is), places (where it can be, in order) }, or nil when it has nowhere to go. A command's only option moves
--- with its line.
+-- A step's run (Edits.stepRuns) and its number, from a step's id; a sequence's own id gives only the runs.
+local function stepOf(at)
+    local number = tonumber(at.inner:match("^%.seq%.(%d+)$"))
+    local runs = ns.Macro.Edits.stepRuns(at.clause.action)
+    for i, run in ipairs(runs) do
+        if number and number >= run.first and number <= run.last then
+            return runs, run, i
+        end
+    end
+    return runs
+end
+
+local function isSequence(clause)
+    return clause ~= nil and clause.action.type == "sequence"
+end
+
+local function isStep(at)
+    return isSequence(at.clause) and at.inner:find("^%.seq%.%d+$") ~= nil
+end
+
+-- What Up, Down and dragging do with the block of a node, or with a step: { edit = "moveOption" | "moveLine" |
+-- "moveStep", id, place (where it is), places (where it can be, in order) }, or nil when it has nowhere to go. A
+-- command's only option moves with its line; the order of a random list says nothing, so its steps stay.
 function Content.moves(doc, id)
     local at = locate(doc, id)
     if not at then
         return nil
     end
     local out = { places = {} }
+    if isStep(at) then
+        local runs, run, i = stepOf(at)
+        if not run or #runs < 2 or not editable(at.line) or phrases(doc).isRandom(at.line.command) then
+            return nil
+        end
+        for k in ipairs(runs) do
+            out.places[k] = k
+        end
+        out.edit, out.id, out.place = "moveStep", id, i
+        return out
+    end
     local options = ns.Model.Graph.options(phrases(doc), at.line.command)
     if at.clause and #options > 1 then
         out.edit, out.id, out.place = "moveOption", at.clause.id, tonumber(at.clause.id:match("%d+$"))
@@ -183,23 +220,28 @@ function Content.moves(doc, id)
     return out.place and #out.places > 1 and out or nil
 end
 
+-- Up and Down, or nothing when it has nowhere to go.
+local function upDown(moves)
+    if not moves then
+        return {}
+    end
+    local L, before, after = ns.L, nil, nil
+    for i, place in ipairs(moves.places) do
+        if place == moves.place then
+            before, after = moves.places[i - 1], moves.places[i + 1]
+        end
+    end
+    return {
+        { text = L.EDIT_UP, disabled = not before, action = { edit = moves.edit, id = moves.id, value = before } },
+        { text = L.EDIT_DOWN, disabled = not after, action = { edit = moves.edit, id = moves.id, value = after } },
+    }
+end
+
 -- Up, Down and Delete, for an option or for the whole line when it has only one.
 local function foot(doc, at)
     local L, line = ns.L, at.line
-    local buttons = {}
     local moves = Content.moves(doc, (at.clause or line).id)
-    if moves then
-        local before, after
-        for i, place in ipairs(moves.places) do
-            if place == moves.place then
-                before, after = moves.places[i - 1], moves.places[i + 1]
-            end
-        end
-        buttons[1] = { text = L.EDIT_UP, disabled = not before,
-            action = { edit = moves.edit, id = moves.id, value = before } }
-        buttons[2] = { text = L.EDIT_DOWN, disabled = not after,
-            action = { edit = moves.edit, id = moves.id, value = after } }
-    end
+    local buttons = upDown(moves)
     if moves and moves.edit == "moveOption" then
         buttons[3] = { text = L.EDIT_DELETE_OPTION, action = { edit = "removeOption", id = at.clause.id } }
     else
@@ -222,16 +264,22 @@ local PICK = { spell = { "EDIT_PICK_SPELL", "EDIT_SEARCH_SPELL" }, item = { "EDI
 -- What can be picked for an option's action: a kind of Choices.TAKES, or nil for nothing.
 local function takes(cmd, clause)
     local action = clause and clause.action
-    if cmd.mode == "list" then
-        return nil -- the steps of a sequence
-    end
     return UI.EditChoices.TAKES[cmd.cmd] or (action and action.kind ~= "empty" and "name") or nil
 end
 
--- Can this command take the spell or item? /cast and /use take both.
+-- What's wrong with a typed step, or nil.
+local function wrongStep(typed)
+    return (typed:find("[,;%[%]]") or typed:lower():find("^reset=")) and ns.L.EDIT_BAD_STEP or nil
+end
+
+-- Can this command take the spell or item? /cast, /use and sequences take both, but a step's name has no comma.
+local SEQUENCES = { castsequence = true, castrandom = true }
+
 local function accepts(word, entry)
     local what = UI.EditChoices.TAKES[word]
-    if word == "cast" or word == "use" then
+    if SEQUENCES[word] then
+        return wrongStep(entry.name) == nil
+    elseif word == "cast" or word == "use" then
         return true
     elseif entry.command == "/cast" then
         return what == "spell"
@@ -253,10 +301,37 @@ local function wrongFor(what, typed)
     return typed:find("[;%[%]]") and L.EDIT_BAD_NAME or nil
 end
 
+-- The side an option is for: "friend" when its brackets ask for [help], "enemy" for [harm], nil for both or
+-- neither. A bracket that asks for nothing, such as [@player], doesn't count. They're lists of { name, negated }.
+local SIDES = { help = "friend", harm = "enemy" }
+
+local function sideOf(brackets)
+    local side
+    for _, conditions in ipairs(brackets) do
+        for _, c in ipairs(conditions) do
+            local asks = not c.negated and SIDES[c.canonical or c.name] or nil
+            if asks and side and side ~= asks then
+                return nil
+            end
+            side = side or asks
+        end
+    end
+    return side
+end
+
+local function sideOfClause(clause)
+    local brackets = {}
+    for i, g in ipairs(clause and clause.groups or {}) do
+        brackets[i] = g.conditions
+    end
+    return sideOf(brackets)
+end
+
 -- The spell list and what's typed above it. what: as in Choices.TAKES; now: the name it has; act(name)
 -- → the action to pick it; first: items above the list, while nothing is typed; wrong, optional: says what's
--- wrong with what was typed, or nil (wrongFor does it otherwise).
-local function picker(id, what, now, state, act, first, wrong)
+-- wrong with what was typed, or nil (wrongFor does it otherwise); side: the one the option is for, whose spells
+-- come first.
+local function picker(id, what, now, state, act, first, wrong, side)
     local L, items, enter = ns.L, {}, nil
     local typed = (state.query or ""):match("^%s*(.-)%s*$")
     local passives = state.asking and state.asking.name == "known" -- "you know" is often about a passive one
@@ -280,10 +355,12 @@ local function picker(id, what, now, state, act, first, wrong)
         items[#items + 1] = { kind = "text", colour = "warning", text = problem }
     else
         local known = false
-        for _, spell in ipairs(what == "spell" and UI.Search.filter(state.spells or {}, typed) or {}) do
+        local function rank(spell) return spell.side == side and 0 or spell.side and 2 or 1 end
+        local spells = what == "spell" and UI.Search.filter(state.spells or {}, typed, side and rank) or {}
+        for _, spell in ipairs(spells) do
             if not spell.passive or passives then
                 known = known or spell.name:lower() == typed:lower()
-                add(spell.name, UI.ExplainText.escape(spell.name), spell.icon)
+                add(spell.name, UI.ExplainText.escape(spell.name) .. UI.ExplainText.side(spell.side), spell.icon)
             end
         end
         if typed ~= "" and not known then
@@ -331,10 +408,12 @@ local function conditions(doc, at, id, state)
     else
         items[#items + 1] = { kind = "buttons",
             buttons = { { text = L.EDIT_ADD_CONDITION, action = { pick = true } } } }
-        local aimed = at.clause and P.aim(cmd, at.clause)
-        items[#items + 1] = { kind = "heading", text = aimed and L.EDIT_ON_WHOM or L.EDIT_WHO_CHECKED }
-        items[#items + 1] = unitChoices(P, group and group.target, state,
-            function(unit) return { edit = "setTarget", id = id, value = unit } end)
+        local aimed = P.aim(cmd, at.clause or P.emptyClause())
+        if aimed or takes(cmd, at.clause) or UI.EditChoices.AIMED[cmd.cmd] or #list > 0 or (group and group.target) then
+            items[#items + 1] = { kind = "heading", text = aimed and L.EDIT_ON_WHOM or L.EDIT_WHO_CHECKED }
+            items[#items + 1] = unitChoices(P, group and group.target, state,
+                function(unit) return { edit = "setTarget", id = id, value = unit } end)
+        end
         items[#items + 1] = foot(doc, at)
     end
     local title = L.EDIT_WHEN_ALL
@@ -356,9 +435,142 @@ local function actionPicker(doc, at, state, hidden)
             buttons = { { text = ns.L.EDIT_CONDITIONS, action = { conditions = true } } } })
     end
     local function set(name) return { edit = "setAction", id = id, value = name } end
-    local content = picker(id, takes(at.line.command, clause), clause and clause.action.name, state, set, first)
+    local content = picker(id, takes(at.line.command, clause), clause and clause.action.name, state, set, first,
+        at.line.command.mode == "list" and wrongStep or nil, sideOfClause(clause))
     content.pick = function(entry) return accepts(at.line.command.cmd, entry) and set(entry.name) or nil end
     return content
+end
+
+---------------------------------------------------------------- sequences
+
+-- Picks a spell for a step. edit: "setStep" or "addStep"; first: items above the list.
+local function stepPicker(at, id, target, edit, now, state, first)
+    local word = at.line.command.cmd
+    local function act(name) return { edit = edit, id = target, value = name } end
+    local content = picker(id, UI.EditChoices.TAKES[word], now, state, act, first, wrongStep,
+        sideOfClause(at.clause))
+    content.pick = function(entry)
+        return accepts(word, entry) and act(entry.name) or nil
+    end
+    return content
+end
+
+-- A step: another spell, how often it's there, its place.
+local function step(doc, at, id, state)
+    local L, runs, run = ns.L, stepOf(at)
+    if not run then
+        return nil
+    end
+    local random = phrases(doc).isRandom(at.line.command)
+    local buttons = upDown(Content.moves(doc, id))
+    if #runs > 1 then
+        buttons[#buttons + 1] = { text = L.EDIT_DELETE_STEP, action = { edit = "removeStep", id = id } }
+    end
+    local times = {}
+    for n = 1, math.max(UI.EditChoices.MOST_TIMES, #run.steps) do
+        if n <= UI.EditChoices.MOST_TIMES or n == #run.steps then
+            times[#times + 1] = { text = tostring(n), on = n == #run.steps,
+                action = { edit = "repeatStep", id = id, value = n } }
+        end
+    end
+    local first = { { kind = "heading", text = random and L.EDIT_STEP_TIMES_RANDOM or L.EDIT_STEP_TIMES },
+        { kind = "choices", buttons = times } }
+    if #buttons > 0 then
+        table.insert(first, 1, { kind = "buttons", buttons = buttons })
+    end
+    local content = stepPicker(at, id, id, "setStep", run.steps[1].name, state, first)
+    content.title = L.EDIT_CHANGE_STEP
+    return content
+end
+
+-- "+ step": stays open, for the one after it.
+local function newStep(doc, id, state)
+    local target = id:match("^%+step%.(.+)$")
+    local at = locate(doc, target)
+    if not at or not at.clause or at.clause.action.type ~= "sequence" or not editable(at.line) then
+        return nil
+    end
+    local content = stepPicker(at, id, target, "addStep", nil, state, {})
+    content.title = ns.L.EDIT_NEW_STEP
+    return content
+end
+
+-- The words of reset=, e.g. { "5", "target" }, and its seconds. The game takes any separator and any case, and only
+-- the whole part of the first number.
+local function resetWords(sequence)
+    local words, seconds = {}, nil
+    for word in (sequence.reset or ""):lower():gmatch("[%w.]+") do
+        words[#words + 1] = word
+        seconds = seconds or word:match("^%d+")
+    end
+    return words, seconds
+end
+
+-- reset= with one thing more or less. seconds take the place of the ones there are.
+local function resetWith(words, word, seconds)
+    local out, had = {}, false
+    for _, w in ipairs(words) do
+        if w == word or (seconds and w:match("^%d+") == seconds) then
+            had = true
+        elseif not (seconds and w:find("^%d")) then
+            out[#out + 1] = w
+        end
+    end
+    if not had then
+        table.insert(out, seconds and 1 or #out + 1, word or seconds)
+    end
+    return #out > 0 and table.concat(out, "/") or nil
+end
+
+-- The sequence itself: when it starts over.
+local function sequence(doc, at, id, state, hidden)
+    local L, items, action = ns.L, {}, at.clause.action
+    local words, seconds = resetWords(action)
+    local function set(value) return { edit = "setReset", id = id, value = value } end
+    if state.seconds then
+        local content = picker(id, "number", seconds, state, function(typed)
+            return set(typed == seconds and action.reset or resetWith(words, nil, typed))
+        end, { { kind = "buttons", buttons = { { text = L.EDIT_BACK, action = { open = id } } } } }, function(typed)
+            return not typed:find("^[1-9]%d*$") and L.EDIT_BAD_FORM:format("8") or nil
+        end)
+        content.title = L.EDIT_RESET_ASK
+        return content
+    end
+    local random = phrases(doc).isRandom(at.line.command)
+    local first = { { text = L.EDIT_STEP, action = { open = "+step." .. id } } }
+    if hidden then
+        first[2] = { text = L.EDIT_CONDITIONS, action = { conditions = true } }
+    end
+    items[1] = { kind = "buttons", buttons = first }
+    if not random then
+        local has, buttons, shown = {}, {}, false
+        for _, word in ipairs(words) do
+            has[word] = true
+        end
+        buttons[1] = { text = L.EDIT_RESET_never, on = #words == 0, action = set(nil) }
+        for _, choice in ipairs(UI.EditChoices.RESETS) do
+            local on = has[choice.word] or (choice.seconds ~= nil and choice.seconds == seconds)
+            shown = shown or (choice.seconds ~= nil and on)
+            if choice.simple or on or state.advanced then
+                buttons[#buttons + 1] = { on = on or false, action = set(resetWith(words, choice.word, choice.seconds)),
+                    text = choice.word and L["EDIT_RESET_" .. choice.word]
+                        or L.EDIT_RESET_SECONDS:format(choice.seconds) }
+            end
+        end
+        if seconds and not shown then
+            buttons[#buttons + 1] = { text = L.EDIT_RESET_SECONDS:format(seconds), on = true,
+                action = set(resetWith(words, nil, seconds)) }
+        end
+        buttons[#buttons + 1] = { text = L.EDIT_RESET_OTHER, action = { seconds = true } }
+        items[2] = { kind = "heading", text = L.EDIT_RESET }
+        items[3] = { kind = "choices", buttons = buttons }
+        more(items, state)
+    end
+    items[#items + 1] = foot(doc, at)
+    return { id = id, title = random and L.EDIT_STEPS_RANDOM or L.EDIT_STEPS, items = items,
+        pick = function(entry) -- dropped on the heading: one more step
+            return accepts(at.line.command.cmd, entry) and { edit = "addStep", id = id, value = entry.name } or nil
+        end }
 end
 
 ---------------------------------------------------------------- something new
@@ -448,7 +660,8 @@ local function newOption(doc, id, state)
     if state.naming then
         local function add(name) return { edit = "addOption", id = cmd.id, value = with(draft, { name = name }) } end
         local content = picker(id, what, nil, state, add,
-            { { kind = "buttons", buttons = { { text = L.EDIT_CONDITIONS, action = { draft = draft } } } } })
+            { { kind = "buttons", buttons = { { text = L.EDIT_CONDITIONS, action = { draft = draft } } } } }, nil,
+            sideOf({ draft.conditions }))
         content.pick = function(entry) return accepts(cmd.cmd, entry) and add(entry.name) or nil end
         return content
     end
@@ -543,6 +756,7 @@ end
 --   asking       the choice of Choices.CONDITIONS whose value is asked for
 --   advanced     offer everything, not just the everyday things (#72)
 --   command      the word of a new command that needs a spell or name
+--   seconds      a sequence's seconds are asked for
 local function existing(doc, id, state)
     local at = locate(doc, id)
     if not at then
@@ -554,6 +768,10 @@ local function existing(doc, id, state)
     end
     if not editable(at.line) then
         content = other(doc, at, id)
+    elseif isStep(at) then
+        content = step(doc, at, id, state)
+    elseif at.inner == ".seq" and not (hidden and state.conditions) then
+        content = sequence(doc, at, id, state, hidden)
     elseif at.group or (at.clause and at.inner == "") then
         content = conditions(doc, at, at.group and at.group.id or at.clause.id, state)
     elseif hidden then -- the other blocks stand in for it
@@ -564,12 +782,12 @@ local function existing(doc, id, state)
         if empty then -- a spell or item is missing; a name isn't: /target [@focus] is whole without one
             onAction = what ~= "name"
         end
-        if what and onAction and not state.conditions then
+        if what and onAction and not state.conditions and not isSequence(only) then
             content = actionPicker(doc, at, state, true)
         else
             content = conditions(doc, at, (at.group or at.clause or at.line.command).id, state)
         end
-    elseif at.inner == ".a" and takes(at.line.command, at.clause) then
+    elseif at.inner == ".a" and takes(at.line.command, at.clause) and not isSequence(at.clause) then
         content = actionPicker(doc, at, state, false)
     else
         content = other(doc, at, id)
@@ -579,7 +797,7 @@ end
 
 function Content.of(doc, id, state)
     local make = id == "+command" and newCommand or id:match("^%+option") and newOption
-        or id:match("^%+or") and newOr or existing
+        or id:match("^%+or") and newOr or id:match("^%+step") and newStep or existing
     local content = make(doc, id, state)
     if content and state.refused then
         refusal(content.items, doc, state.refused)
@@ -592,6 +810,9 @@ end
 function Content.dropped(doc, id, entry)
     if id == "+command" then
         return addEntry(entry)
+    elseif id:find("^%+step%.") then
+        local content = newStep(doc, id, {})
+        return content and content.pick(entry) or nil
     end
     local at = locate(doc, id:match("^%+option%.(%d+)$") or id)
     if not at or not editable(at.line) or not accepts(at.line.command.cmd, entry) then
@@ -603,7 +824,7 @@ function Content.dropped(doc, id, entry)
     return content and content.pick and content.pick(entry) or nil
 end
 
--- The "+" buttons the graph should have ("+ or" in Advanced only), for Model/Layout.lua's plan.
+-- The "+" buttons the graph should have ("+ or" in Advanced only, step: in a sequence), for Model/Layout.lua's plan.
 function Content.adds(doc, advanced)
     local out, P = { command = true }, phrases(doc)
     for _, line in ipairs(doc.result.lines) do
@@ -611,7 +832,8 @@ function Content.adds(doc, advanced)
             local cmd = line.command
             local hidden, only = ns.Model.Graph.hidesCheck(P, cmd)
             local first = only or cmd.clauses[1]
-            local filled = first ~= nil and first.action.type == "action" and first.action.kind ~= "empty"
+            local filled = first ~= nil and (first.action.type == "action" and first.action.kind ~= "empty"
+                or first.action.type == "sequence" and #ns.Macro.Edits.stepRuns(first.action) > 0)
             local group = first and first.groups[1]
             local named = group ~= nil and group.target ~= nil and P.aim(cmd, first) == "names" -- /target [@focus]
             local ors = advanced and not hidden and {} or nil
@@ -620,11 +842,17 @@ function Content.adds(doc, advanced)
                     ors[clause.groups[#clause.groups].id] = true
                 end
             end
-            out[line.id] = { ors = ors, condition = true, when = hidden,
+            out[line.id] = { ors = ors, step = cmd.mode == "list" or nil, condition = true, when = hidden,
                 option = named or (filled and takes(cmd, first) ~= nil) }
         end
     end
     return out
+end
+
+-- The first of a step's equal neighbours: that one stays the same step when there are fewer of them.
+local function firstOfRun(doc, id)
+    local _, run = stepOf(locate(doc, id))
+    return run and run.steps[1].id or id
 end
 
 -- The id to show after an action with edits on the panel for id, and whether the panel stays open.
@@ -634,15 +862,30 @@ function Content.next(doc, id, action, edits)
         return (id:gsub("^%d+", to)), true
     elseif edit == "moveOption" then
         return (id:gsub("^(%d+%.)%d+", "%1" .. to)), true
+    elseif edit == "moveStep" then
+        return firstOfRun(doc, (id:gsub("%d+$", edits.step))), true
+    elseif edit == "addStep" then -- from "+ step": the next one
+        local stays = id:find("^%+step") ~= nil
+        local at = locate(doc, action.id)
+        return stays and id or (at.clause or at.line.command.clauses[1]).id .. ".seq." .. edits.step, stays
+    elseif edit == "setStep" then
+        return id, false
+    elseif edit == "repeatStep" then
+        return firstOfRun(doc, id), true
+    elseif edit == "setReset" then
+        return id, true
     elseif edit == "setAction" then
-        return Content.after(doc, id):match("^%d+%.%d+") .. ".a", false
+        local clause = locate(doc, Content.after(doc, id)).clause
+        return clause.action.id, false
     elseif edit == "addCommand" then
         local line = doc.result.lines[#doc.result.lines]
-        return line.command.clauses and line.command.clauses[1] and line.id .. ".1.a" or line.command.id, false
+        local clause = line.command.clauses and line.command.clauses[1]
+        return clause and clause.action.id or line.command.id, false
     elseif edit == "addOption" then
         for _, clause in ipairs(locate(doc, action.id:match("^%d+")).line.command.clauses) do
-            if clause.e >= edits[1].s and (clause.action.name or "") == (to.name or "") then
-                return to.name and clause.id .. ".a" or clause.groups[1].id, false
+            local made = clause.action.steps and clause.action.steps[1] or clause.action
+            if clause.e >= edits[1].s and made.text == (to.name or "") then
+                return to.name and clause.action.id or clause.groups[1].id, false
             end
         end
     elseif edit == "addGroup" then
