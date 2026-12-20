@@ -1,5 +1,8 @@
 # Blueprint Macro
 
+[![Build status](https://github.com/mulahasanovic/blueprint/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/mulahasanovic/blueprint/actions/workflows/ci.yml)
+[![Newest version](https://img.shields.io/github/v/release/mulahasanovic/blueprint?include_prereleases&label=version)](https://github.com/mulahasanovic/blueprint/releases)
+
 **Understand any macro, and build your own without learning the code.** An add-on for *World of Warcraft: Forever*.
 
 Paste a macro from a guide, and Blueprint Macro draws it as a graph and explains it in plain English:
