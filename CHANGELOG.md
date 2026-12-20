@@ -3,16 +3,15 @@
 
 ## v0.1.0-beta.1 (2026-12-20)
 
+The first beta: start from ready-made macros for your class, build cast sequences in the graph, and pick your colours.
+
 ### New
 
-- Build and change /castsequence macros in the graph: add, swap, repeat, reorder and delete steps, and choose when they start over.
-- Spells show whether they're for friends or enemies, and you get a warning when one can't work with its condition, such as an attack on a friend.
-- New "Ready-made" button: pick a macro for your class, see what it does, then save it or change it.
-- You can now pick the colours: Blizzard's, a set that's easy to tell apart with red-green colour blindness, high contrast or soft.
-- The ready-made list has more macros for every class, and says whose idea they follow.
-- The colours follow the game's colorblind mode by themselves, unless you pick your own.
-- Choosing an icon is now a small window you can move, so your macro and its graph stay in view.
-
+- New "Ready-made" button: 58 macros, with some for every class and some for everyone. Click one to see what it does, then change it or save it. The list credits and links the guides behind them.
+- Build cast sequences (/castsequence) in the graph: add, swap, repeat, move and delete steps, and choose when the sequence starts over.
+- Spells show whether they're for friends or enemies. You get a warning when one can't work with its condition, such as an attack on a friend, and one click fixes it.
+- Pick your colours: Blizzard's, a set that's easy to tell apart with red-green colour blindness, high contrast or soft. By default they follow the game's own colorblind settings.
+- The icon list is now a small window you can move, so your macro and its graph stay in view.
 
 ## v0.1.0-alpha.5 (2026-12-20)
 
