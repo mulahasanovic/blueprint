@@ -3,10 +3,14 @@
 
 ## v0.1.0-beta.2 (2026-12-20)
 
+The first release on CurseForge, Wago and WoWInterface. Paste any macro and see it as a graph, explained in plain English, or build your own by dragging spells in, with no syntax to learn.
+
 ### New
 
 - Ready-made macros open in a window of their own. Click through them and watch the graph and the code change, then go back to your own macro.
 - Blueprint Macro has its own icon in the add-on list and the add-on menu by the minimap.
+
+Earlier versions: [the full changelog](https://github.com/mulahasanovic/blueprint/blob/main/CHANGELOG.md).
 
 
 ## v0.1.0-beta.1 (2026-12-20)
