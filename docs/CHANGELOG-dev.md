@@ -1,5 +1,25 @@
 # Changelog
 
+
+## v0.1.0-alpha.5 (2026-12-20)
+
+### Features
+
+- **ui:** Drop or Shift-click spells and items into the code (#50) (1923d78)
+- **ui:** Drop spells and items into the graph (#83) (a15d5d5)
+- **validator:** Suggest the spell a typo meant (#64) (48713ed)
+- **ui:** Drag blocks to reorder options and commands (#75) (9912a2d)
+
+### Fixes
+
+- **validator:** Say that spell ranks count (#82) (5fb12be)
+- **ui:** Keep the graph's own window wholly above the main one (#83) (c6c7203)
+- **ui:** Keep a save that waited for combat away from another macro (9bd9888)
+
+### Docs
+
+- **research:** Find a source for Forever's spells per class (#81) (108ded2)
+
 ## v0.1.0-alpha.4 (2026-12-19)
 
 ### Features

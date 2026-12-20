@@ -1,5 +1,24 @@
 # Changelog
 
+
+## v0.1.0-alpha.5 (2026-12-20)
+
+Drag spells straight from your spellbook into the graph, and get help when you misspell one.
+
+### New
+
+- Drag spells and items from your spellbook and bags into the graph: onto a spell to swap it, or onto "+ option" or "+ command" to add it.
+- Drop or Shift-click them in the code too: the whole line is written for you. Click a spell in the explanation first, and the next one you Shift-click replaces it.
+- Change the order of options and commands by dragging a block by its title bar.
+- Misspelled a spell? Blueprint Macro asks "Did you mean Flash Heal?" and fixes it with one click.
+- Writing a macro for another character? Spells of other classes are recognised, and you see whose they are.
+
+### Fixed
+
+- Spell ranks are explained correctly: Renew(Rank 1) always casts Rank 1, and Renew alone casts your highest rank. You're also warned about a rank you don't have.
+- If you save in combat and then open another macro, your next save no longer overwrites the first one.
+- The graph's own window no longer mixes with the main window where they overlap.
+
 ## v0.1.0-alpha.4 (2026-12-19)
 
 Build and change macros right in the graph, without typing any code.
