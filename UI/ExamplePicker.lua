@@ -63,7 +63,8 @@ function ExamplePicker.build(parent, onPick)
     ns.UI.EscapeFirst(panel)
     local bg = panel:CreateTexture(nil, "BACKGROUND", nil, -8)
     bg:SetAllPoints()
-    bg:SetColorTexture(ns.UI.Theme.rgba("panel"))
+    ns.UI.Theme.fill(bg, "panel")
+    ns.UI.Theme.pane(panel)
 
     local title = panel:CreateFontString(nil, "OVERLAY", "GameFontNormal")
     title:SetPoint("TOPLEFT", 12, -10)
@@ -96,6 +97,7 @@ function ExamplePicker.build(parent, onPick)
         b.about:SetPoint("TOPLEFT", b.name, "BOTTOMLEFT", 0, -3)
         b.about:SetJustifyH("LEFT")
         b.about:SetWordWrap(true)
+        ns.UI.Theme.words(b.about, "text")
         b:SetScript("OnClick", function(self)
             panel:Hide()
             onPick(self.row)
@@ -191,6 +193,13 @@ function ExamplePicker.build(parent, onPick)
         label:SetText(L.EXAMPLES_GUIDE:format(guide.site, guide.title, guide.checked))
     end
 
+    ns.UI.Theme.onChange(function()
+        if panel:IsShown() then
+            local at = scroll:GetVerticalScroll()
+            picker:show(picker.class)
+            scroll:SetVerticalScroll(at)
+        end
+    end)
     panel:SetScript("OnSizeChanged", function()
         if panel:IsShown() then
             buildFilters()

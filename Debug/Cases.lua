@@ -896,6 +896,22 @@ add({
 })
 
 add({
+    id = "ui.colours", ticket = "#62", kind = "guided",
+    question = "Can you change the colours, and does everything open change at once?",
+    steps = "Paste a macro with a problem, such as /cast [comabt] Smite; Renew, put the graph in its own window and "
+        .. "click a block. Click Colours above the macros and pick each one (the menu stays "
+        .. "open): the code, What it does, Problems, the "
+        .. "graph and the panel next to the block change at once, and the text, the cursor and the zoom stay. Does "
+        .. "each look good, and can you read everything? Pick one, /reload: it's still there. Change it in the "
+        .. "game's settings under AddOns, Blueprint Macro (our window closes), then open the window again. Try it in "
+        .. "combat too. Click Run.",
+    run = function()
+        return "colours=" .. tostring(ns.UI.Theme.current) .. " saved=" .. tostring(ns.db.theme) .. " "
+            .. windowState()
+    end,
+})
+
+add({
     id = "ui.examples", ticket = "#76", kind = "guided",
     question = "Can you find a ready-made macro, look at it and add it?",
     steps = "Click Ready-made next to New: your class is open, with names, icons and descriptions you can read in "

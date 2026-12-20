@@ -77,15 +77,27 @@ function View:update(text, caret, placeCaret, typing)
     self.lastText = text
     self.typedAt = typing and caret or nil
     self.hint:SetShown(text == "")
-    local tokens, diagnostics = self.onChange(text, typing and caret or nil)
+    self.tokens, self.diagnostics = self.onChange(text, typing and caret or nil)
     local edit = self.edit
     if edit.IsInIMECompositionMode and edit:IsInIMECompositionMode() then
         return -- rewriting the box would cancel the letter; the finished letter colours it
     end
+    self:show(text, caret, placeCaret)
+    if self.opening then -- a macro just opened reads from the top: follow only once the caret moves
+        self.reported = self.edit:HasFocus() and self:caret() or nil
+        return
+    end
+    self.reported = nil -- new text, new explanation: report even the same position
+    self:reportCaret()
+end
+
+-- Puts the text in the box with its colours, unless it's there already.
+function View:show(text, caret, placeCaret)
+    local edit = self.edit
     local shown, toDisplay = text, nil
     self.uncoloured = hasOwnCodes(text)
     if not self.uncoloured then
-        shown, toDisplay = UI.Highlight.display(text, UI.Highlight.spans(text, tokens, diagnostics))
+        shown, toDisplay = UI.Highlight.display(text, UI.Highlight.spans(text, self.tokens, self.diagnostics))
     end
     self.toDisplay = toDisplay
     local rewrite = edit:GetText() ~= shown
@@ -97,12 +109,20 @@ function View:update(text, caret, placeCaret, typing)
     if rewrite or placeCaret then
         self:setCaret(caret)
     end
-    if self.opening then -- a macro just opened reads from the top: follow only once the caret moves
-        self.reported = self.edit:HasFocus() and self:caret() or nil
+end
+
+-- The colours changed, not the text: the caret and what was selected for the player stay.
+function View:recolour()
+    local edit = self.edit
+    if not self.tokens or edit.IsInIMECompositionMode and edit:IsInIMECompositionMode() then
         return
     end
-    self.reported = nil -- new text, new explanation: report even the same position
-    self:reportCaret()
+    local text, caret = self:read()
+    local from, to = self:selection()
+    self:show(text, caret)
+    if from then
+        self:highlight(from, to)
+    end
 end
 
 -- The player has stopped typing: says and colours what was left out.
@@ -111,7 +131,7 @@ function View:settle()
     if caret == self.typedAt then
         self:update(text, caret)
     else -- something else is selected by now, which new colours would undo: they come with the next change
-        self.onChange(text)
+        self.tokens, self.diagnostics = self.onChange(text)
     end
 end
 
@@ -201,6 +221,7 @@ function CodeView.build(pane, scroll, opts)
     edit:SetMultiLine(true)
     edit:SetAutoFocus(false)
     edit:SetFontObject(ChatFontNormal)
+    UI.Theme.words(edit, "text") -- what has no colour code of its own
     edit:SetMaxLetters(0) -- no limit: a long paste must arrive whole so Shorten can help (#26)
     edit:SetScript("OnEscapePressed", function()
         if not (opts.onEscape and opts.onEscape()) then

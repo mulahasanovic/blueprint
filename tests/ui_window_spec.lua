@@ -1270,6 +1270,135 @@ insulate("the window", function()
         assert.are.equal("/cast [help] Smite; Renew", state().text)
     end)
 
+    describe("colour presets (#62)", function()
+        local COLOURED = "#showtooltip\n/cast [@mouseover,help][comabt] Flash Heal; [harm] Smite; Renew\n"
+            .. "/castsequence reset=3 Smite, Renew\n/cast Nothing"
+
+        -- Every visible thing with its colours.
+        local function look()
+            local out = {}
+            for i, f in ipairs(env.frames) do
+                if f:IsVisible() then
+                    local c = { f.kind, _G.type(f.text) == "string" and f.text or "" }
+                    for _, set in ipairs({ f.filled or {}, f.colour or {}, f.tint or {}, f.gradient or {} }) do
+                        for _, v in ipairs(set) do
+                            c[#c + 1] = _G.type(v) == "table" and table.concat(v, ",") or tostring(v)
+                        end
+                        c[#c + 1] = "/"
+                    end
+                    out[#out + 1] = i .. " " .. table.concat(c, " ")
+                end
+            end
+            return out
+        end
+        local function open(theme, block)
+            start(nil, { schemaVersion = 3, theme = theme })
+            _G.CreateColor = function(...) return { ... } end
+            type(COLOURED)
+            env.click(part(block or "Smite"))
+            env.settle()
+        end
+
+        it("look the same switched in an open window as when it opens with them", function()
+            for _, preset in ipairs({ "distinct", "contrast", "soft" }) do
+                for _, block in ipairs({ "Smite", "can be attacked" }) do -- its panel lists spells, or conditions
+                    open(preset, block)
+                    local want = look()
+                    open("blizzard", block)
+                    local before = look()
+                    ns.UI.Settings.setColours(preset)
+                    env.settle()
+                    assert.are.same(want, look())
+                    assert.are_not.same(before, want)
+                    assert.are.equal(preset, ns.db.theme)
+                    local add = find("Button", function(f) return f.words and f.part and f.part.add end)
+                    assert.are.same({ ns.UI.Theme.rgba("add") }, add.words.colour)
+                end
+            end
+        end)
+
+        it("keep the text, the caret, what's selected and the undo steps", function()
+            open("blizzard")
+            local box = find("EditBox", function(f) return f.text:find("|cfe", 1, true) end)
+            assert.is_truthy(box.marked:find("Smite", 1, true))
+            box.marked = "" -- as the game does with a new text
+            ns.UI.Settings.setColours("soft")
+            env.settle()
+            assert.is_truthy(box.marked:find("Smite", 1, true))
+            assert.are.equal(COLOURED, state().text)
+            assert.is_true(state().same)
+            assert.is_truthy(state().editing)
+            type("/cast Smite")
+            local before, at = state(), env.edit.box.pos
+            ns.UI.Settings.setColours("contrast")
+            env.settle()
+            assert.are.equal(at, env.edit.box.pos)
+            assert.are.equal(before.followed, state().followed)
+            assert.are.equal(before.undo, state().undo)
+            assert.is_false(state().redo)
+        end)
+
+        it("leave the graph and the explanation where they are, and what's marked", function()
+            open("blizzard")
+            local long = ("/cast [mod:shift] Smite; Renew\n"):rep(8)
+            type(long)
+            local function places()
+                local out = { state().followed or "none", state().graph.lit or 0 }
+                for _, f in ipairs(env.frames) do
+                    out[#out + 1] = f.scroll
+                    if f.kind == "Button" and f.parts then
+                        out[#out + 1] = ("%.1f"):format(f:GetTop())
+                    end
+                end
+                return out
+            end
+            for _, f in ipairs(env.frames) do -- both back to the top, the caret still at the end
+                if f.scroll then f:SetVerticalScroll(0) end
+                if f.kind == "Frame" and f.scripts.OnMouseWheel and f.parent ~= nil and f:IsVisible() then
+                    for _ = 1, 60 do f.scripts.OnMouseWheel(f, 1) end
+                end
+            end
+            local before = places()
+            ns.UI.Settings.setColours("soft")
+            env.settle()
+            assert.are.same(before, places())
+        end)
+
+        it("also change in an open list of ready-made macros, which stays on its class", function()
+            open("blizzard")
+            _G.UnitClass = function() return "Priest", "PRIEST", 5 end
+            _G.C_CreatureInfo = { GetClassInfo = function(id) return { className = "Class " .. id } end }
+            ns.Lookups.nameOf = function(id) return "Spell " .. id end
+            press(ns.L.UI_EXAMPLES)
+            local class = find("Button", function(f) return f.class and f.disabled end).class
+            assert.are.equal(5, class)
+            local row = assert(find("Button", function(f) return f.row and f.row.missing end))
+            local before = row.about.text
+            local list = row:GetParent():GetParent()
+            list:SetVerticalScroll(40)
+            ns.UI.Settings.setColours("contrast")
+            assert.are.equal(40, list:GetVerticalScroll())
+            assert.are.equal(class, find("Button", function(f) return f.class and f.disabled end).class)
+            assert.are_not.equal(before, row.about.text)
+            _G.UnitClass, _G.C_CreatureInfo = nil, nil
+        end)
+
+        it("are picked from the Colours button, whose menu stays open", function()
+            start()
+            local items = {}
+            local menu = { CreateTitle = function() end,
+                CreateRadio = function(_, text, is, set, data) items[text] = { is = is, set = set, data = data } end }
+            _G.MenuUtil = { CreateContextMenu = function(owner, fill) fill(owner, menu) end }
+            _G.MenuResponse = { Refresh = "stays open" }
+            press(ns.L.UI_COLOURS)
+            assert.is_true(items["Blizzard"].is(items["Blizzard"].data))
+            assert.is_false(items["Soft"].is(items["Soft"].data))
+            assert.are.equal("stays open", items["Soft"].set(items["Soft"].data))
+            assert.are.equal("soft", ns.db.theme)
+            assert.is_true(items["Soft"].is(items["Soft"].data))
+        end)
+    end)
+
     describe("ready-made macros (#76)", function()
         local function game()
             start()

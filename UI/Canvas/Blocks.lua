@@ -32,7 +32,7 @@ local function newGrip(parent, events, partOf, movesOf)
     grip.lines = {}
     for i = 1, 3 do
         grip.lines[i] = grip:CreateTexture(nil, "OVERLAY")
-        grip.lines[i]:SetColorTexture(UI.Theme.rgba("grip"))
+        UI.Theme.fill(grip.lines[i], "grip")
     end
     listen(grip, events, partOf, movesOf)
     return grip
@@ -58,8 +58,10 @@ local function newPart(block)
     p.text:SetJustifyV("TOP")
     p.text:SetWordWrap(true)
     p.text:SetSpacing(2)
+    UI.Theme.words(p.text, "text")
     p.word = p:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall") -- "or", above a stacked bracket
     p.word:SetPoint("BOTTOM", p, "TOP", 0, 1)
+    UI.Theme.words(p.word, "muted")
     local function part() return p.part end
     listen(p, block.events, part)
     p.grip = newGrip(p, block.events, part, function() return p.part.moves end) -- a step of a sequence
@@ -77,6 +79,7 @@ function Blocks.new(world, events)
     f.head = f:CreateTexture(nil, "BORDER")
     f.title = f:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
     f.title:SetPoint("TOPLEFT", PAD, -4)
+    UI.Theme.words(f.title, "text")
     f.icon = f:CreateTexture(nil, "ARTWORK")
     local function first() return f.parts[1].part end
     listen(f, events, first)
@@ -194,12 +197,10 @@ function Blocks.newAdd(world, events)
     local b = CreateFrame("Button", nil, world)
     b.edge = b:CreateTexture(nil, "BACKGROUND", nil, -2)
     b.edge:SetAllPoints()
-    b.edge:SetColorTexture(UI.Theme.rgba("choiceEdge"))
     b.body = b:CreateTexture(nil, "BACKGROUND", nil, -1)
-    b.body:SetColorTexture(UI.Theme.rgba("choice"))
+    UI.Theme.fill(b.body, "choice")
     b.words = b:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
     b.words:SetPoint("CENTER")
-    b.words:SetTextColor(UI.Theme.rgba("add"))
     b:SetHighlightTexture("Interface\\QuestFrame\\UI-QuestTitleHighlight", "ADD")
     listen(b, events, function() return b.part end)
     return b
@@ -208,6 +209,7 @@ end
 -- lit: a spell held over it can be dropped here.
 function Blocks.paintAdd(b, lit)
     b.edge:SetColorTexture(UI.Theme.rgba(lit and "blockLit" or "choiceEdge"))
+    b.words:SetTextColor(UI.Theme.rgba("add"))
 end
 
 function Blocks.fillAdd(b, add, snap)

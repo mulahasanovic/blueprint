@@ -473,6 +473,7 @@ local function problemRow(i)
     row.text:SetPoint("TOPLEFT", 18, -2)
     row.text:SetJustifyH("LEFT")
     row.text:SetWordWrap(true)
+    UI.Theme.words(row.text, "text")
     row.fix = CreateFrame("Button", nil, row, "UIPanelButtonTemplate")
     row.fix:SetSize(60, 20)
     row.fix:SetPoint("TOPRIGHT", -2, 0)
@@ -579,7 +580,7 @@ local function showRows(list)
             fs:SetJustifyH("LEFT")
             fs:SetWordWrap(true)
             fs.band = child:CreateTexture(nil, "BACKGROUND") -- behind the sentence the cursor is in
-            fs.band:SetColorTexture(UI.Theme.rgba("band"))
+            UI.Theme.fill(fs.band, "band")
             fs.band:SetPoint("TOPLEFT", fs, "TOPLEFT", -4, 2)
             fs.band:SetPoint("BOTTOMRIGHT", fs, "BOTTOMRIGHT", 4, -2)
             rows[i] = fs
@@ -916,6 +917,9 @@ local function buildRoomButtons(codeBox)
     local expand = button(widgets.macroRow, L.UI_HIDE_MACROS, function() setExpanded(not widgets.expanded) end)
     expand:SetPoint("TOPRIGHT", widgets.macroRow, "TOPRIGHT", 0, -5)
     tip(expand, L.UI_HIDE_MACROS_TIP)
+    local colours = button(widgets.macroRow, L.UI_COLOURS, function(self) UI.Settings.menu(self) end)
+    colours:SetPoint("RIGHT", expand, "LEFT", -4, 0)
+    tip(colours, L.UI_COLOURS_TIP)
     local out = button(frame, L.UI_GRAPH_OUT, function() setGraphOut(not widgets.graphOut) end)
     out:SetPoint("TOPRIGHT", codeBox, "BOTTOMRIGHT", 0, -5)
     local fitButton = button(frame, L.UI_GRAPH_FIT, function()
@@ -926,6 +930,7 @@ local function buildRoomButtons(codeBox)
     tip(fitButton, L.UI_GRAPH_FIT_TIP)
     local zoom = fitButton:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
     zoom:SetPoint("RIGHT", fitButton, "LEFT", -6, 0)
+    UI.Theme.words(zoom, "muted")
     -- Right of the checkboxes.
     widgets.undo = button(frame, L.EDIT_UNDO, function() widgets.code:undo() end)
     widgets.redo = button(frame, L.EDIT_REDO, function() widgets.code:undo(true) end)
@@ -985,10 +990,14 @@ end
 
 ---------------------------------------------------------------- showing the document
 
-local function refresh(d, settled)
+local function paintCounter(d)
     local near = d.limit - d.count < NEAR_LIMIT
-    widgets.counter:SetFormattedText(L.UI_COUNTER, d.count, d.limit)
     widgets.counter:SetTextColor(UI.Theme.rgba(d.over and "error" or near and "warning" or "counter"))
+end
+
+local function refresh(d, settled)
+    widgets.counter:SetFormattedText(L.UI_COUNTER, d.count, d.limit)
+    paintCounter(d)
     local picked = settled and widgets.picked
     if not settled then
         widgets.pinned, widgets.picked = false, nil
@@ -1006,6 +1015,27 @@ local function refresh(d, settled)
     widgets.problemsTitle:SetFormattedText(L.UI_PROBLEMS, #rows)
     widgets.showProblems(rows)
 end
+
+-- Another colour preset was picked (#62): the same macro in the same place, drawn again.
+UI.Theme.onChange(function()
+    if not frame then
+        return
+    end
+    paintCounter(doc)
+    local followed, scroll = widgets.followed, widgets.explainScroll:GetVerticalScroll()
+    showRows(UI.ExplainText.rows(doc))
+    widgets.followed = followed
+    for i, row in ipairs(widgets.rowList) do
+        if followed and followed.rows[i] then
+            widgets.showRow(widgets.rows[i], row, followed)
+        end
+    end
+    widgets.explainScroll:SetVerticalScroll(scroll)
+    widgets.graph:draw()
+    widgets.showProblems(UI.ProblemText.rows(doc))
+    widgets.code:recolour()
+    widgets.editPanel:refresh()
+end)
 
 ---------------------------------------------------------------- the window
 
@@ -1132,6 +1162,7 @@ local function build()
     -- The code box, always visible.
     local codeBox = create("Frame", frame, "InsetFrameTemplate")
     widgets.codeBox = codeBox
+    UI.Theme.pane(codeBox)
     layoutCode(false)
     buildCodePane(codeBox)
     buildEditing()
@@ -1171,6 +1202,7 @@ local function build()
     problemsBox:SetPoint("BOTTOMLEFT", 12, 12)
     problemsBox:SetPoint("BOTTOMRIGHT", -12, 12)
     problemsBox:SetHeight(PROBLEMS_HEIGHT)
+    UI.Theme.pane(problemsBox)
     local problemsTitle = frame:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
     problemsTitle:SetPoint("BOTTOMLEFT", problemsBox, "TOPLEFT", 2, 3)
     local pScroll = scrolling(problemsBox)
@@ -1197,6 +1229,7 @@ local function build()
     UI.GraphWindow.grip(frame, function() saveWindow() end)
     for _, id in ipairs(PANE_IDS) do
         local pane = create("Frame", host, "InsetFrameTemplate")
+        UI.Theme.pane(pane)
         PANE_BUILDERS[id](pane)
         widgets.panes[id] = pane
     end

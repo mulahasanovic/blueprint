@@ -86,7 +86,9 @@ function View:wire(wire)
         end
         local world = self.world
         local word = self:take("words", function()
-            return world:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
+            local fs = world:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
+            UI.Theme.words(fs, "muted")
+            return fs
         end)
         word:SetText(ns.L.GRAPH_NO)
         word:SetAlpha(alpha)
@@ -449,19 +451,20 @@ function Canvas.build(pane, opts)
     end
     local back = frame:CreateTexture(nil, "BACKGROUND")
     back:SetAllPoints()
-    back:SetColorTexture(UI.Theme.rgba("canvas"))
+    UI.Theme.fill(back, "canvas")
     view.world = CreateFrame("Frame", nil, frame)
     view.world:SetSize(1, 1)
     view.landing = CreateFrame("Frame", nil, view.world)
     view.landing:SetFrameLevel(view.world:GetFrameLevel() + 20) -- over the blocks
     local line = view.landing:CreateTexture(nil, "OVERLAY")
     line:SetAllPoints()
-    line:SetColorTexture(UI.Theme.rgba("blockLit"))
+    UI.Theme.fill(line, "blockLit")
     view.landing:Hide()
     view.hint = frame:CreateFontString(nil, "OVERLAY", "GameFontDisable")
     view.hint:SetPoint("TOP", frame, "CENTER", 0, -8)
     view.hint:SetWidth(240)
     view.hint:SetText(ns.L.UI_GRAPH_HINT)
+    UI.Theme.words(view.hint, "muted")
     view.start = CreateFrame("Button", nil, frame, "UIPanelButtonTemplate") -- an empty macro starts here
     view.start:SetText(ns.L.EDIT_START)
     view.start:SetSize(math.max(140, view.start:GetTextWidth() + 40), 26)

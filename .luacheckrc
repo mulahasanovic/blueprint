@@ -67,6 +67,8 @@ read_globals = {
     "MAX_CHARACTER_MACROS",
     "PickupMacro",
     "SOUNDKIT",
+    "MenuUtil",
+    "MenuResponse",
     "PlaySound",
     "SecureCmdOptionParse",
     "UIParent",

@@ -36,6 +36,7 @@ Model\Graph.lua
 Model\Layout.lua
 
 UI\Theme.lua
+UI\Settings.lua
 UI\Panes.lua
 UI\Room.lua
 UI\Document.lua
