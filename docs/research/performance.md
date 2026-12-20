@@ -220,3 +220,20 @@ icon call, and the icon list. Run it before and after the changes. The documenta
 the slowest frame is counted from start-up or from `/reload`, so compare the counts with a run right after `/reload`.
 
 After change 1, also check by hand: learn a spell or change specialization with the window open, then type it.
+
+### Measured in game (2026-12-20)
+
+A priest on build 71542, `next` at e1ce5ad, with the case `perf.cost`, after the window had been used:
+
+| What | Time | New memory |
+|---|---|---|
+| Our memory, window open | | 2.8 MB in all |
+| Spellbook, first time / kept | 0.94 ms / 0 | 173 KB / 0 |
+| Names of all classes, first time / kept | 7.2 ms / 0 | 904 KB / 0 |
+| One letter, without the window | 0.4 ms | 132 KB |
+| One letter with an unknown name | 1.7 ms | 273 KB |
+| The whole icon list, once per opening | 47 ms | 5.2 MB |
+| of that, the game's own four calls | 42 ms | 0.8 MB |
+
+The game reported 0.6 ms for our slowest frame and none over 5 ms. The icon list takes about three frames, once, when
+the icon window opens; nearly all of it is the game's own call for item icons (38 ms), which can't be split.

@@ -909,9 +909,9 @@ add({
         .. "Colorblind Filter for "
         .. "red or green; with the one for blue, the colours stay Blizzard's. "
         .. "Put both back as you like them. Click Run.",
-    run = function()
+    run = function(ctx)
         return "colours=" .. tostring(ns.UI.Theme.current) .. " saved=" .. tostring(ns.db.theme) .. " "
-            .. windowState()
+            .. windowState(ctx)
     end,
 })
 
