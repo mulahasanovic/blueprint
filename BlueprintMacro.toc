@@ -5,6 +5,7 @@
 ## IconTexture: Interface\AddOns\BlueprintMacro\Media\icon.tga
 ## Version: @project-version@
 ## SavedVariables: BlueprintMacroDB
+## X-Curse-Project-ID: 1890198
 ## X-Wago-ID: aN08mANj
 
 Locales\enUS.lua
