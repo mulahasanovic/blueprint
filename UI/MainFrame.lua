@@ -241,10 +241,47 @@ function widgets.newMacro()
     widgets.macroBar:refresh()
     widgets.nameBox:SetText("")
     widgets.graph:home()
+    widgets.explainScroll:SetVerticalScroll(0)
     widgets.code:load("")
     tell("")
     widgets.nameBox:SetFocus()
     widgets.updateActions()
+end
+
+-- Has the open macro, or a new one, anything that isn't saved?
+local function isDirty()
+    local open = UI.open
+    if not open then
+        return doc.text ~= ""
+    end
+    return doc.text ~= open.body or widgets.nameBox:GetText() ~= open.name or UI.pendingIcon ~= nil
+end
+
+-- Would opening something else lose work? Not for a ready-made macro that's still as it was.
+local function isAtRisk()
+    local name, example = widgets.nameBox:GetText(), widgets.example
+    if not UI.open and not UI.pendingIcon and example and doc.text == example.text and name == example.name then
+        return false
+    end
+    return isDirty() or not UI.open and (name ~= "" or UI.pendingIcon ~= nil)
+end
+
+-- Puts a ready-made macro in the window as a new one (#76): it's only added with Save.
+function widgets.openExample(row)
+    local function open()
+        widgets.newMacro()
+        widgets.nameBox:ClearFocus()
+        widgets.nameBox:SetText(row.name)
+        widgets.code:load(row.text)
+        widgets.example = row
+        tell(L.EXAMPLES_OPENED)
+        widgets.updateActions()
+    end
+    if isAtRisk() then
+        widgets.confirm.ask(L.EXAMPLES_UNSAVED, open)
+    else
+        open()
+    end
 end
 
 function widgets.saveMacro()
@@ -350,8 +387,7 @@ function widgets.updateActions()
     end
     local open = UI.open
     local name = widgets.nameBox:GetText()
-    local dirty = (open and (doc.text ~= open.body or name ~= open.name or UI.pendingIcon ~= nil))
-        or (not open and doc.text ~= "")
+    local dirty = isDirty()
     local icon = UI.pendingIcon or (open and open.icon) or UI.MacroStore.QUESTION_MARK
     widgets.iconButton.tex:SetTexture(UI.IconList.texture(icon))
     local shown = (name ~= "" and name) or (open and open.name) or L.ADDON_TITLE
@@ -1075,13 +1111,18 @@ local function build()
     widgets.iconButton = iconButton
     local new = button(frame, L.UI_NEW, function() widgets.newMacro() end)
     new:SetPoint("LEFT", iconButton, "RIGHT", 10, 0)
+    local examples = button(frame, L.UI_EXAMPLES, function() widgets.examples:open() end)
+    examples:SetPoint("LEFT", new, "RIGHT", 4, 0)
     local save = button(frame, L.UI_SAVE, function() widgets.saveMacro() end)
-    save:SetPoint("LEFT", new, "RIGHT", 4, 0)
+    save:SetPoint("LEFT", examples, "RIGHT", 4, 0)
     local revert = button(frame, L.UI_REVERT, function() widgets.revertMacro() end)
     revert:SetPoint("LEFT", save, "RIGHT", 4, 0)
     local delete = button(frame, L.UI_DELETE, function() widgets.deleteMacro() end)
     delete:SetPoint("LEFT", revert, "RIGHT", 4, 0)
     widgets.save, widgets.revert, widgets.delete = save, revert, delete
+    for _, b in ipairs({ new, examples, save, revert, delete }) do -- leaves room for what came of them
+        b:SetWidth(math.max(60, b:GetTextWidth() + 24))
+    end
     local status = frame:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
     status:SetPoint("LEFT", delete, "RIGHT", 10, 0)
     status:SetPoint("RIGHT", frame, "RIGHT", -16, 0)
@@ -1174,6 +1215,7 @@ local function build()
     frame:HookScript("OnHide", function()
         UI.Sound("IG_CHARACTER_INFO_CLOSE")
         widgets.iconPicker.hide()
+        widgets.examples.hide()
         widgets.shortenPreview.hide()
         widgets.confirm.hide()
         ns.SpellNames.forget()
@@ -1183,6 +1225,7 @@ local function build()
     widgets.shortenPreview = UI.ShortenPreview.build(frame, function(text)
         widgets.code:replace(text, #text)
     end)
+    widgets.examples = UI.ExamplePicker.build(frame, function(row) widgets.openExample(row) end)
     widgets.iconPicker = UI.IconPicker.build(frame, function(icon)
         UI.pendingIcon = icon
         widgets.updateActions()

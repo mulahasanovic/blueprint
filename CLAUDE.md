@@ -104,6 +104,7 @@ contains a clean `BlueprintMacro/` folder.
     Room.lua, GraphWindow.lua  the graph in its own window; windows never leave the game screen
     CodeView/      multi-line EditBox with colouring, line ↔ node mapping
     Insert.lua     what a dropped or Shift-clicked spell or item becomes in the code (no frames)
+    ExamplePicker.lua  the list of ready-made macros (Core/Examples.lua: ours, spells as IDs)
     Drops.lua      takes spells and items from Blizzard's spellbook and bags; no spell panel of our own
     MacroList/     the player's existing macros, import/export, save to slot
   Locales/     enUS first; all user-facing strings go through L[]

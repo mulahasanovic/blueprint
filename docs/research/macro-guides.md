@@ -25,6 +25,14 @@ Short names such as W6 or S5 below are numbers in that private list.
   RankedBoost forbid copying.
 - **Wowhead and Icy Veins couldn't be read,** so what they have is still open (see *Not readable*).
 
+## What we ship (#76)
+
+`Core/Examples.lua`: 40 macros of our own, four for everyone and four per class. They're the common patterns the
+guides agree on, with our names and descriptions, and the guides are linked in the window. Left out as doubtful:
+Charge, Ice Block, Ghost Wolf, other travel forms, Nature's Swiftness, and conditions on an item type such as `Shields`, which is
+localized. Many are short standard patterns, so a few are the same as in a guide. None has been tried in game yet
+(#89). Shift with the keys 1 to 6 may turn the action bar page instead: that has to be checked too.
+
 ## Sources
 
 ### Used for the list

@@ -896,6 +896,30 @@ add({
 })
 
 add({
+    id = "ui.examples", ticket = "#76", kind = "guided",
+    question = "Can you find a ready-made macro, look at it and add it?",
+    steps = "Click Ready-made next to New: your class is open, with names, icons and descriptions you can read in "
+        .. "full. Look at another class and at Everyone. Click an address below and press Ctrl+C: it's copied, and "
+        .. "typing doesn't change it. Click a macro: it opens with its name, graph and What it does, and isn't in "
+        .. "your macros yet. Save adds it. Change a macro without saving, then open a ready-made one: it asks first. "
+        .. "Then try each macro of your class and Everyone on a bar: does it do what it says? One with Shift: does "
+        .. "it work on a key from 1 to 6, or does the action bar turn its page? A second press during Blizzard or Mend "
+        .. "Pet: does it go on? Escape closes only the list. Click Run.",
+    run = function(ctx)
+        local out = {}
+        for _, choice in ipairs(ns.UI.ExamplePicker.classes()) do
+            for _, row in ipairs(ns.UI.ExamplePicker.rows(choice.class)) do
+                if not row.text then
+                    out[#out + 1] = choice.name .. ": " .. row.name
+                end
+            end
+        end
+        return "not loaded: " .. (out[1] and table.concat(out, ", ") or "none") .. " // "
+            .. ctx.show(ns.UI.DebugState().text)
+    end,
+})
+
+add({
     id = "ui.drop", ticket = "#50", kind = "guided",
     question = "Do drops and Shift-clicks from the spellbook and bags write the right text in the code?",
     steps = "Empty the code box and drag a spell with ranks onto it: /cast Name(Rank N) and a new line. Type "

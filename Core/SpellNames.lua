@@ -17,6 +17,8 @@ local function className(class)
     return info and readable(info.className) and info.className or nil
 end
 
+SpellNames.className = className -- class ID → its name in the player's language, or nil
+
 local function build()
     local key = ns.Macro.Typos.key
     local out = { list = {}, index = {}, classNames = {} }

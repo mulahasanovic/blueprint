@@ -39,7 +39,7 @@ insulate("the window", function()
     local function type(text)
         env.edit.box = env.edit.box
         for _, f in ipairs(env.frames) do
-            if f.kind == "EditBox" and f.scripts.OnEditFocusGained then env.edit.box = f end
+            if f.kind == "EditBox" and f.scripts.OnEditFocusGained and f:IsVisible() then env.edit.box = f end
         end
         env.edit.box:SetFocus()
         env.edit.box.text, env.edit.box.pos = "", 0
@@ -1268,6 +1268,168 @@ insulate("the window", function()
         assert.is_nil(find("Button", function(f) return f.text == ns.L.UI_FIX_SIDE end))
         press("Undo")
         assert.are.equal("/cast [help] Smite; Renew", state().text)
+    end)
+
+    describe("ready-made macros (#76)", function()
+        local function game()
+            start()
+            local names = dofile("tests/fixtures/example_names.lua")
+            _G.UnitClass = function() return "Priest", "PRIEST", 5 end
+            _G.C_CreatureInfo = { GetClassInfo = function(id) return { className = "Class " .. id } end }
+            _G.C_Spell = { GetSpellName = function(id) return names[id] end,
+                GetSpellTexture = function(id) return id end }
+            return names
+        end
+        after_each(function() _G.UnitClass, _G.C_CreatureInfo, _G.C_Spell = nil, nil, nil end)
+        local function row(name)
+            return find("Button", function(f) return f.row and f.row.name == name end)
+        end
+        local HEAL = "#showtooltip\n/cast [@mouseover,help,nodead][help,nodead][@player] Flash Heal"
+
+        it("lists your class first, and opens one as a new macro that isn't saved", function()
+            game()
+            press(ns.L.UI_EXAMPLES)
+            assert.is_true(find("Button", function(f) return f.text == "Class 5" end).disabled)
+            assert.are.equal(5, ns.UI.ExamplePicker.classes()[1].class)
+            assert.are.equal(0, ns.UI.ExamplePicker.classes()[2].class)
+            assert.are.equal(10, #ns.UI.ExamplePicker.classes())
+            env.click(assert(row("Mouse heal")))
+            assert.are.equal(HEAL, state().text)
+            assert.is_nil(state().open)
+            assert.is_nil(row("Mouse heal"))
+            assert.truthy(find("EditBox", function(f) return f.text == "Mouse heal" end))
+            assert.truthy(find("FontString", function(f) return f.text == ns.L.EXAMPLES_OPENED end))
+            part("Casts Flash Heal")
+        end)
+
+        it("shows another class, and everyone's", function()
+            game()
+            press(ns.L.UI_EXAMPLES)
+            press("Class 1")
+            assert.truthy(row("Mouse Sunder"))
+            assert.is_nil(row("Mouse heal"))
+            press(ns.L.EXAMPLES_EVERYONE)
+            env.click(assert(row("Both trinkets")))
+            assert.are.equal("/use 13\n/use 14", state().text)
+        end)
+
+        it("asks before unsaved changes are lost", function()
+            game()
+            type("/cast Smite")
+            press(ns.L.UI_EXAMPLES)
+            env.click(row("Mouse heal"))
+            assert.are.equal("/cast Smite", state().text)
+            press(ns.L.UI_NO)
+            assert.are.equal("/cast Smite", state().text)
+            press(ns.L.UI_EXAMPLES)
+            env.click(row("Mouse heal"))
+            press(ns.L.UI_YES)
+            assert.are.equal(HEAL, state().text)
+        end)
+
+        it("can't open one while its spell isn't loaded, and closes with the window", function()
+            local names = game()
+            names[2061] = nil
+            press(ns.L.UI_EXAMPLES)
+            local heal = row("Mouse heal")
+            assert.is_true(heal.disabled)
+            assert.are.equal(ns.L.EXAMPLES_LOADING, heal.about.text)
+            ns.UI.Toggle()
+            ns.UI.Toggle()
+            assert.is_nil(row("Mouse heal"))
+        end)
+
+        it("has each guide's address ready to copy, and keeps it as it is", function()
+            game()
+            press(ns.L.UI_EXAMPLES)
+            for _, guide in ipairs(ns.Examples.GUIDES) do
+                local box = assert(find("EditBox", function(f) return f.text == guide.address end))
+                box:SetFocus()
+                assert.are.equal(guide.address, box.marked)
+                box.text = "x"
+                box.scripts.OnTextChanged(box, true)
+                assert.are.equal(guide.address, box.text)
+                box:ClearFocus()
+            end
+        end)
+
+        it("also asks for a saved macro with only a new name", function()
+            game()
+            type("/cast Smite")
+            ns.UI.open = { tab = "account", name = "Old", body = "/cast Smite" }
+            find("EditBox", function(f) return f.text == "" end):SetText("Old")
+            local function open()
+                press(ns.L.UI_EXAMPLES)
+                env.click(row("Mouse heal"))
+                return state().text
+            end
+            find("EditBox", function(f) return f.text == "Old" end):SetText("New")
+            assert.are.equal("/cast Smite", open())
+            press(ns.L.UI_NO)
+            find("EditBox", function(f) return f.text == "New" end):SetText("Old")
+            assert.are.equal(HEAL, open())
+        end)
+
+        it("doesn't ask while you only look through them", function()
+            game()
+            local function open(name)
+                press(ns.L.UI_EXAMPLES)
+                env.click(row(name))
+                return state().text
+            end
+            open("Mouse heal")
+            assert.truthy(open("Wand"):find("!Shoot", 1, true))
+            type("/cast Smite")
+            assert.are.equal("/cast Smite", open("Mouse heal"))
+            press(ns.L.UI_YES)
+            find("EditBox", function(f) return f.text == "Mouse heal" end):SetText("My heal")
+            assert.are.equal(HEAL, open("Wand"))
+            press(ns.L.UI_NO)
+            press(ns.L.UI_NEW)
+            find("EditBox", function(f) return f.text == "" end):SetText("Just a name")
+            assert.are.equal("", open("Wand"))
+        end)
+
+        it("says when you don't have a spell yet, only for your class", function()
+            game()
+            ns.Lookups.spell = function(name) return name == "Shoot" and { id = 5019, known = true } or nil end
+            press(ns.L.UI_EXAMPLES)
+            assert.truthy(row("Mouse heal").about.text:find(ns.L.EXAMPLES_MISSING:format("Flash Heal"), 1, true))
+            assert.is_nil(row("Wand").row.missing)
+            press("Class 1")
+            assert.is_nil(row("Mouse Sunder").row.missing)
+        end)
+
+        it("takes the keyboard from the box behind it", function()
+            game()
+            local cleared = 0
+            _G.GetCurrentKeyBoardFocus = function() return { ClearFocus = function() cleared = cleared + 1 end } end
+            press(ns.L.UI_EXAMPLES)
+            _G.GetCurrentKeyBoardFocus = nil
+            assert.are.equal(1, cleared)
+        end)
+
+        it("shows no leftovers of a class with more macros", function()
+            game()
+            table.insert(ns.Examples.LIST, { class = 5, key = "mage_sheep", text = "/cast {118}" })
+            press(ns.L.UI_EXAMPLES)
+            assert.truthy(row("Sheep focus"))
+            press("Class 1")
+            assert.is_nil(row("Sheep focus"))
+        end)
+
+        it("stays inside the window, with long class names too", function()
+            game()
+            _G.C_CreatureInfo.GetClassInfo = function(id) return { className = "Class with a long name " .. id } end
+            press(ns.L.UI_EXAMPLES)
+            local l, b, r, t = env.rect(BlueprintMacroFrame)
+            for _, f in ipairs(env.frames) do
+                if f.kind == "Button" and f:IsVisible() and (f.class or f.row) then
+                    local x1, y1, x2, y2 = env.rect(f)
+                    assert.is_true(x1 >= l and x2 <= r and y1 >= b and y2 <= t, f.text or f.row.name)
+                end
+            end
+        end)
     end)
 
     it("stays on the same panel when a choice changes nothing", function()

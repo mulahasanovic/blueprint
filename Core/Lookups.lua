@@ -156,12 +156,23 @@ function Lookups.spellbookIcons()
     return out
 end
 
----------------------------------------------------------------- dropped or Shift-clicked (#50)
-
 -- A value the add-on may look at: there, not empty and not secret.
 local function readable(v)
     return v ~= nil and not isSecret(v) and v ~= ""
 end
+
+-- The name and the icon of any spell, yours or not, from its ID; nil when the game doesn't have it yet.
+function Lookups.nameOf(id)
+    local name = C_Spell and C_Spell.GetSpellName and C_Spell.GetSpellName(id)
+    return readable(name) and name or nil
+end
+
+function Lookups.iconOf(id)
+    local icon = C_Spell and C_Spell.GetSpellTexture and C_Spell.GetSpellTexture(id)
+    return readable(icon) and icon or nil
+end
+
+---------------------------------------------------------------- dropped or Shift-clicked (#50)
 
 -- The rank is kept, as in Blizzard's macro window; so is other small text: Berserking(Racial) casts (#80).
 local function spellEntry(id)

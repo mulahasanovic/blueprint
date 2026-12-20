@@ -224,6 +224,22 @@ describe("Core/Lookups", function()
         end)
     end)
 
+    insulate("a spell by its ID (#76)", function()
+        it("has its name and icon, and nil for none or a secret one", function()
+            _G.issecretvalue = function(v) return v == "secret" or v == 666 end
+            local names, icons = { [1] = "Smite", [2] = "secret", [3] = "" }, { [1] = 7, [2] = 666 }
+            _G.C_Spell = { GetSpellName = function(id) return names[id] end,
+                GetSpellTexture = function(id) return icons[id] end }
+            local ns = load()
+            assert.are.equal("Smite", ns.Lookups.nameOf(1))
+            assert.are.equal(7, ns.Lookups.iconOf(1))
+            for id = 2, 4 do
+                assert.is_nil(ns.Lookups.nameOf(id))
+                assert.is_nil(ns.Lookups.iconOf(id))
+            end
+        end)
+    end)
+
     insulate("a client without the APIs", function()
         it("reports nothing rather than failing", function()
             local ns = load()
