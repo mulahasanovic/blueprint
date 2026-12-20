@@ -216,8 +216,12 @@ end
 
 ---------------------------------------------------------------- macro actions (#33)
 
+-- Counts the macros put into the window, so a save that waited for combat to end knows if its own is still there.
+local opened = 0
+
 -- Puts a stored macro into the window (from the grid, after Save, or for Revert).
 function widgets.load(entry)
+    opened = opened + 1
     UI.open = { tab = entry.tab, name = entry.name, body = entry.body or "", icon = entry.icon }
     UI.pendingIcon = nil
     widgets.macroBar.selected = entry.name
@@ -230,6 +234,7 @@ function widgets.load(entry)
 end
 
 function widgets.newMacro()
+    opened = opened + 1
     UI.open = nil
     UI.pendingIcon = nil
     widgets.macroBar.selected = nil
@@ -247,9 +252,13 @@ function widgets.saveMacro()
     local open = UI.open
     local tab = open and open.tab or widgets.macroBar.tab
     local body, icon = widgets.code:text(), UI.pendingIcon or (open and open.icon) or UI.MacroStore.QUESTION_MARK
-    local pendingIcon = UI.pendingIcon
+    local pendingIcon, was = UI.pendingIcon, opened
     -- Marks the window as saved: now, or after combat for a queued save.
     local function saved(result)
+        if was ~= opened then -- another macro is open by now: the next Save must not write over this one
+            widgets.macroBar:refresh()
+            return
+        end
         UI.open = { tab = tab, name = result.name, body = body, icon = icon }
         if UI.pendingIcon == pendingIcon then
             UI.pendingIcon = nil

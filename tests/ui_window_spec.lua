@@ -1227,6 +1227,32 @@ insulate("the window", function()
         _G.InCombatLockdown = function() return false end
     end)
 
+    it("a save that waited for combat doesn't take over a macro opened since", function()
+        start()
+        local done
+        ns.UI.MacroStore.save = function(macro, later)
+            done = function() later({ status = "saved", name = macro.name }) end
+            return { status = "queued" }
+        end
+        local function save()
+            type("/cast Smite")
+            find("EditBox", function(f) return f.text == "" or f.text == "Mine" end):SetText("Mine")
+            press(ns.L.UI_SAVE)
+        end
+        save()
+        press(ns.L.UI_NEW)
+        type("/cast Renew")
+        done()
+        assert.is_nil(state().open)
+        assert.are.equal("/cast Renew", state().text)
+        press(ns.L.UI_NEW)
+        save()
+        type("/cast Smite\n/cast Renew") -- the same macro, changed meanwhile
+        done()
+        assert.are.equal("account:Mine", state().open)
+        assert.are.equal("/cast Smite", ns.UI.open.body)
+    end)
+
     describe("with a misspelled spell (#64)", function()
         local function startAsPriest()
             start()
