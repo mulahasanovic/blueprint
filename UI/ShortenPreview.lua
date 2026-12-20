@@ -91,6 +91,10 @@ function ShortenPreview.build(parent, onUse)
         panel:Show()
     end
 
+    function preview.isShown()
+        return panel:IsShown()
+    end
+
     function preview.hide()
         panel:Hide()
     end

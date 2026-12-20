@@ -916,15 +916,18 @@ add({
 })
 
 add({
-    id = "ui.examples", ticket = "#76", kind = "guided",
+    id = "ui.examples", ticket = "#94", kind = "guided",
     question = "Can you find a ready-made macro, look at it and add it?",
-    steps = "Click Ready-made next to New: your class is open, with names, icons and descriptions you can read in "
-        .. "full. Look at another class and at Everyone. Click an address below and press Ctrl+C: it's copied, and "
-        .. "typing doesn't change it. Click a macro: it opens with its name, graph and What it does, and isn't in "
-        .. "your macros yet. Save adds it. Change a macro without saving, then open a ready-made one: it asks first. "
-        .. "Then try each macro of your class and Everyone on a bar: does it do what it says? One with Shift: does "
-        .. "it work on a key from 1 to 6, or does the action bar turn its page? A second press during Blizzard or Mend "
-        .. "Pet: does it go on? Escape closes only the list. Click Run.",
+    steps = "Change a macro without saving, then click Ready-made next to New: a window opens next to the main one, "
+        .. "clear of the graph's own window. Every class has its icon, and pointing at one shows its name. Click a "
+        .. "macro: it asks about your changes once. Say Yes: its code, graph and What it does are in the main window, "
+        .. "and the list stays. Click through some more, also of other classes and Everyone, with the graph in its "
+        .. "own window and not. Can you read every description in full? Click Back to my macro: yours is there with "
+        .. "its changes. Do it again, but save the ready-made one and /reload before going back: yours is still there. "
+        .. "Change a ready-made one, then click another: it asks again. Click Sources, then an address "
+        .. "and Ctrl+C: it's copied, and typing doesn't change it. Drag the window around: it stays on the screen, "
+        .. "and opens there again after /reload. Choose an icon while it's open. Escape, the X and Ready-made close "
+        .. "only this window. Save adds a macro. Click Run.",
     run = function(ctx)
         local out = {}
         for _, choice in ipairs(ns.UI.ExamplePicker.classes()) do

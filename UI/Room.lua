@@ -32,6 +32,27 @@ function Room.dock(screen, main, wantW, wantH)
     return main, Room.inside(screen, { x = screen.w - w, y = main.y, w = w, h = h })
 end
 
+-- Where a w x h window goes next to the main one, clear of another one (or nil): right of main, left of it, or right
+-- of the other. Without room for that, at the edge of the screen where it covers least. Also returns whether it's
+-- clear of both.
+function Room.next(screen, main, other, w, h)
+    local function covered(x)
+        local sum = 0
+        for _, r in ipairs({ main, other }) do
+            sum = sum + math.max(0, math.min(x + w, r.x + r.w) - math.max(x, r.x))
+        end
+        return sum
+    end
+    local best, least
+    for _, x in ipairs({ main.x + main.w, main.x - w, other and other.x + other.w or main.x + main.w,
+        screen.w - w, 0 }) do
+        if x >= 0 and x + w <= screen.w and (not least or covered(x) < least) then
+            best, least = x, covered(x)
+        end
+    end
+    return Room.inside(screen, { x = best or 0, y = main.y, w = w, h = h }), least == 0
+end
+
 -- Where a w x h panel goes next to a block: right of it, else left, else below or above, else over it.
 -- Always inside bounds. All rectangles are { x, y, w, h }, y down.
 function Room.beside(bounds, block, w, h)

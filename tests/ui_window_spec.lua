@@ -1462,16 +1462,15 @@ insulate("the window", function()
             _G.C_CreatureInfo = { GetClassInfo = function(id) return { className = "Class " .. id } end }
             ns.Lookups.nameOf = function(id) return "Spell " .. id end
             press(ns.L.UI_EXAMPLES)
-            local class = find("Button", function(f) return f.class and f.disabled end).class
-            assert.are.equal(5, class)
-            local row = assert(find("Button", function(f) return f.row and f.row.missing end))
-            local before = row.about.text
-            local list = row:GetParent():GetParent()
-            list:SetVerticalScroll(40)
+            env.click(assert(find("Button", function(f) return f.row and f.row.missing end)))
+            press(ns.L.UI_YES)
+            local function about()
+                return find("FontString", function(f) return f.text and f.text:find("You don't have", 1, true) end)
+            end
+            local before = about().text
             ns.UI.Settings.setColours("contrast")
-            assert.are.equal(40, list:GetVerticalScroll())
-            assert.are.equal(class, find("Button", function(f) return f.class and f.disabled end).class)
-            assert.are_not.equal(before, row.about.text)
+            assert.are_not.equal(before, about().text)
+            assert.is_true(find("Button", function(f) return f.class == 5 and f.on end).on:IsShown())
             _G.UnitClass, _G.C_CreatureInfo = nil, nil
         end)
 
@@ -1493,69 +1492,372 @@ insulate("the window", function()
     end)
 
     describe("ready-made macros (#76)", function()
-        local function game()
-            start()
+        local function game(...)
+            start(...)
             local names = dofile("tests/fixtures/example_names.lua")
             _G.UnitClass = function() return "Priest", "PRIEST", 5 end
-            _G.C_CreatureInfo = { GetClassInfo = function(id) return { className = "Class " .. id } end }
+            _G.C_CreatureInfo = { GetClassInfo = function(id)
+                return { className = "Class " .. id, classFile = "C" .. id }
+            end }
+            _G.GetClassAtlas = function(file) return "classicon-" .. file end
             _G.C_Spell = { GetSpellName = function(id) return names[id] end,
                 GetSpellTexture = function(id) return id end }
             return names
         end
-        after_each(function() _G.UnitClass, _G.C_CreatureInfo, _G.C_Spell = nil, nil, nil end)
+        after_each(function() _G.UnitClass, _G.C_CreatureInfo, _G.C_Spell, _G.GetClassAtlas = nil, nil, nil, nil end)
         local function row(name)
             return find("Button", function(f) return f.row and f.row.name == name end)
         end
+        local function tab(class)
+            env.click(assert(find("Button", function(f) return f.class == class and f.on end)))
+        end
+        local function reads(text)
+            return find("FontString", function(f) return f.text and f.text:find(text, 1, true) end)
+        end
+        local function look(name)
+            env.click(assert(row(name), name))
+            return state().text
+        end
+        local function nameBox(text)
+            return assert(find("EditBox", function(f) return f.text == text end), text)
+        end
+        -- The stored account macros: { name = text }. grid opens one.
+        local function store(macros)
+            _G.Constants = { MacroConsts = { MAX_ACCOUNT_MACROS = 120, MAX_CHARACTER_MACROS = 30 } }
+            local names = {}
+            for name in pairs(macros) do names[#names + 1] = name end
+            _G.GetNumMacros = function() return #names, 0 end
+            _G.GetMacroInfo = function(i) if names[i] then return names[i], 1, macros[names[i]] end end
+        end
+        local function unstore() _G.Constants, _G.GetNumMacros, _G.GetMacroInfo = nil, nil, nil end
+        local function grid(name)
+            ns.UI.Toggle() -- reads the macros again
+            ns.UI.Toggle()
+            env.settle()
+            env.click(assert(find("Button", function(f) return f.entry and f.entry.name == name end), name))
+            if not row("Mouse heal") then press(ns.L.UI_EXAMPLES) end
+        end
+        local function listWindow() return row("Mouse heal").parent.parent.parent.parent end
         local HEAL = "#showtooltip\n/cast [@mouseover,help,nodead][help,nodead][@player] Flash Heal"
 
-        it("lists your class first, and opens one as a new macro that isn't saved", function()
+        it("lists your class first, and shows one as a new macro that isn't saved", function()
             game()
             press(ns.L.UI_EXAMPLES)
-            assert.is_true(find("Button", function(f) return f.text == "Class 5" end).disabled)
             assert.are.equal(5, ns.UI.ExamplePicker.classes()[1].class)
             assert.are.equal(0, ns.UI.ExamplePicker.classes()[2].class)
             assert.are.equal(10, #ns.UI.ExamplePicker.classes())
-            env.click(assert(row("Mouse heal")))
-            assert.are.equal(HEAL, state().text)
+            assert.truthy(reads("Class 5"))
+            assert.truthy(reads(ns.L.EXAMPLES_HINT))
+            assert.are.equal(HEAL, look("Mouse heal"))
             assert.is_nil(state().open)
-            assert.is_nil(row("Mouse heal"))
-            assert.truthy(find("EditBox", function(f) return f.text == "Mouse heal" end))
-            assert.truthy(find("FontString", function(f) return f.text == ns.L.EXAMPLES_OPENED end))
+            nameBox("Mouse heal")
+            assert.truthy(reads(ns.L.EXAMPLES_OPENED))
             part("Casts Flash Heal")
         end)
 
-        it("shows another class, and everyone's", function()
+        it("stays open, marks the one you look at and says what it does (#94)", function()
             game()
             press(ns.L.UI_EXAMPLES)
-            press("Class 1")
-            assert.truthy(row("Mouse Sunder"))
-            assert.is_nil(row("Mouse heal"))
-            press(ns.L.EXAMPLES_EVERYONE)
-            env.click(assert(row("Both trinkets")))
-            assert.are.equal("/use 13\n/use 14", state().text)
+            look("Mouse heal")
+            assert.truthy(reads(row("Mouse heal").row.about))
+            assert.is_true(row("Mouse heal").mark:IsShown())
+            assert.truthy(look("Wand"):find("!Shoot", 1, true))
+            assert.is_false(row("Mouse heal").mark:IsShown())
+            assert.is_true(row("Wand").mark:IsShown())
+            tab(1)
+            assert.is_false(find("Button", function(f) return f.row end).mark:IsShown())
+            tab(5)
+            assert.is_true(row("Wand").mark:IsShown())
+            press(ns.L.UI_NEW)
+            assert.is_false(row("Wand").mark:IsShown())
+            assert.truthy(reads(ns.L.EXAMPLES_HINT))
+            press(ns.L.UI_EXAMPLES) -- a second click closes it
+            assert.is_nil(row("Wand"))
         end)
 
-        it("asks before unsaved changes are lost", function()
+        it("shows another class, and everyone's, each with its icon and name", function()
+            game()
+            press(ns.L.UI_EXAMPLES)
+            tab(1)
+            assert.truthy(row("Mouse Sunder"))
+            assert.truthy(reads("Class 1"))
+            assert.is_nil(row("Mouse heal"))
+            local warrior = find("Button", function(f) return f.class == 1 and f.on end)
+            warrior.scripts.OnEnter(warrior)
+            assert.are.equal("Class 1", env.tooltip)
+            assert.are.equal("classicon-c1", ns.UI.ExamplePicker.classes()[3].atlas)
+            tab(0)
+            assert.are.equal("/use 13\n/use 14", look("Both trinkets"))
+        end)
+
+        it("asks once before unsaved changes are lost, and brings them back (#94)", function()
+            game()
+            type("/cast Smite")
+            nameBox(""):SetText("Mine")
+            press(ns.L.UI_EXAMPLES)
+            assert.is_true(find("Button", function(f) return f.text == ns.L.EXAMPLES_BACK end).disabled)
+            assert.are.equal("/cast Smite", look("Mouse heal"))
+            assert.truthy(reads(ns.L.EXAMPLES_UNSAVED))
+            press(ns.L.UI_NO)
+            assert.are.equal("/cast Smite", state().text)
+            look("Mouse heal")
+            press(ns.L.UI_YES)
+            assert.are.equal(HEAL, state().text)
+            look("Wand")
+            press(ns.L.EXAMPLES_BACK)
+            assert.are.equal("/cast Smite", state().text)
+            nameBox("Mine")
+            assert.is_nil(state().open)
+            assert.is_true(find("Button", function(f) return f.text == ns.L.EXAMPLES_BACK end).disabled)
+        end)
+
+        it("goes back to a stored macro with its unsaved changes, or keeps the text if it's gone (#94)", function()
+            for _, gone in ipairs({ false, true }) do
+                game()
+                _G.Constants = { MacroConsts = { MAX_ACCOUNT_MACROS = 120, MAX_CHARACTER_MACROS = 30 } }
+                _G.GetNumMacros = function() return 1, 0 end
+                _G.GetMacroInfo = function(i) if i == 1 then return "Mine", 1, "/cast Smite" end end
+                press(ns.L.UI_NEW)
+                env.click(assert(find("Button", function(f) return f.entry and f.entry.name == "Mine" end)))
+                type("/cast Renew")
+                press(ns.L.UI_EXAMPLES)
+                look("Mouse heal")
+                press(ns.L.UI_YES)
+                if gone then _G.GetNumMacros = function() return 0, 0 end end
+                press(ns.L.EXAMPLES_BACK)
+                assert.are.equal("/cast Renew", state().text)
+                assert.are.equal(not gone and "account:Mine" or nil, state().open)
+                nameBox("Mine")
+                _G.Constants, _G.GetNumMacros, _G.GetMacroInfo = nil, nil, nil
+            end
+        end)
+
+        it("keeps your unsaved macro as the draft while you only look (#94)", function()
             game()
             type("/cast Smite")
             press(ns.L.UI_EXAMPLES)
-            env.click(row("Mouse heal"))
-            assert.are.equal("/cast Smite", state().text)
-            press(ns.L.UI_NO)
-            assert.are.equal("/cast Smite", state().text)
-            press(ns.L.UI_EXAMPLES)
-            env.click(row("Mouse heal"))
+            look("Mouse heal")
             press(ns.L.UI_YES)
-            assert.are.equal(HEAL, state().text)
+            assert.are.equal("/cast Smite", ns.db.drafts["Tester-Realm"].text)
+            type("/cast Renew") -- now the example is your work
+            assert.are.equal("/cast Renew", ns.db.drafts["Tester-Realm"].text)
         end)
 
-        it("can't open one while its spell isn't loaded, and closes with the window", function()
+        it("asks again once you changed one, also before going back (#94)", function()
+            game()
+            type("/cast Smite")
+            press(ns.L.UI_EXAMPLES)
+            look("Mouse heal")
+            press(ns.L.UI_YES)
+            type("/cast Renew")
+            assert.are.equal("/cast Renew", look("Wand"))
+            assert.truthy(reads(ns.L.EXAMPLES_CHANGED))
+            press(ns.L.UI_NO)
+            press(ns.L.EXAMPLES_BACK)
+            assert.are.equal("/cast Renew", state().text)
+            press(ns.L.UI_YES)
+            assert.are.equal("/cast Smite", state().text)
+        end)
+
+        it("has nothing to go back to when the window was empty or you opened another macro (#94)", function()
+            game()
+            local function back() return find("Button", function(f) return f.text == ns.L.EXAMPLES_BACK end) end
+            press(ns.L.UI_EXAMPLES)
+            look("Mouse heal")
+            assert.is_true(back().disabled)
+            store({ Mine = "/cast Smite" })
+            grid("Mine")
+            look("Mouse heal") -- nothing unsaved, so there's no question
+            assert.are.equal(HEAL, state().text)
+            assert.is_false(back().disabled)
+            press(ns.L.UI_NEW)
+            assert.is_true(back().disabled)
+            unstore()
+        end)
+
+        -- Puts your unsaved /cast Renew aside and looks at Mouse heal.
+        local function setAside()
+            type("/cast Renew")
+            press(ns.L.UI_EXAMPLES)
+            look("Mouse heal")
+            press(ns.L.UI_YES)
+            assert.are.equal(HEAL, state().text)
+        end
+        local function back()
+            press(ns.L.EXAMPLES_BACK)
+            return state().text
+        end
+        local function draft() return ns.db.drafts["Tester-Realm"] end
+
+        it("keeps your unsaved macro while you save, delete or revert a ready-made one (#94)", function()
+            for _, label in ipairs({ "", ns.L.UI_DELETE, ns.L.UI_REVERT }) do
+                game()
+                store({ ["Mouse heal"] = HEAL })
+                ns.UI.MacroStore.save = function(macro) return { status = "saved", name = macro.name } end
+                ns.UI.MacroStore.delete = function(_, name) return { status = "deleted", name = name } end
+                setAside()
+                press(ns.L.UI_SAVE)
+                assert.are.equal("account:Mouse heal", state().open)
+                assert.are.equal("/cast Renew", draft().text)
+                if label == ns.L.UI_REVERT then type("/cast Smite") end
+                if label ~= "" then press(label) end
+                if label == ns.L.UI_DELETE then press(ns.L.UI_YES) end
+                look("Wand")
+                look("Mouse dispel")
+                assert.are.equal("/cast Renew", back(), label)
+                assert.is_nil(state().open)
+                unstore()
+            end
+        end)
+
+        it("keeps it while you open other macros (#94)", function()
+            game()
+            store({ Other = "/cast Smite" })
+            setAside()
+            grid("Other")
+            assert.are.equal("/cast Smite", state().text)
+            press(ns.L.UI_NEW)
+            assert.are.equal("/cast Renew", draft().text)
+            type("/cast Fade")
+            look("Wand")
+            assert.truthy(reads(ns.L.EXAMPLES_CHANGED)) -- only one is kept, and this isn't it
+            press(ns.L.UI_NO)
+            grid("Other")
+            assert.are.equal("/cast Renew", back())
+            unstore()
+        end)
+
+        it("keeps both over a reload when you changed a ready-made one (#94)", function()
+            game()
+            setAside()
+            type("/cast Smite")
+            game(nil, ns.db)
+            assert.are.equal("/cast Smite", state().text)
+            press(ns.L.UI_EXAMPLES)
+            press(ns.L.EXAMPLES_BACK)
+            press(ns.L.UI_YES)
+            assert.are.equal("/cast Renew", state().text)
+            assert.is_nil(draft().mine)
+        end)
+
+        it("closes a question or preview about the macro before (#94)", function()
+            game()
+            store({ Old = "/cast Smite" })
+            grid("Old")
+            press(ns.L.UI_DELETE)
+            look("Mouse heal")
+            assert.is_nil(find("Button", function(f) return f.text == ns.L.UI_YES end))
+            local function shorten()
+                return find("Button", function(f) return f.text == ns.L.UI_SHORTEN_USE end)
+            end
+            type("/cast [ @mouseover , help ]" .. (" "):rep(240) .. "Smite")
+            env.click(assert(find("Button", function(f) return f.text == ns.L.UI_SHORTEN end)))
+            assert.truthy(shorten())
+            look("Wand")
+            press(ns.L.UI_YES)
+            assert.is_nil(shorten())
+            unstore()
+        end)
+
+        it("goes back to the macro a save in combat created (#94)", function()
+            game()
+            local done
+            ns.UI.MacroStore.save = function(macro, later)
+                done = function() later({ status = "saved", name = macro.name }) end
+                return { status = "queued" }
+            end
+            type("/cast Smite")
+            nameBox(""):SetText("Mine")
+            press(ns.L.UI_SAVE)
+            press(ns.L.UI_EXAMPLES)
+            look("Mouse heal")
+            press(ns.L.UI_YES)
+            store({ Mine = "/cast Smite" })
+            done()
+            assert.are.equal(HEAL, state().text)
+            assert.are.equal("/cast Smite", back())
+            assert.are.equal("account:Mine", state().open)
+            assert.is_nil(draft())
+            unstore()
+        end)
+
+        it("still takes such a save when you're back before it's done (#94)", function()
+            game()
+            local done
+            ns.UI.MacroStore.save = function(macro, later)
+                done = function() later({ status = "saved", name = macro.name }) end
+                return { status = "queued" }
+            end
+            type("/cast Smite")
+            nameBox(""):SetText("Mine")
+            press(ns.L.UI_SAVE)
+            press(ns.L.UI_EXAMPLES)
+            look("Mouse heal")
+            press(ns.L.UI_YES)
+            back()
+            done()
+            assert.are.equal("account:Mine", state().open)
+        end)
+
+        it("goes back to a macro as it's stored now, and marks it in the list of macros (#94)", function()
+            game()
+            store({ Mine = "/cast Smite" })
+            grid("Mine")
+            look("Mouse heal")
+            store({ Mine = "/cast Fade" })
+            assert.are.equal("/cast Fade", back())
+            local entry = find("Button", function(f) return f.entry and f.entry.name == "Mine" end)
+            assert.is_true(entry.selected:IsShown())
+            unstore()
+        end)
+
+        it("makes room on a small screen, and goes out of the way of the graph's window (#94)", function()
+            local function apart(a, b)
+                local l1, _, r1 = env.rect(a)
+                local l2, _, r2 = env.rect(b)
+                return r1 <= l2 + 0.5 or r2 <= l1 + 0.5
+            end
+            game({ width = 1365, height = 768 })
+            local before = BlueprintMacroFrame:GetLeft()
+            press(ns.L.UI_EXAMPLES)
+            assert.is_true(apart(listWindow(), BlueprintMacroFrame))
+            press(ns.L.UI_EXAMPLES)
+            assert.is_near(before, BlueprintMacroFrame:GetLeft(), 1)
+            game()
+            press(ns.L.UI_EXAMPLES)
+            press(ns.L.UI_GRAPH_OUT)
+            assert.is_true(state().graphOut)
+            local graph
+            for _, f in ipairs(env.frames) do
+                if f.template == "ButtonFrameTemplate" and f:IsVisible() and f ~= listWindow()
+                    and f ~= BlueprintMacroFrame then graph = f end
+            end
+            assert.is_true(apart(listWindow(), graph))
+            assert.is_true(apart(listWindow(), BlueprintMacroFrame))
+        end)
+
+        it("lets Escape close the panel you're working in first (#94)", function()
+            game()
+            press(ns.L.UI_EXAMPLES)
+            look("Mouse heal")
+            local f = listWindow()
+            part("Casts Flash Heal")
+            local block = find("Button", function(b) return b.parts and b:IsVisible() end)
+            env.click(block)
+            assert.is_truthy(state().editing)
+            f.scripts.OnKeyDown(f, "ESCAPE")
+            assert.truthy(row("Mouse heal"))
+        end)
+
+        it("tries a spell again that wasn't loaded, and closes with the window", function()
             local names = game()
+            local heal = names[2061]
             names[2061] = nil
             press(ns.L.UI_EXAMPLES)
-            local heal = row("Mouse heal")
-            assert.is_true(heal.disabled)
-            assert.are.equal(ns.L.EXAMPLES_LOADING, heal.about.text)
+            assert.are.equal("", look("Mouse heal"))
+            assert.truthy(reads(ns.L.EXAMPLES_LOADING))
+            names[2061] = heal
+            assert.are.equal(HEAL, look("Mouse heal"))
             ns.UI.Toggle()
             ns.UI.Toggle()
             assert.is_nil(row("Mouse heal"))
@@ -1564,8 +1866,13 @@ insulate("the window", function()
         it("has each guide's address ready to copy, and keeps it as it is", function()
             game()
             press(ns.L.UI_EXAMPLES)
+            local f = listWindow()
+            press(ns.L.EXAMPLES_SOURCES)
+            assert.is_nil(row("Mouse heal"))
+            local _, bottom = env.rect(f)
             for _, guide in ipairs(ns.Examples.GUIDES) do
-                local box = assert(find("EditBox", function(f) return f.text == guide.address end))
+                local box = nameBox(guide.address)
+                assert.is_true(select(2, env.rect(box)) > bottom + 30 * f:GetEffectiveScale(), guide.site)
                 box:SetFocus()
                 assert.are.equal(guide.address, box.marked)
                 box.text = "x"
@@ -1573,52 +1880,45 @@ insulate("the window", function()
                 assert.are.equal(guide.address, box.text)
                 box:ClearFocus()
             end
+            press(ns.L.EXAMPLES_LIST)
+            assert.truthy(row("Mouse heal"))
+            press(ns.L.EXAMPLES_SOURCES)
+            tab(1)
+            assert.truthy(row("Mouse Sunder"))
         end)
 
         it("also asks for a saved macro with only a new name", function()
             game()
             type("/cast Smite")
             ns.UI.open = { tab = "account", name = "Old", body = "/cast Smite" }
-            find("EditBox", function(f) return f.text == "" end):SetText("Old")
-            local function open()
-                press(ns.L.UI_EXAMPLES)
-                env.click(row("Mouse heal"))
-                return state().text
-            end
-            find("EditBox", function(f) return f.text == "Old" end):SetText("New")
-            assert.are.equal("/cast Smite", open())
+            nameBox(""):SetText("New")
+            press(ns.L.UI_EXAMPLES)
+            assert.are.equal("/cast Smite", look("Mouse heal"))
             press(ns.L.UI_NO)
-            find("EditBox", function(f) return f.text == "New" end):SetText("Old")
-            assert.are.equal(HEAL, open())
+            nameBox("New"):SetText("Old")
+            assert.are.equal(HEAL, look("Mouse heal"))
         end)
 
-        it("doesn't ask while you only look through them", function()
+        it("asks for a new name on one, or just a name", function()
             game()
-            local function open(name)
-                press(ns.L.UI_EXAMPLES)
-                env.click(row(name))
-                return state().text
-            end
-            open("Mouse heal")
-            assert.truthy(open("Wand"):find("!Shoot", 1, true))
-            type("/cast Smite")
-            assert.are.equal("/cast Smite", open("Mouse heal"))
-            press(ns.L.UI_YES)
-            find("EditBox", function(f) return f.text == "Mouse heal" end):SetText("My heal")
-            assert.are.equal(HEAL, open("Wand"))
+            press(ns.L.UI_EXAMPLES)
+            look("Mouse heal")
+            nameBox("Mouse heal"):SetText("My heal")
+            assert.are.equal(HEAL, look("Wand"))
             press(ns.L.UI_NO)
             press(ns.L.UI_NEW)
-            find("EditBox", function(f) return f.text == "" end):SetText("Just a name")
-            assert.are.equal("", open("Wand"))
+            nameBox(""):SetText("Just a name")
+            assert.are.equal("", look("Wand"))
         end)
 
         it("says when you don't have a spell yet, only for your class", function()
             game()
             ns.Lookups.spell = function(name) return name == "Shoot" and { id = 5019, known = true } or nil end
             press(ns.L.UI_EXAMPLES)
-            assert.truthy(row("Mouse heal").about.text:find(ns.L.EXAMPLES_MISSING:format("Flash Heal"), 1, true))
             assert.is_nil(row("Wand").row.missing)
-            press("Class 1")
+            look("Mouse heal")
+            assert.truthy(reads(ns.L.EXAMPLES_MISSING:format("Flash Heal")))
+            tab(1)
             assert.is_nil(row("Mouse Sunder").row.missing)
         end)
 
@@ -1627,7 +1927,7 @@ insulate("the window", function()
             press(ns.L.UI_EXAMPLES)
             assert.truthy(row("Mouse dispel").row.about:find(ns.L.EXAMPLES_THANKS:format("Elvenbane"), 1, true))
             assert.is_nil(row("Mouse dispel").row.about:find(ns.L.EXAMPLES_SHIFT, 1, true))
-            press("Class 1")
+            tab(1)
             assert.truthy(find("Button", function(f)
                 return f.row and f.row.text:find("mod:shift", 1, true)
                     and f.row.about:find(ns.L.EXAMPLES_SHIFT, 1, true)
@@ -1635,35 +1935,63 @@ insulate("the window", function()
             assert.is_nil(row("Mouse Sunder").row.about:find("Idea", 1, true))
         end)
 
-        it("takes the keyboard from the box behind it", function()
-            game()
-            local cleared = 0
-            _G.GetCurrentKeyBoardFocus = function() return { ClearFocus = function() cleared = cleared + 1 end } end
-            press(ns.L.UI_EXAMPLES)
-            _G.GetCurrentKeyBoardFocus = nil
-            assert.are.equal(1, cleared)
-        end)
-
         it("shows no leftovers of a class with more macros", function()
             game()
             table.insert(ns.Examples.LIST, { class = 5, key = "mage_sheep", text = "/cast {118}" })
+            table.insert(ns.Examples.LIST, { class = 5, key = "mage_nova", text = "/cast {122}" })
             press(ns.L.UI_EXAMPLES)
-            assert.truthy(row("Sheep focus"))
-            press("Class 1")
-            assert.is_nil(row("Sheep focus"))
+            assert.truthy(row("Emergency Nova"))
+            tab(1)
+            assert.is_nil(row("Emergency Nova"))
         end)
 
-        it("stays inside the window, with long class names too", function()
+        it("is next to the main window and clear of the graph's, with everything inside it (#94)", function()
             game()
-            _G.C_CreatureInfo.GetClassInfo = function(id) return { className = "Class with a long name " .. id } end
             press(ns.L.UI_EXAMPLES)
-            local l, b, r, t = env.rect(BlueprintMacroFrame)
-            for _, f in ipairs(env.frames) do
-                if f.kind == "Button" and f:IsVisible() and (f.class or f.row) then
-                    local x1, y1, x2, y2 = env.rect(f)
-                    assert.is_true(x1 >= l and x2 <= r and y1 >= b and y2 <= t, f.text or f.row.name)
+            local f = listWindow()
+            local l, b, r, t = env.rect(f)
+            local ml, _, mr = env.rect(BlueprintMacroFrame)
+            assert.is_true(l >= mr - 0.5 or r <= ml + 0.5)
+            assert.is_true(f:GetFrameLevel() >= BlueprintMacroFrame:GetFrameLevel() + 500)
+            for _, g in ipairs(env.frames) do
+                if g.kind == "Button" and g:IsVisible() and (g.class and g.on or g.text == ns.L.EXAMPLES_BACK
+                    or g.text == ns.L.EXAMPLES_SOURCES) then
+                    local x1, y1, x2, y2 = env.rect(g)
+                    assert.is_true(x1 >= l and x2 <= r and y1 >= b and y2 <= t, g.text or g.name)
                 end
             end
+            local x2 = select(3, env.rect(find("Button", function(g) return g.text == ns.L.EXAMPLES_BACK end)))
+            assert.is_true(x2 < env.rect(find("Button", function(g) return g.text == ns.L.EXAMPLES_SOURCES end)))
+        end)
+
+        it("remembers where it's dragged, never leaves the screen, and closes with Escape (#94)", function()
+            game()
+            press(ns.L.UI_EXAMPLES)
+            local f = listWindow()
+            f:ClearAllPoints()
+            f:SetPoint("TOPLEFT", _G.UIParent, "TOPLEFT", 33, -44)
+            f.scripts.OnDragStop(f)
+            assert.are.same({ x = 33, y = 44 }, ns.db.window.examplesAt)
+            f.scripts.OnKeyDown(f, "ESCAPE")
+            assert.is_nil(row("Mouse heal"))
+            assert.is_true(state().shown)
+            ns.db.window.examplesAt = { x = 9000, y = 9000 }
+            press(ns.L.UI_EXAMPLES)
+            local _, b, r = env.rect(listWindow())
+            local _, _, w = env.rect(_G.UIParent)
+            assert.is_true(b >= -0.5 and r <= w + 0.5)
+        end)
+
+        it("leaves the main window usable: its icon window opens above it (#94)", function()
+            game()
+            press(ns.L.UI_EXAMPLES)
+            look("Mouse heal")
+            _G.GetMacroIcons = function(t) t[1] = "A" end
+            env.click(assert(find("Button", function(f) return f.scripts.OnEnter and f.tex and not f.mark end)))
+            local icons = find("Button", function(f) return f.text == ns.L.UI_ICON_OK end).parent.parent
+            assert.is_true(icons:GetFrameLevel() > listWindow():GetFrameLevel() + 500)
+            assert.truthy(row("Mouse heal"))
+            _G.GetMacroIcons = nil
         end)
     end)
 

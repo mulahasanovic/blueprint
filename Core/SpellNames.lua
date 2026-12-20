@@ -14,16 +14,18 @@ local last -- the answer for the spellbook as it was: { book = "id,id,...", name
 
 local function className(class)
     local info = C_CreatureInfo and C_CreatureInfo.GetClassInfo and C_CreatureInfo.GetClassInfo(class)
-    return info and readable(info.className) and info.className or nil
+    if info and readable(info.className) then
+        return info.className, info.classFile
+    end
 end
 
-SpellNames.className = className -- class ID → its name in the player's language, or nil
+SpellNames.className = className -- class ID → its name in the player's language and its English key ("PRIEST"), or nil
 
 local function build()
     local key = ns.Macro.Typos.key
     local out = { list = {}, index = {}, classNames = {} }
     for class, ids in pairs(ns.ClassSpells) do
-        out.classNames[class] = class > 0 and className(class) or nil
+        out.classNames[class] = class > 0 and (className(class)) or nil
         for _, id in ipairs(ids) do
             local name = C_Spell.GetSpellName(id)
             if readable(name) then

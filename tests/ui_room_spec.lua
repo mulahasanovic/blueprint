@@ -68,6 +68,21 @@ describe("UI.Room", function()
         assert.are.same({ 258, 26 }, at(100, -500, 268, 200)) -- its block is out of sight
     end)
 
+    it("puts a small window next to the main one, clear of the graph's (#94)", function()
+        local function at(screenW, mainX, other)
+            local r = Room.next({ w = screenW, h = 1000 }, { x = mainX, y = 50, w = 800, h = 700 }, other, 300, 400)
+            assert.are.same({ 50, 300, 400 }, { r.y, r.w, r.h })
+            return r.x
+        end
+        local function graph(x) return { x = x, y = 50, w = 400, h = 600 } end
+        assert.are.equal(900, at(2000, 100))
+        assert.are.equal(500, at(1650, 800)) -- no room on the right
+        assert.are.equal(100, at(2000, 400, graph(1200)))
+        assert.are.equal(1300, at(2000, 100, graph(900))) -- right of the graph
+        assert.are.equal(700, at(1000, 100)) -- no room at all: over the main window
+        assert.are.equal(0, at(1300, 100, graph(900))) -- covers less there
+    end)
+
     it("opens both panes for players coming from alpha.2", function()
         local ids = { "explain", "graph" }
         assert.are.same(ids, ns.UI.Panes.new(ids, nil):openIds())

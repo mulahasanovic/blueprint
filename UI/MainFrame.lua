@@ -46,8 +46,9 @@ end
 -- needs the panel to take keyboard input, which WoW only allows out of combat; in combat Escape
 -- closes the window and the panel together. Every other key passes through, so movement keys are
 -- never swallowed.
+-- yield (optional): whether another panel, on a lower layer, should get this Escape.
 -- keys (optional): more keys the panel takes while shown, e.g. { ENTER = fn } (the Delete popup).
-function UI.EscapeFirst(panel, keys)
+function UI.EscapeFirst(panel, keys, yield)
     panel:HookScript("OnShow", function(self)
         if not InCombatLockdown() then
             self:EnableKeyboard(true)
@@ -63,7 +64,7 @@ function UI.EscapeFirst(panel, keys)
         if InCombatLockdown() then
             return
         end
-        if key == "ESCAPE" then
+        if key == "ESCAPE" and not (yield and yield()) then
             self:SetPropagateKeyboardInput(false)
             self:Hide()
         elseif keys and keys[key] then
@@ -219,10 +220,28 @@ end
 -- Counts the macros put into the window, so a save that waited for combat to end knows if its own is still there.
 local opened = 0
 
+-- What was open before you looked at a ready-made macro is in widgets.mine (see yours). With unsaved changes it's
+-- kept until you go back to it, whatever you open, save or delete meanwhile, and it's part of the draft.
+local function isKeeping()
+    return widgets.mine ~= nil and widgets.mine.unsaved
+end
+
+-- Another macro comes into the window.
+local function anotherMacro()
+    opened = opened + 1
+    for _, panel in ipairs({ widgets.iconPicker, widgets.confirm, widgets.shortenPreview }) do
+        panel.hide() -- its icon, question or text was meant for the macro before
+    end
+    widgets.example = nil
+    if not isKeeping() then
+        widgets.mine = nil
+    end
+    widgets.examples:pick(nil, widgets.mine ~= nil)
+end
+
 -- Puts a stored macro into the window (from the grid, after Save, or for Revert).
 function widgets.load(entry)
-    opened = opened + 1
-    widgets.iconPicker.hide() -- its icon was meant for the macro before
+    anotherMacro()
     UI.open = { tab = entry.tab, name = entry.name, body = entry.body or "", icon = entry.icon }
     UI.pendingIcon = nil
     widgets.macroBar.selected = entry.name
@@ -235,8 +254,7 @@ function widgets.load(entry)
 end
 
 function widgets.newMacro()
-    opened = opened + 1
-    widgets.iconPicker.hide() -- its icon was meant for the macro before
+    anotherMacro()
     UI.open = nil
     UI.pendingIcon = nil
     widgets.macroBar.selected = nil
@@ -268,22 +286,81 @@ local function isAtRisk()
     return isDirty() or not UI.open and (name ~= "" or UI.pendingIcon ~= nil)
 end
 
--- Puts a ready-made macro in the window as a new one (#76): it's only added with Save.
+-- Shows what a draft holds: a stored macro or a new one, with its unsaved changes (UI.Drafts.resolve).
+local function putBack(r)
+    if r.open then
+        widgets.load(r.open)
+    end
+    widgets.code:load(r.text)
+    if r.name then
+        widgets.nameBox:SetText(r.name)
+    end
+    UI.pendingIcon = r.icon
+end
+
+-- Runs go, after a question if that loses unsaved work.
+local function leave(question, go)
+    if isAtRisk() then
+        widgets.confirm.ask(question, go)
+    else
+        go()
+    end
+end
+
+-- Is a ready-made macro in the window that hasn't been saved?
+local function isBrowsing()
+    return widgets.example ~= nil and not UI.open
+end
+
+-- What's in the window, to come back to; nil when it's empty.
+local function yours()
+    local name = widgets.nameBox:GetText()
+    if not UI.open and not UI.pendingIcon and name == "" and doc.text == "" then
+        return nil
+    end
+    return { open = UI.open and { tab = UI.open.tab, name = UI.open.name } or nil, text = doc.text, name = name,
+        icon = UI.pendingIcon, unsaved = isAtRisk(), opened = opened }
+end
+
+-- Shows a ready-made macro as a new one (#76): it's only added with Save. Yours is kept while you look through them.
 function widgets.openExample(row)
-    local function open()
+    local function keeps() return isBrowsing() or isKeeping() end
+    leave(keeps() and L.EXAMPLES_CHANGED or L.EXAMPLES_UNSAVED, function()
+        local mine = widgets.mine
+        if not keeps() then
+            mine = yours()
+        end
         widgets.newMacro()
         widgets.nameBox:ClearFocus()
         widgets.nameBox:SetText(row.name)
         widgets.code:load(row.text)
-        widgets.example = row
+        widgets.example, widgets.mine = row, mine
+        widgets.examples:pick(row, mine ~= nil)
         tell(L.EXAMPLES_OPENED)
         widgets.updateActions()
-    end
-    if isAtRisk() then
-        widgets.confirm.ask(L.EXAMPLES_UNSAVED, open)
-    else
-        open()
-    end
+    end)
+end
+
+-- Brings back what was open before the first ready-made macro.
+function widgets.backToMine()
+    leave(L.EXAMPLES_CHANGED, function()
+        local mine = widgets.mine
+        if not mine then
+            return
+        end
+        local r = UI.Drafts.resolve(mine, UI.MacroList.find)
+        widgets.mine = nil
+        if r.open and not mine.unsaved then -- as it's stored now
+            widgets.load(r.open)
+        else
+            widgets.newMacro()
+            widgets.nameBox:ClearFocus()
+            putBack(r)
+            opened = mine.opened or opened -- a save of it may still wait for combat to end
+        end
+        widgets.macroBar:refresh()
+        widgets.updateActions()
+    end)
 end
 
 function widgets.saveMacro()
@@ -295,7 +372,14 @@ function widgets.saveMacro()
     -- Marks the window as saved: now, or after combat for a queued save.
     local function saved(result)
         if was ~= opened then -- another macro is open by now: the next Save must not write over this one
+            local mine = widgets.mine
+            if mine and mine.opened == was then -- it's the one you can go back to
+                mine.open = { tab = tab, name = result.name }
+                mine.icon = mine.icon ~= pendingIcon and mine.icon or nil
+                mine.unsaved = mine.text ~= body or mine.name ~= result.name or mine.icon ~= nil
+            end
             widgets.macroBar:refresh()
+            widgets.updateActions()
             return
         end
         UI.open = { tab = tab, name = result.name, body = body, icon = icon }
@@ -421,12 +505,17 @@ function widgets.saveDraft(dirty)
     if not ns.db or widgets.restoring then
         return
     end
+    local mine = isKeeping() and widgets.mine or nil
+    if mine and (not dirty or isBrowsing() and not isAtRisk()) then -- your work, not what you only look at
+        UI.Drafts.save(ns.db, draftKey(), mine)
+        return
+    end
     if not dirty then
         ns.db.drafts[draftKey()] = nil
         return
     end
     local open = UI.open
-    UI.Drafts.save(ns.db, draftKey(), { text = doc.text, icon = UI.pendingIcon,
+    UI.Drafts.save(ns.db, draftKey(), { text = doc.text, icon = UI.pendingIcon, mine = mine,
         open = open and { tab = open.tab, name = open.name } or nil, name = widgets.nameBox:GetText() })
 end
 
@@ -437,14 +526,12 @@ local function restoreDraft()
         widgets.restoring = false
         return
     end
-    if r.open then
-        widgets.load(r.open)
+    putBack(r)
+    if r.mine then
+        widgets.mine = r.mine
+        widgets.mine.unsaved = true
+        widgets.examples:pick(nil, true)
     end
-    widgets.code:load(r.text)
-    if r.name then
-        widgets.nameBox:SetText(r.name)
-    end
-    UI.pendingIcon = r.icon
     widgets.restoring = false
     widgets.updateActions()
 end
@@ -460,6 +547,18 @@ local function saveWindow()
     if widgets.graphWindow.frame:IsShown() then
         w.graphRect = UI.GraphWindow.rect(widgets.graphWindow.frame)
     end
+end
+
+-- Where a small window was last time, by its key in ns.db.window.
+local function placeOf(key)
+    return {
+        load = function() return ns.db and ns.db.window[key] end,
+        save = function(at)
+            if ns.db then
+                ns.db.window[key] = at
+            end
+        end,
+    }
 end
 
 local function restoreWindow()
@@ -869,6 +968,7 @@ local function setGraphOut(on, saved)
         local camera = widgets.graph.camera
         local w, h = camera.w, camera.h
         window:open(saved, w, h)
+        widgets.examples.makeRoom()
         layoutPanes()
         if savedZoom() then
             widgets.graph:home(savedZoom())
@@ -1272,18 +1372,17 @@ local function build()
     widgets.shortenPreview = UI.ShortenPreview.build(frame, function(text)
         widgets.code:replace(text, #text)
     end)
-    widgets.examples = UI.ExamplePicker.build(frame, function(row) widgets.openExample(row) end)
+    widgets.examples = UI.ExamplePicker.build(frame, {
+        onPick = function(row) widgets.openExample(row) end,
+        onBack = function() widgets.backToMine() end,
+        place = placeOf("examplesAt"),
+        yields = function() return widgets.editPanel.id ~= nil or widgets.shortenPreview.isShown() end,
+        avoid = function() return graphOut() and UI.GraphWindow.rect(widgets.graphWindow.frame) or nil end,
+    })
     widgets.iconPicker = UI.IconPicker.build(frame, function(icon)
         UI.pendingIcon = icon
         widgets.updateActions()
-    end, {
-        load = function() return ns.db and ns.db.window.iconAt end,
-        save = function(at)
-            if ns.db then
-                ns.db.window.iconAt = at
-            end
-        end,
-    })
+    end, placeOf("iconAt"))
 
     -- Until the draft is restored, the empty start-up text must not count as "nothing unsaved":
     -- that wiped every draft on the first /bpm after a reload (found in game).

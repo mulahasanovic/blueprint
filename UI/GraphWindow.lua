@@ -53,17 +53,22 @@ function Window:open(saved, w, h)
     f:Show()
 end
 
--- Closes it. The main window goes back to where it was, unless it has been moved since.
+-- Puts the main window back after it made room, unless it has been moved since. slid: { from, to }, rectangles.
+function GraphWindow.slideBack(main, slid)
+    local now = GraphWindow.rect(main)
+    if math.abs(now.x - slid.to.x) < 1 and math.abs(now.y - slid.to.y) < 1 then
+        slid.from.w = now.w
+        GraphWindow.place(main, UI.Room.inside(screen(), slid.from))
+    end
+end
+
+-- Closes it. The main window goes back to where it was.
 function Window:close()
     self.frame:Hide()
     local slid = self.slid
     self.slid = nil
     if slid then
-        local now = GraphWindow.rect(self.main)
-        if math.abs(now.x - slid.to.x) < 1 and math.abs(now.y - slid.to.y) < 1 then
-            slid.from.w = now.w
-            GraphWindow.place(self.main, UI.Room.inside(screen(), slid.from))
-        end
+        GraphWindow.slideBack(self.main, slid)
     end
 end
 

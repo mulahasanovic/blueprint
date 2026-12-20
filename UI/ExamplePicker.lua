@@ -1,5 +1,5 @@
--- The ready-made macros (#76): a panel over the main window with a few macros for a class, yours first. A click
--- opens one as a new macro that isn't saved yet, so it can be looked at in the graph and "What it does" first.
+-- The ready-made macros (#76): a small window (#94) with a few macros for a class, yours first. A click shows one in
+-- the main window as a new macro that isn't saved yet, so you can see its code, graph and "What it does".
 local _, ns = ...
 local L = ns.L
 ns.UI = ns.UI or {}
@@ -7,8 +7,11 @@ ns.UI = ns.UI or {}
 local ExamplePicker = {}
 ns.UI.ExamplePicker = ExamplePicker
 
-local ICON, GAP = 32, 6
-local GUIDES_HEIGHT = 26 + 26 * #ns.Examples.GUIDES
+local WIDTH, HEIGHT = 340, 480
+local ICON, ROW = 26, 32
+local TAB, TAB_GAP = 26, 5
+local ABOUT_HEIGHT = 64
+local ABOVE = 1000 -- over the main window and what's in it (UI/GraphWindow.lua); the icon window is above this one
 
 -- The first spell of an example that you don't have, when you're of that class.
 local function missing(example)
@@ -38,153 +41,223 @@ function ExamplePicker.rows(class)
     local out = {}
     for i, example in ipairs(ns.Examples.of(class)) do
         local spell = tonumber(example.text:match("{(%d+)}"))
-        out[i] = { name = L["EXAMPLE_" .. example.key], about = aboutOf(example),
+        out[i] = { key = example.key, name = L["EXAMPLE_" .. example.key], about = aboutOf(example),
             text = ns.Examples.text(example, ns.Lookups.nameOf), missing = missing(example),
             icon = spell and ns.Lookups.iconOf(spell) or ns.UI.IconList.QUESTION_MARK }
     end
     return out
 end
 
--- The class buttons: { class, name }, yours first, then everyone, then the others. One without a name is left out.
+-- The tabs: { class, name, atlas }, yours first, then everyone, then the others. One without a name is left out.
 function ExamplePicker.classes()
     local _, _, yours = UnitClass("player")
-    local out = { { class = 0, name = L.EXAMPLES_EVERYONE } }
+    local out = { { class = 0, name = L.EXAMPLES_EVERYONE, atlas = "socialqueuing-icon-group" } }
     for _, class in ipairs(ns.Examples.CLASSES) do
-        local name = ns.SpellNames.className(class)
+        local name, file = ns.SpellNames.className(class)
         if name then
-            table.insert(out, class == yours and 1 or #out + 1, { class = class, name = name })
+            table.insert(out, class == yours and 1 or #out + 1,
+                { class = class, name = name, atlas = file and GetClassAtlas(file:lower()) })
         end
     end
     return out
 end
 
--- parent: the main window. onPick(row) gets the clicked one of rows().
-function ExamplePicker.build(parent, onPick)
-    local picker, filters, rows = {}, {}, {}
+-- parent: the main window. opts:
+--   onPick(row)   a macro was clicked: show it in the main window
+--   onBack()      "Back to my macro" was clicked
+--   place         load() gives where the window was last time, { x, y }, or nil; save(at) keeps that
+--   yields()      whether Escape should close something in the main window first
+--   avoid()       another window to stay clear of when it opens for the first time, as a rectangle, or nil
+function ExamplePicker.build(parent, opts)
+    local picker, tabs, rows = {}, {}, {}
+    local GraphWindow, Theme = ns.UI.GraphWindow, ns.UI.Theme
 
-    -- Over the whole window: the descriptions need the room, and the macro behind it is replaced anyway (#91).
-    local panel = CreateFrame("Frame", nil, parent, "InsetFrameTemplate")
-    panel:SetPoint("TOPLEFT", parent, "TOPLEFT", 6, -24)
-    panel:SetPoint("BOTTOMRIGHT", parent, "BOTTOMRIGHT", -6, 6)
-    panel:SetFrameStrata("DIALOG")
-    panel:SetToplevel(true)
-    panel:EnableMouse(true) -- clicks stay in the panel
-    panel:Hide()
-    ns.UI.EscapeFirst(panel)
+    -- Next to the main window, and it stays open: a click shows the macro there, so you can compare them (#94).
+    -- The icon window is above it.
+    local window
+    window = GraphWindow.shell(parent, L.EXAMPLES_TITLE, function()
+        local rect = GraphWindow.rect(window)
+        opts.place.save({ x = rect.x, y = rect.y })
+    end)
+    window:SetFrameStrata("DIALOG")
+    ns.UI.EscapeFirst(window, nil, opts.yields)
+    if window.CloseButton then
+        window.CloseButton:SetScript("OnClick", function() window:Hide() end)
+    end
+    local panel = CreateFrame("Frame", nil, window, "InsetFrameTemplate")
+    panel:SetPoint("TOPLEFT", 8, -24)
+    panel:SetPoint("BOTTOMRIGHT", -6, 6)
     local bg = panel:CreateTexture(nil, "BACKGROUND", nil, -8)
     bg:SetAllPoints()
-    ns.UI.Theme.fill(bg, "panel")
-    ns.UI.Theme.pane(panel)
+    Theme.fill(bg, "panel")
+    Theme.pane(panel)
 
-    local title = panel:CreateFontString(nil, "OVERLAY", "GameFontNormal")
-    title:SetPoint("TOPLEFT", 12, -10)
-    title:SetText(L.EXAMPLES_TITLE)
-    local hint = panel:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
-    hint:SetPoint("TOPLEFT", title, "BOTTOMLEFT", 0, -4)
-    hint:SetText(L.EXAMPLES_HINT)
-    local close = CreateFrame("Button", nil, panel, "UIPanelButtonTemplate")
-    close:SetSize(90, 22)
-    close:SetText(L.UI_ICON_CANCEL)
-    close:SetPoint("TOPRIGHT", -10, -8)
-    close:SetScript("OnClick", function() panel:Hide() end)
+    local className = panel:CreateFontString(nil, "OVERLAY", "GameFontNormal")
+    className:SetPoint("TOPLEFT", 10, -44)
+
+    local function button(text, onClick)
+        local b = CreateFrame("Button", nil, panel, "UIPanelButtonTemplate")
+        b:SetText(text)
+        b:SetSize(math.max(80, b:GetTextWidth() + 24), 22)
+        b:SetScript("OnClick", onClick)
+        return b
+    end
+    local back = button(L.EXAMPLES_BACK, function() opts.onBack() end)
+    back:SetPoint("BOTTOMLEFT", 8, 8)
+    local sourcesButton = button(L.EXAMPLES_SOURCES, function() picker:showSources(not picker.sources) end)
+    sourcesButton:SetPoint("BOTTOMRIGHT", -8, 8)
+    local narrow = sourcesButton:GetWidth() -- wide enough for both of its texts
+    sourcesButton:SetText(L.EXAMPLES_LIST)
+    sourcesButton:SetWidth(math.max(narrow, sourcesButton:GetTextWidth() + 24))
+
+    -- What the clicked macro does, below the list. The list gets the room that's left.
+    local about = panel:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+    about:SetPoint("BOTTOMLEFT", 12, 40)
+    about:SetWidth(WIDTH - 38)
+    about:SetJustifyH("LEFT")
+    about:SetWordWrap(true)
+    Theme.words(about, "text")
 
     local scroll = ns.UI.ScrollFrame(panel)
     ns.UI.AutoHideScrollBar(scroll)
-    scroll:SetPoint("BOTTOMRIGHT", -32, GUIDES_HEIGHT + 10)
+    scroll:SetPoint("TOPLEFT", 8, -62)
     local list = CreateFrame("Frame", nil, scroll)
     list:SetSize(1, 1)
     scroll:SetScrollChild(list)
+    scroll:SetScript("OnSizeChanged", function(_, w) list:SetWidth(w) end)
 
-    local function newRow()
+    local function describe()
+        local row = picker.described
+        local text = L.EXAMPLES_HINT
+        if row and not row.text then
+            text = L.EXAMPLES_LOADING
+        elseif row then
+            text = row.about .. (row.missing and "\n|c" .. Theme.hex("info") .. L.EXAMPLES_MISSING:format(row.missing)
+                .. "|r" or "")
+        end
+        about:SetText(text)
+        scroll:SetPoint("BOTTOMRIGHT", -30, 48 + math.max(ABOUT_HEIGHT, about:GetStringHeight()))
+    end
+
+    local function newRow(i)
         local b = CreateFrame("Button", nil, list)
+        b:SetPoint("TOPLEFT", 0, -(i - 1) * ROW)
+        b:SetPoint("TOPRIGHT", 0, -(i - 1) * ROW)
+        b:SetHeight(ROW)
         b:SetHighlightTexture("Interface\\QuestFrame\\UI-QuestTitleHighlight", "ADD")
+        b.mark = b:CreateTexture(nil, "BACKGROUND")
+        b.mark:SetAllPoints()
+        Theme.fill(b.mark, "choiceOn")
         b.icon = b:CreateTexture(nil, "ARTWORK")
         b.icon:SetSize(ICON, ICON)
-        b.icon:SetPoint("TOPLEFT", 6, -GAP)
-        b.name = b:CreateFontString(nil, "OVERLAY", "GameFontNormal")
-        b.name:SetPoint("TOPLEFT", ICON + 16, -GAP)
-        b.about = b:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
-        b.about:SetPoint("TOPLEFT", b.name, "BOTTOMLEFT", 0, -3)
-        b.about:SetJustifyH("LEFT")
-        b.about:SetWordWrap(true)
-        ns.UI.Theme.words(b.about, "text")
+        b.icon:SetPoint("LEFT", 4, 0)
+        b.name = b:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
+        b.name:SetPoint("LEFT", ICON + 12, 0)
+        Theme.words(b.name, "text")
         b:SetScript("OnClick", function(self)
-            panel:Hide()
-            onPick(self.row)
+            local row = self.row
+            if not row.text then -- its spell may be loaded by now
+                picker:show(picker.class)
+                row = self.row
+            end
+            if row.text then
+                opts.onPick(row)
+            else
+                picker.described = row
+                describe()
+            end
         end)
         return b
     end
 
-    local function layout()
-        local width, y = list:GetWidth(), 0
-        for _, b in ipairs(rows) do
-            if b:IsShown() then
-                b.about:SetWidth(math.max(1, width - ICON - 26))
-                local height = math.max(ICON, b.name:GetStringHeight() + 3 + b.about:GetStringHeight()) + 2 * GAP
-                b:ClearAllPoints()
-                b:SetPoint("TOPLEFT", list, "TOPLEFT", 0, -y)
-                b:SetSize(width, height)
-                y = y + height
-            end
-        end
-        list:SetHeight(math.max(1, y))
-    end
-    scroll:SetScript("OnSizeChanged", function(_, w)
-        list:SetWidth(w)
-        layout()
-    end)
-
+    -- Shows a class. The clicked macro stays marked, also when you come back to its class.
     function picker:show(class)
+        if class ~= self.class then
+            scroll:SetVerticalScroll(0)
+        end
+        self.class = class
+        self:showSources(false)
         local shown = ExamplePicker.rows(class)
         for i, row in ipairs(shown) do
-            local b = rows[i] or newRow()
+            local b = rows[i] or newRow(i)
             rows[i], b.row = b, row
             b.icon:SetTexture(ns.UI.IconList.texture(row.icon))
+            b.icon:SetDesaturated(row.missing ~= nil)
             b.name:SetText(row.name)
-            b.about:SetText(row.text and row.about .. (row.missing and "\n|c" .. ns.UI.Theme.hex("info")
-                .. L.EXAMPLES_MISSING:format(row.missing) .. "|r" or "") or L.EXAMPLES_LOADING)
-            b:SetEnabled(row.text ~= nil)
+            b.mark:SetShown(row.key == self.picked)
             b:Show()
         end
         for i = #shown + 1, #rows do
             rows[i]:Hide()
         end
-        for _, b in ipairs(filters) do
-            b:SetEnabled(b.class ~= class)
-        end
-        self.class = class
-        scroll:SetVerticalScroll(0)
-        layout()
-    end
-
-    -- The class buttons, in as many rows as they need. Names can differ in length between languages.
-    local function buildFilters()
-        local x, y, right = 12, -46, parent:GetWidth() - 24 -- the window's width is set, this panel's follows
-        for i, choice in ipairs(ExamplePicker.classes()) do
-            local b = filters[i] or CreateFrame("Button", nil, panel, "UIPanelButtonTemplate")
-            filters[i], b.class = b, choice.class
-            b:SetText(choice.name)
-            b:SetSize(math.max(60, b:GetTextWidth() + 20), 22)
-            if x + b:GetWidth() > right and x > 12 then
-                x, y = 12, y - 26
+        list:SetHeight(math.max(1, #shown * ROW))
+        for _, tab in ipairs(tabs) do
+            tab.on:SetShown(tab.class == class)
+            if tab.class == class then
+                className:SetText(tab.name)
             end
-            b:ClearAllPoints()
-            b:SetPoint("TOPLEFT", panel, "TOPLEFT", x, y)
-            b:SetScript("OnClick", function(self) picker:show(self.class) end)
-            x = x + b:GetWidth() + 4
         end
-        scroll:SetPoint("TOPLEFT", panel, "TOPLEFT", 12, y - 32)
     end
 
-    -- Where to read more. The game can't open a browser, so each address is in a box to copy from.
-    local more = panel:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
-    more:SetPoint("BOTTOMLEFT", 12, GUIDES_HEIGHT - 12)
-    more:SetText(L.EXAMPLES_MORE)
-    for i, guide in ipairs(ns.Examples.GUIDES) do
-        local y = GUIDES_HEIGHT - 12 - i * 26
-        local box = CreateFrame("EditBox", nil, panel, "InputBoxTemplate")
-        box:SetSize(300, 20)
-        box:SetPoint("BOTTOMLEFT", 20, y)
+    -- row: the macro that's in the main window now, or nil. canGoBack: whether there's one of yours to go back to.
+    function picker:pick(row, canGoBack)
+        self.picked, self.described = row and row.key, row
+        back:SetEnabled(canGoBack == true)
+        describe()
+        if window:IsShown() then
+            self:show(self.class)
+        end
+    end
+
+    -- The tabs: an icon per class, with its name when you point at it.
+    local function buildTabs()
+        for i, choice in ipairs(ExamplePicker.classes()) do
+            local b = tabs[i] or CreateFrame("Button", nil, panel)
+            tabs[i], b.class, b.name = b, choice.class, choice.name
+            if not b.icon then
+                b:SetSize(TAB, TAB)
+                b:SetPoint("TOPLEFT", 9 + (i - 1) * (TAB + TAB_GAP), -10)
+                b.on = b:CreateTexture(nil, "BACKGROUND")
+                b.on:SetPoint("TOPLEFT", -2, 2)
+                b.on:SetPoint("BOTTOMRIGHT", 2, -2)
+                Theme.fill(b.on, "choiceOnEdge")
+                b.icon = b:CreateTexture(nil, "ARTWORK")
+                b.icon:SetAllPoints()
+                b:SetHighlightTexture("Interface\\Buttons\\ButtonHilight-Square", "ADD")
+                b:SetScript("OnClick", function(self) picker:show(self.class) end)
+                b:SetScript("OnEnter", function(self)
+                    GameTooltip:SetOwner(self, "ANCHOR_TOP")
+                    GameTooltip:SetText(self.name)
+                    GameTooltip:Show()
+                end)
+                b:SetScript("OnLeave", function() GameTooltip:Hide() end)
+            end
+            b.icon:SetAtlas(choice.atlas)
+        end
+    end
+
+    -- Where to read more, in place of the list. The game can't open a browser, so each address is in a box to copy
+    -- from.
+    local more = CreateFrame("Frame", nil, panel)
+    more:SetPoint("TOPLEFT", 12, -66)
+    more:SetPoint("BOTTOMRIGHT", -12, 40)
+    more:Hide()
+    local moreHint = more:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+    moreHint:SetPoint("TOPLEFT")
+    moreHint:SetWidth(WIDTH - 38)
+    moreHint:SetJustifyH("LEFT")
+    moreHint:SetText(L.EXAMPLES_MORE)
+    local above = moreHint
+    for _, guide in ipairs(ns.Examples.GUIDES) do
+        local label = more:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
+        label:SetPoint("TOPLEFT", above, "BOTTOMLEFT", above == moreHint and 0 or -6, -10)
+        label:SetWidth(WIDTH - 38)
+        label:SetJustifyH("LEFT")
+        label:SetWordWrap(true)
+        label:SetText(L.EXAMPLES_GUIDE:format(guide.site, guide.title, guide.checked))
+        local box = CreateFrame("EditBox", nil, more, "InputBoxTemplate")
+        box:SetSize(WIDTH - 50, 20)
+        box:SetPoint("TOPLEFT", label, "BOTTOMLEFT", 6, -2)
         box:SetAutoFocus(false)
         box:SetText(guide.address)
         box:SetCursorPosition(0)
@@ -198,42 +271,80 @@ function ExamplePicker.build(parent, onPick)
                 self:HighlightText()
             end
         end)
-        local label = panel:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
-        label:SetPoint("LEFT", box, "RIGHT", 10, 0)
-        label:SetText(L.EXAMPLES_GUIDE:format(guide.site, guide.title, guide.checked))
+        above = box
     end
 
-    ns.UI.Theme.onChange(function()
-        if panel:IsShown() then
-            local at = scroll:GetVerticalScroll()
-            picker:show(picker.class)
-            scroll:SetVerticalScroll(at)
-        end
-    end)
-    panel:SetScript("OnSizeChanged", function()
-        if panel:IsShown() then
-            buildFilters()
+    function picker:showSources(on)
+        self.sources = on
+        more:SetShown(on)
+        scroll:SetShown(not on)
+        about:SetShown(not on)
+        className:SetShown(not on)
+        sourcesButton:SetText(on and L.EXAMPLES_LIST or L.EXAMPLES_SOURCES)
+    end
+
+    Theme.onChange(function()
+        if window:IsShown() then
+            describe() -- "You don't have ... yet" has a colour of its own
         end
     end)
 
+    -- Where it was last time, or next to the main window. That slides left if it has to, as for the graph's window.
+    local slid
+    local function put()
+        local screen = { w = UIParent:GetWidth(), h = UIParent:GetHeight() }
+        local at, Room = opts.place.load(), ns.UI.Room
+        if not at then
+            local main, other = GraphWindow.rect(parent), opts.avoid()
+            local spot, clear = Room.next(screen, main, other, WIDTH, HEIGHT)
+            at = spot
+            if not clear and not other then
+                local to = Room.dock(screen, main, WIDTH, HEIGHT)
+                if to.x ~= main.x then
+                    GraphWindow.place(parent, to)
+                    slid = { from = main, to = to }
+                end
+                at = Room.next(screen, to, nil, WIDTH, HEIGHT)
+            end
+        end
+        GraphWindow.place(window, Room.inside(screen, { x = at.x, y = at.y, w = WIDTH, h = HEIGHT }))
+    end
+    window:HookScript("OnHide", function()
+        if slid and not opts.avoid() then -- the graph's window may be next to it by now
+            GraphWindow.slideBack(parent, slid)
+        end
+        slid = nil
+    end)
+
+    -- The graph's window has opened: goes out of its way, unless you put this one where it is.
+    function picker.makeRoom()
+        if window:IsShown() and not opts.place.load() then
+            put()
+        end
+    end
+
     function picker:open()
-        local focus = GetCurrentKeyBoardFocus and GetCurrentKeyBoardFocus()
-        if focus then
-            focus:ClearFocus() -- or typing would go to a box behind the list
+        if window:IsShown() then -- a second click on the button closes it
+            window:Hide()
+            return
         end
         ns.UI.Sound("IG_CHARACTER_INFO_OPEN")
-        panel:Show()
-        buildFilters()
-        self:show(self.class or filters[1].class)
+        put()
+        window:SetFrameLevel(parent:GetFrameLevel() + ABOVE)
+        window:Show()
+        buildTabs()
+        describe()
+        self:show(self.class or tabs[1].class)
     end
 
     function picker.isShown()
-        return panel:IsShown()
+        return window:IsShown()
     end
 
     function picker.hide()
-        panel:Hide()
+        window:Hide()
     end
 
+    back:SetEnabled(false)
     return picker
 end

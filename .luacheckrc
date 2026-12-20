@@ -23,6 +23,7 @@ read_globals = {
     "GetAddOnMemoryUsage",
     "UpdateAddOnMemoryUsage",
     "C_CreatureInfo",
+    "GetClassAtlas",
     "C_Timer",
     "ChatFrameUtil",
     "ClearCursor",

@@ -10,6 +10,7 @@ ns.UI.IconPicker = IconPicker
 
 local SIZE, GAP = 36, 4
 local WIDTH, HEIGHT = 420, 440
+local ABOVE = 2000 -- over the window with ready-made macros, which is on the same strata
 
 -- parent: the main window. onPick(icon) gets the chosen icon (as CreateMacro / EditMacro take it).
 -- place (optional): load() gives where it was last time, { x, y }, or nil; save(at) keeps that.
@@ -212,6 +213,7 @@ function IconPicker.build(parent, onPick, place)
         ns.UI.Sound("IG_CHARACTER_INFO_OPEN")
         search:SetText("")
         put(button)
+        window:SetFrameLevel(parent:GetFrameLevel() + ABOVE)
         window:Show()
         self:fill()
     end
