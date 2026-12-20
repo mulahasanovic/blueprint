@@ -1,5 +1,25 @@
 # Changelog
 
+
+## v0.1.0-alpha.5 (2026-12-20)
+
+### New
+
+- Drag a spell or item onto the code, or Shift-click it while typing there, and it's written for you, rank included.
+- Click a spell in the explanation, then Shift-click another to swap them.
+- Drag spells and items from your spellbook and bags into the graph: onto a spell to swap it, or onto + option and + command to add it.
+- With a block's spell search open, Shift-click a spell to pick it.
+- Misspelled a spell? Problems asks "Did you mean Flash Heal?" and fixes it with one click.
+- Spells of other classes are recognised, with their icon, instead of being called mistakes.
+- Drag a block by its title bar to change the order of options and commands.
+
+### Fixed
+
+- Spell ranks are now explained correctly: Renew(Rank 1) always casts Rank 1, and Renew alone casts your highest rank.
+- You're warned when a macro uses a spell rank you don't have.
+- The graph's own window no longer mixes with the main window where they overlap.
+- Saving in combat and then opening another macro no longer risks overwriting the first one.
+
 ## v0.1.0-alpha.4 (2026-12-19)
 
 Build and change macros right in the graph, without typing any code.
