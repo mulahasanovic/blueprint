@@ -1,25 +1,60 @@
 # Blueprint Macro
 
-A World of Warcraft: Forever add-on that shows macros as a visual graph with plain-English
-explanations, so beginners can read, build and understand them.
+**Understand any macro, and build your own without learning the code.** An add-on for *World of Warcraft: Forever*.
 
-## Development
+Paste a macro from a guide, and Blueprint Macro draws it as a graph and explains it in plain English:
 
-Copy the dev build (debug tools included) into the Forever client, then `/reload` in game:
-
-```bash
-./scripts/install.sh
+```
+#showtooltip
+/cast [@mouseover,help,nodead][help,nodead][@player] Flash Heal
 ```
 
-The target defaults to `C:\Program Files (x86)\World of Warcraft\_forever_\Interface\AddOns`.
-Override it with `WOW_ADDONS_DIR=...` in a `.env.local` file.
+> Casts Flash Heal on your mouseover target if it is friendly and it isn't dead.
+>
+> Otherwise, casts Flash Heal if your target is friendly and your target isn't dead.
+>
+> Otherwise, casts Flash Heal on yourself.
 
-In game:
+## What it does
 
-- `/bpm` prints the version.
-- `/bpm debug` opens the in-game test window (dev builds only). **Run all auto** runs the
-  automatic checks; guided cases tell you what to do and ask Yes / No. **Report** shows a
-  copyable text report. It's also saved in `BlueprintMacroDB` when you `/reload` or log out.
-  **Clean up** deletes the temporary `BPM_TEST` / `BPM_STORE` macros.
+- **Explains macros.** Click a part of the graph, the explanation or the code, and the same part lights up in the others.
+- **Builds them by clicking.** Pick a spell, then when to cast it and on whom. Or drag spells in from your spellbook.
+- **Gets you started.** 58 ready-made macros, with some for every class.
+- **Finds mistakes.** Misspelled spells, conditions that don't exist, options that can never happen. Many are fixed
+  with one click.
+- **Saves to your normal macros.** They keep working without the add-on.
 
-Tests and lint run in CI (`luacheck .`, `busted`).
+It only writes macros. It never picks or casts a spell for you.
+
+The add-on is in English for now. Spells keep the names they have in your game.
+
+## Install
+
+1. Download the newest `BlueprintMacro-….zip` from [Releases](https://github.com/mulahasanovic/blueprint/releases).
+2. Unpack it into `World of Warcraft\_forever_\Interface\AddOns`. You should end up with a folder called
+   `BlueprintMacro` in there.
+3. Start the game, or restart it if it was running, and type `/bpm`.
+
+You can also open it from the add-on menu by the minimap.
+
+New to macros? The **[user guide](docs/guide.md)** takes you from reading your first macro to building one.
+
+## Found a bug?
+
+Blueprint Macro is in beta, so reports help a lot. [Open an issue](https://github.com/mulahasanovic/blueprint/issues)
+with:
+
+- what you did, what you expected and what happened instead
+- the macro's text, if it's about a macro
+- the version: type `/bpm version`
+- the error message, if you saw one
+
+## Made with AI
+
+Blueprint Macro is built with the help of AI (Claude). I decide what goes in, and I test it in the game myself.
+
+## For developers
+
+See [docs/development.md](docs/development.md). The code is under the [MIT licence](LICENSE).
+
+Blueprint Macro is a fan project. It isn't made or endorsed by Blizzard Entertainment.
