@@ -14,7 +14,7 @@ describe("Core/DB", function()
             _G.BlueprintMacroDB = nil
             env.fire("ADDON_LOADED", wow.ADDON_NAME)
             assert.are.same({ schemaVersion = ns.SCHEMA_VERSION, debug = { results = {} }, drafts = {}, window = {},
-                theme = "blizzard" }, ns.db)
+                theme = "auto" }, ns.db)
         end)
     end)
 
@@ -121,7 +121,7 @@ describe("Core/DB schema 3 (#62)", function()
         it("adds the default colours, keeps a saved choice, and is safe to run twice", function()
             for _, saved in ipairs({ "blizzard", "soft" }) do
                 local db = { schemaVersion = 2, debug = { results = {} }, drafts = {}, window = { x = 1 },
-                    theme = saved ~= "blizzard" and saved or nil }
+                    theme = saved ~= "auto" and saved or nil }
                 for _ = 1, 2 do
                     db.schemaVersion = 2
                     local env = setup()

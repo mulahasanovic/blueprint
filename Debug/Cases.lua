@@ -904,7 +904,11 @@ add({
         .. "graph and the panel next to the block change at once, and the text, the cursor and the zoom stay. Does "
         .. "each look good, and can you read everything? Pick one, /reload: it's still there. Change it in the "
         .. "game's settings under AddOns, Blueprint Macro (our window closes), then open the window again. Try it in "
-        .. "combat too. Click Run.",
+        .. "combat too. Then pick Automatic, and turn on Colorblind Mode in the game's settings under Accessibility: "
+        .. "the colours become Easy to tell apart. Turn it off: Blizzard's again. The same with the "
+        .. "Colorblind Filter for "
+        .. "red or green; with the one for blue, the colours stay Blizzard's. "
+        .. "Put both back as you like them. Click Run.",
     run = function()
         return "colours=" .. tostring(ns.UI.Theme.current) .. " saved=" .. tostring(ns.db.theme) .. " "
             .. windowState()

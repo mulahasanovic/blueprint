@@ -135,6 +135,10 @@ local function presetOf(key)
     end
 end
 
+function Theme.has(key)
+    return presetOf(key) ~= nil
+end
+
 -- "AARRGGBB", for |c colour codes.
 function Theme.hex(name)
     return active[name] or COLOURS[name] or error("Unknown theme colour: " .. tostring(name), 0)

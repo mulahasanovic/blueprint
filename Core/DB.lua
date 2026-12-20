@@ -20,7 +20,7 @@ local migrations = {
 local DEFAULTS = {
     drafts = {}, -- ["Name-Realm"] = { text, open = { tab, name }, icon }
     window = {}, -- point, x, y, panes, advanced (nil: Simple)
-    theme = "blizzard", -- the colour preset, from UI/Theme.lua
+    theme = "auto", -- the colours: a preset from UI/Theme.lua, or "auto" (UI/Settings.lua)
 }
 
 -- Fills keys that are missing (recursively for tables), never overwriting saved values.

@@ -1391,7 +1391,8 @@ insulate("the window", function()
             _G.MenuUtil = { CreateContextMenu = function(owner, fill) fill(owner, menu) end }
             _G.MenuResponse = { Refresh = "stays open" }
             press(ns.L.UI_COLOURS)
-            assert.is_true(items["Blizzard"].is(items["Blizzard"].data))
+            assert.is_true(items["Automatic"].is(items["Automatic"].data))
+            assert.is_false(items["Blizzard"].is(items["Blizzard"].data))
             assert.is_false(items["Soft"].is(items["Soft"].data))
             assert.are.equal("stays open", items["Soft"].set(items["Soft"].data))
             assert.are.equal("soft", ns.db.theme)

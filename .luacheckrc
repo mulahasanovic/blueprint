@@ -68,6 +68,7 @@ read_globals = {
     "PickupMacro",
     "SOUNDKIT",
     "MenuUtil",
+    "C_CVar",
     "MenuResponse",
     "PlaySound",
     "SecureCmdOptionParse",
