@@ -48,6 +48,10 @@ The same workflow uploads the same zip and notes to each store whose project ID 
 The IDs are public, the keys aren't: they're only in the repository's secrets. CurseForge and Wago mark
 alphas and betas by the tag's name; WoWInterface has no such mark.
 
+Changelogs: CurseForge, Wago and GitHub keep notes per file, so each gets only this version's notes.
+WoWInterface has one Change Log per add-on that each upload replaces, and shows BBCode, not Markdown, so it gets
+every version, written by `scripts/wowi-changelog.sh`. The project descriptions on the stores are edited by hand.
+
 ## Tools
 
 `scripts/release.sh` runs `git-cliff` locally if installed, otherwise through Docker

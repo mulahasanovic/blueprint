@@ -46,6 +46,7 @@ jobs:
 
       - name: Use the notes as the package's changelog
         run: |
+          scripts/wowi-changelog.sh RELEASE_NOTES.md CHANGELOG.md > "$RUNNER_TEMP/wowi-changelog.txt"
           cp RELEASE_NOTES.md CHANGELOG.md
           printf '\nmanual-changelog:\n  filename: CHANGELOG.md\n  markup-type: markdown\n' >> .pkgmeta
           cat CHANGELOG.md
@@ -57,6 +58,6 @@ jobs:
           WAGO_API_TOKEN: ${{ secrets.WAGO_ADDON_API }}
 
       - name: Upload to WoWInterface
-        run: scripts/upload-wowinterface.sh "$GITHUB_REF_NAME" .release/*.zip RELEASE_NOTES.md
+        run: scripts/upload-wowinterface.sh "$GITHUB_REF_NAME" .release/*.zip "$RUNNER_TEMP/wowi-changelog.txt"
         env:
           WOWI_API_TOKEN: ${{ secrets.BPM_WOWINTERFACE_GITHUB }}
