@@ -1,4 +1,4 @@
-<img src="docs/images/icon.png" alt="A keyboard drawn as a blueprint" width="140" align="right">
+<img src="https://raw.githubusercontent.com/mulahasanovic/blueprint/main/docs/images/icon.png" alt="A keyboard drawn as a blueprint" width="140" align="right">
 
 # Blueprint Macro
 
@@ -42,7 +42,7 @@ The add-on is in English for now. Spells keep the names they have in your game.
 
 You can also open it from the add-on menu by the minimap.
 
-New to macros? The **[user guide](docs/guide.md)** takes you from reading your first macro to building one.
+New to macros? The **[user guide](https://github.com/mulahasanovic/blueprint/blob/main/docs/guide.md)** takes you from reading your first macro to building one.
 
 ## Found a bug?
 
@@ -65,6 +65,6 @@ Blueprint Macro is free and stays free. If it helps you and you'd like to say th
 
 ## For developers
 
-See [docs/development.md](docs/development.md). The code is under the [MIT licence](LICENSE).
+See [docs/development.md](https://github.com/mulahasanovic/blueprint/blob/main/docs/development.md). The code is under the [MIT licence](https://github.com/mulahasanovic/blueprint/blob/main/LICENSE).
 
 Blueprint Macro is a fan project. It isn't made or endorsed by Blizzard Entertainment.
