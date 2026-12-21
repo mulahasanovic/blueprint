@@ -943,6 +943,33 @@ add({
 })
 
 add({
+    id = "ui.search", ticket = "#99", kind = "guided",
+    question = "Can you find a macro by typing part of its name or its text?",
+    steps = "Type part of a macro's name in Search your macros, next to Colours: the macros with it in their name "
+        .. "come first, then those with it in their text, and the rest stay after them, greyed out. Both tabs say "
+        .. "how many match, such as General (3 of 18). Click the other tab: it's searched too. Click a greyed-out "
+        .. "macro: it opens. Drag a match onto an action bar: it's the right macro. Click Hide macros, then type: "
+        .. "the icons come back. The X in the box and Escape clear it, and every macro is back in its slot. Search "
+        .. "again, close the window and open it: the search is gone. Try it in combat too. Search for something, "
+        .. "then click Run.",
+    run = function(ctx)
+        local ML, MacroBar = ns.UI.MacroList, ns.UI.MacroBar
+        local query = ns.UI.DebugState and ns.UI.DebugState().search or ""
+        local out = {}
+        for _, tab in ipairs(ML.TABS) do
+            local arranged, found = MacroBar.arrange(ML.entries(tab), query)
+            local names = {}
+            for i = 1, math.min(5, #arranged) do
+                names[i] = arranged[i].entry.name .. (arranged[i].dim and " (grey)" or "")
+            end
+            out[#out + 1] = tab .. ": " .. ctx.show(found) .. " of " .. #arranged .. ", first "
+                .. table.concat(names, ", ")
+        end
+        return "search=" .. ctx.show(query) .. " // " .. table.concat(out, " // ")
+    end,
+})
+
+add({
     id = "ui.drop", ticket = "#50", kind = "guided",
     question = "Do drops and Shift-clicks from the spellbook and bags write the right text in the code?",
     steps = "Empty the code box and drag a spell with ranks onto it: /cast Name(Rank N) and a new line. Type "

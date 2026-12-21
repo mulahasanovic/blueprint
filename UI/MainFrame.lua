@@ -1031,6 +1031,7 @@ local function buildRoomButtons(codeBox)
     local colours = button(widgets.macroRow, L.UI_COLOURS, function(self) UI.Settings.menu(self) end)
     colours:SetPoint("RIGHT", expand, "LEFT", -4, 0)
     tip(colours, L.UI_COLOURS_TIP)
+    widgets.macroBar.search:SetPoint("RIGHT", colours, "LEFT", -14, 0)
     local out = button(frame, L.UI_GRAPH_OUT, function() setGraphOut(not widgets.graphOut) end)
     out:SetPoint("TOPRIGHT", codeBox, "BOTTOMRIGHT", 0, -5)
     local fitButton = button(frame, L.UI_GRAPH_FIT, function()
@@ -1365,6 +1366,7 @@ local function build()
         widgets.examples.hide()
         widgets.shortenPreview.hide()
         widgets.confirm.hide()
+        widgets.macroBar.clearSearch() -- the window opens with every macro in its slot
         ns.SpellNames.forget()
     end)
 
@@ -1448,6 +1450,7 @@ function UI.DebugState()
         problems = #doc.report.diagnostics,
         open = UI.open and (UI.open.tab .. ":" .. UI.open.name) or nil,
         tab = widgets.macroBar.tab,
+        search = widgets.macroBar.query,
         icons = #ns.UI.MacroList.entries(widgets.macroBar.tab),
     }
 end

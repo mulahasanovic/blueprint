@@ -37,9 +37,34 @@ end
 
 MacroBar.TABS_HEIGHT = 32 -- what stays when the icons are hidden
 
--- parent: the frame to fill. onOpen(entry) is called when an icon is clicked, onTab() when a tab is.
+-- The order a tab's macros show in while searching (#99): those whose name matches, then those whose text
+-- matches, each in slot order, then the rest, greyed out. Returns { { entry, dim } }, and how many matched
+-- (nil for a blank query, when every macro keeps its slot).
+function MacroBar.arrange(entries, query)
+    local matches = ns.UI.Search.matcher(query)
+    local byName, byText, rest = {}, {}, {}
+    for _, entry in ipairs(entries) do
+        if not matches or matches(entry.name) then
+            byName[#byName + 1] = { entry = entry }
+        elseif matches(entry.body or "") then
+            byText[#byText + 1] = { entry = entry }
+        else
+            rest[#rest + 1] = { entry = entry, dim = true }
+        end
+    end
+    local found = matches and #byName + #byText or nil
+    for _, list in ipairs({ byText, rest }) do
+        for _, slot in ipairs(list) do
+            byName[#byName + 1] = slot
+        end
+    end
+    return byName, found
+end
+
+-- parent: the frame to fill. onOpen(entry) is called when an icon is clicked, onTab() when a tab is clicked or a
+-- search typed: both want the icons in view.
 function MacroBar.build(parent, onOpen, onTab)
-    local bar = { tab = "account", buttons = {}, selected = nil }
+    local bar = { tab = "account", buttons = {}, selected = nil, query = "" }
 
     local tabs = {}
     for i, tab in ipairs(ns.UI.MacroList.TABS) do
@@ -58,6 +83,39 @@ function MacroBar.build(parent, onOpen, onTab)
         tabs[i] = b
     end
 
+    -- Search your macros (#99), by name and by text. The main window places it in the tab row.
+    local ok, search = pcall(CreateFrame, "EditBox", nil, parent, "SearchBoxTemplate")
+    if not ok then
+        search = CreateFrame("EditBox", nil, parent, "InputBoxTemplate")
+    end
+    search:SetSize(180, 22)
+    search:SetAutoFocus(false)
+    search:HookScript("OnTextChanged", function(self)
+        bar.query = self:GetText() or ""
+        if ns.UI.Search.matcher(bar.query) then
+            onTab()
+        end
+        bar:refresh()
+        bar.scrollTop() -- the matches are at the top
+    end)
+    search:SetScript("OnEnterPressed", search.ClearFocus)
+    search:SetScript("OnEscapePressed", function(self)
+        self:SetText("")
+        self:ClearFocus()
+    end)
+    if search.Instructions then
+        search.Instructions:SetText(L.UI_MACRO_SEARCH)
+    end
+    bar.search = search
+
+    -- Also when the window closes: set here, not left to OnTextChanged, which a hidden box may not get.
+    function bar.clearSearch()
+        bar.query = ""
+        search:SetText("")
+        search:ClearFocus()
+        bar:refresh()
+    end
+
     local box = CreateFrame("Frame", nil, parent, "InsetFrameTemplate")
     box:SetPoint("TOPLEFT", parent, "TOPLEFT", 0, -MacroBar.TABS_HEIGHT) -- clear of the tabs (found in game)
     box:SetPoint("BOTTOMRIGHT", parent, "BOTTOMRIGHT", 0, 0)
@@ -70,6 +128,9 @@ function MacroBar.build(parent, onOpen, onTab)
         self:SetVerticalScroll(math.max(0, math.min(y, self:GetVerticalScrollRange())))
     end)
     ns.UI.AutoHideScrollBar(scroll)
+    function bar.scrollTop()
+        scroll:SetVerticalScroll(0)
+    end
     local grid = CreateFrame("Frame", nil, scroll)
     grid:SetSize(1, 1)
     scroll:SetScrollChild(grid)
@@ -163,21 +224,29 @@ function MacroBar.build(parent, onOpen, onTab)
         local ML = ns.UI.MacroList
         for _, tab in ipairs(ML.TABS) do
             local slots = ML.slots(tab)
-            local label = tab == "account" and L.UI_TAB_GENERAL or L.UI_TAB_CHARACTER
-            tabs[tab]:SetText(label:format(slots.used, slots.max))
+            local _, found = MacroBar.arrange(ML.entries(tab), self.query)
+            if found then
+                local label = tab == "account" and L.UI_TAB_GENERAL_FOUND or L.UI_TAB_CHARACTER_FOUND
+                tabs[tab]:SetText(label:format(found, slots.used))
+            else
+                local label = tab == "account" and L.UI_TAB_GENERAL or L.UI_TAB_CHARACTER
+                tabs[tab]:SetText(label:format(slots.used, slots.max))
+            end
             if PanelTemplates_TabResize then
                 PanelTemplates_TabResize(tabs[tab], 0)
             end
             setTabSelected(tabs[tab], tab == self.tab)
         end
-        local entries = ML.entries(self.tab)
+        local entries = MacroBar.arrange(ML.entries(self.tab), self.query)
         -- Every slot up to the tab's maximum, like the native grid: unused ones stay empty.
         local slots = math.max(ML.slots(self.tab).max, #entries)
         for i = 1, slots do
-            local entry = entries[i]
+            local entry, dim = entries[i] and entries[i].entry, entries[i] and entries[i].dim
             local b = self.buttons[i] or iconButton()
             self.buttons[i] = b
             b.entry = entry
+            b:SetAlpha(dim and 0.35 or 1) -- doesn't match the search
+            b.icon:SetDesaturated(dim == true)
             b.icon:SetTexture(entry and entry.icon or nil)
             b.icon:SetShown(entry ~= nil)
             b.name:SetText(entry and entry.name or "")

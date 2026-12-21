@@ -1549,7 +1549,9 @@ insulate("the window", function()
             return state().text
         end
         local function nameBox(text)
-            return assert(find("EditBox", function(f) return f.text == text end), text)
+            return assert(find("EditBox", function(f)
+                return f.text == text and f.template ~= "SearchBoxTemplate" -- not the macro search (#99)
+            end), text)
         end
         -- The stored account macros: { name = text }. grid opens one.
         local function store(macros)
@@ -2191,7 +2193,9 @@ insulate("the window", function()
         end
         local function save()
             type("/cast Smite")
-            find("EditBox", function(f) return f.text == "" or f.text == "Mine" end):SetText("Mine")
+            find("EditBox", function(f)
+                return (f.text == "" or f.text == "Mine") and f.template ~= "SearchBoxTemplate"
+            end):SetText("Mine")
             press(ns.L.UI_SAVE)
         end
         save()
@@ -2582,6 +2586,157 @@ insulate("the window", function()
             ChatFrameUtil.InsertLink(RENEW)
             assert.are.equal("/equip Hat", state().text)
             assert.is_true(shows(ns.L.UI_DROP_NOT_HERE:format("Renew(Rank 8)")))
+        end)
+    end)
+
+    describe("searching your macros (#99)", function()
+        local ACCOUNT = { { "Mount", "/cast Swift Mount" }, { "heal", "/cast Flash Heal" },
+            { "Flash", "/cast Flash of Light" }, { "Smite", "/cast Smite" } }
+        local CHARACTER = { { "Hearth", "/use Hearthstone" } }
+        local function stored()
+            start()
+            _G.Constants = { MacroConsts = { MAX_ACCOUNT_MACROS = 120, MAX_CHARACTER_MACROS = 30 } }
+            _G.GetNumMacros = function() return #ACCOUNT, #CHARACTER end
+            _G.GetMacroInfo = function(i)
+                local m = i <= 120 and ACCOUNT[i] or CHARACTER[i - 120]
+                if m then return m[1], i, m[2] end
+            end
+            ns.UI.Toggle() -- reads the macros again
+            ns.UI.Toggle()
+            env.settle()
+        end
+        after_each(function() _G.Constants, _G.GetNumMacros, _G.GetMacroInfo = nil, nil, nil end)
+        local function box()
+            return assert(find("EditBox", function(f) return f.template == "SearchBoxTemplate" end), "no search box")
+        end
+        local function lookFor(text)
+            local b = box()
+            env.edit.box = b
+            b:SetFocus()
+            b.text, b.pos = "", 0
+            env.edit.type(text)
+            env.settle()
+        end
+        -- The grid as it reads: names in order, greyed-out ones marked.
+        local function grid()
+            local icons = {}
+            for _, f in ipairs(env.frames) do
+                if f.kind == "Button" and f.entry and f:IsVisible() then icons[#icons + 1] = f end
+            end
+            table.sort(icons, function(a, b)
+                local _, _, _, ax, ay = a:GetPoint(1)
+                local _, _, _, bx, by = b:GetPoint(1)
+                if ay ~= by then return ay > by end
+                return ax < bx
+            end)
+            for i, f in ipairs(icons) do icons[i] = f.entry.name .. ((f.alpha or 1) < 1 and " (grey)" or "") end
+            return icons
+        end
+        local function tabs()
+            local general = find("Button", function(f) return f.text and f.text:find("^General") end)
+            local character = find("Button", function(f) return f.text and f.text:find("^Character") end)
+            return general.text, character.text
+        end
+
+        it("puts name matches first, then text matches, and greys out the rest", function()
+            stored()
+            assert.are.same({ "Mount", "heal", "Flash", "Smite" }, grid())
+            lookFor("flash")
+            assert.are.same({ "Flash", "heal", "Mount (grey)", "Smite (grey)" }, grid())
+            local general, character = tabs()
+            assert.are.equal("General (2 of 4)", general)
+            assert.are.equal("Character (0 of 1)", character)
+            assert.are.same({}, core.errors)
+        end)
+
+        it("searches the other tab too, and a greyed-out macro still opens", function()
+            stored()
+            lookFor("hearth")
+            press("Character (1 of 1)")
+            assert.are.same({ "Hearth" }, grid())
+            press("General (0 of 4)")
+            assert.are.same({ "Mount (grey)", "heal (grey)", "Flash (grey)", "Smite (grey)" }, grid())
+            env.click(find("Button", function(f) return f.entry and f.entry.name == "Smite" end))
+            assert.are.equal("/cast Smite", state().text)
+            assert.are.same({}, core.errors)
+        end)
+
+        it("shows the icons when they're hidden", function()
+            stored()
+            press("Hide macros")
+            assert.are.same({}, grid())
+            lookFor("smite")
+            assert.are.same({ "Smite", "Mount (grey)", "heal (grey)", "Flash (grey)" }, grid())
+            assert.truthy(find("Button", function(f) return f.text == "Hide macros" end))
+        end)
+
+        local function icon(name)
+            return assert(find("Button", function(f) return f.entry and f.entry.name == name end), name)
+        end
+
+        it("scrolls back to the top, where the matches are", function()
+            stored()
+            local scroll = icon("Smite").parent.parent
+            function scroll:SetVerticalScroll(y) self.y = y end
+            scroll.y = 200
+            lookFor("smite")
+            assert.are.equal(0, scroll.y)
+            scroll.y = 200
+            box():fire("OnEscapePressed")
+            assert.are.equal(0, scroll.y)
+        end)
+
+        it("greys out with a grey icon, keeps the tab, and the opened macro stays marked", function()
+            stored()
+            env.click(icon("Flash"))
+            for _, f in ipairs(env.frames) do
+                if f.kind == "Button" and f.icon then function f.icon:SetDesaturated(on) self.grey = on end end
+            end
+            lookFor("heal")
+            assert.are.equal("account", state().tab)
+            assert.are.same({ "heal", "Mount (grey)", "Flash (grey)", "Smite (grey)" }, grid())
+            assert.is_true(icon("Flash").icon.grey)
+            assert.is_false(icon("heal").icon.grey)
+            assert.is_true(icon("Flash").selected:IsShown())
+            assert.is_false(icon("heal").selected:IsShown())
+        end)
+
+        it("drags the macro you see, and works in combat without changing any macro", function()
+            stored()
+            local picked, changed = {}, {}
+            _G.PickupMacro = function(index) picked[#picked + 1] = index end
+            _G.EditMacro = function() changed[#changed + 1] = "edit" end
+            _G.CreateMacro = function() changed[#changed + 1] = "create" end
+            lookFor("flash")
+            icon("Flash"):fire("OnDragStart")
+            icon("heal"):fire("OnDragStart")
+            assert.are.same({ 3, 2 }, picked)
+            core.combat = true
+            lookFor("smite")
+            assert.are.same({ "Smite", "Mount (grey)", "heal (grey)", "Flash (grey)" }, grid())
+            box():fire("OnEscapePressed")
+            core.combat = false
+            assert.are.same({}, changed)
+            assert.are.same({}, core.errors)
+            _G.PickupMacro, _G.EditMacro, _G.CreateMacro = nil, nil, nil
+        end)
+
+        it("clears with Escape, and when the window closes", function()
+            stored()
+            lookFor("flash")
+            box():fire("OnEscapePressed")
+            env.settle()
+            assert.are.equal("", box():GetText())
+            assert.are.same({ "Mount", "heal", "Flash", "Smite" }, grid())
+            assert.are.equal("General (4/120)", (tabs()))
+            lookFor("flash")
+            local hidden = box()
+            function hidden:SetText(text) self.text = text end -- a hidden box may not get OnTextChanged
+            ns.UI.Toggle()
+            ns.UI.Toggle()
+            env.settle()
+            assert.are.equal("", box():GetText())
+            assert.are.same({ "Mount", "heal", "Flash", "Smite" }, grid())
         end)
     end)
 end)
