@@ -970,6 +970,22 @@ add({
 })
 
 add({
+    id = "ui.keys", ticket = "#101", kind = "guided",
+    question = "Can you find your way around the window with the keyboard?",
+    steps = "Click into the name. Tab goes on to the code, then to Search your macros, then to the name again; "
+        .. "Shift+Tab goes back. Ctrl+F in the name or the code goes to the search. Type part of a name there and "
+        .. "press Enter: the first match opens, the keyboard is in the code, and no empty line was added. Search "
+        .. "again and press Down: the first match lights up. The other arrows move through the matches and stop "
+        .. "before the greyed-out ones. Clear the search and go down with the arrows: the grid scrolls along. Change "
+        .. "the code, then open another macro with Enter: it asks first, and Enter says Yes. Click the macro's icon: "
+        .. "you can type at once, arrows and Enter pick an icon, Escape clears the search and then closes the "
+        .. "window. Do the same in the spell list of a Then block: "
+        .. "the right spell is in the code, with no line added. Your character never moves meanwhile, and "
+        .. "walks again once you've left the boxes with Escape. Try it in combat too: there you click Yes. Click Run.",
+    run = windowState,
+})
+
+add({
     id = "ui.drop", ticket = "#50", kind = "guided",
     question = "Do drops and Shift-clicks from the spellbook and bags write the right text in the code?",
     steps = "Empty the code box and drag a spell with ranks onto it: /cast Name(Rank N) and a new line. Type "

@@ -32,7 +32,9 @@ function IconPicker.build(parent, onPick, place)
     if window.CloseButton then
         window.CloseButton:SetScript("OnClick", function() window:Hide() end)
     end
-    window:HookScript("OnHide", function() -- the lists hold tens of thousands of icons
+    window:HookScript("OnHide", function()
+        picker.search:ClearFocus()
+        -- the lists hold tens of thousands of icons
         picker.list, picker.full, picker.names = { icons = {}, suggestedEnd = 0 }, {}, nil
     end)
 
@@ -80,11 +82,32 @@ function IconPicker.build(parent, onPick, place)
     search:SetPoint("TOPLEFT", 18, -40) -- below a two-line hint
     search:SetPoint("TOPRIGHT", -12, -40)
     search:SetAutoFocus(false)
+    local keys = ns.UI.ListKeys.attach(search, {
+        count = function() return #picker.list.icons end,
+        columns = function() return picker.columns() end,
+        show = function(at) picker:mark(at) end,
+        pick = function() picker.use() end,
+        enter = function() -- the icon you chose, else the first match
+            local first = ns.UI.Search.matcher(picker.query) and picker.list.icons[1]
+            if picker.selected ~= picker.current then
+                picker.use()
+            elseif first then
+                picker.selected = first
+                picker.use()
+            end
+        end,
+    })
     search:HookScript("OnTextChanged", function(self)
         picker.query = self:GetText()
         picker:fill()
     end)
-    search:SetScript("OnEnterPressed", search.ClearFocus)
+    search:SetScript("OnEscapePressed", function(self) -- first the search, then the window
+        if self:GetText() ~= "" then
+            self:SetText("")
+        else
+            window:Hide()
+        end
+    end)
     if search.Instructions then
         search.Instructions:SetText(L.UI_ICON_SEARCH)
     end
@@ -99,12 +122,13 @@ function IconPicker.build(parent, onPick, place)
     cancel:SetText(L.UI_ICON_CANCEL)
     cancel:SetPoint("RIGHT", ok, "LEFT", -6, 0)
     cancel:SetScript("OnClick", function() window:Hide() end)
-    ok:SetScript("OnClick", function()
+    function picker.use()
         window:Hide()
         if picker.selected ~= nil then
             onPick(ns.UI.IconList.forSaving(picker.selected))
         end
-    end)
+    end
+    ok:SetScript("OnClick", picker.use)
 
     local scroll = ns.UI.ScrollFrame(panel)
     ns.UI.AutoHideScrollBar(scroll)
@@ -118,13 +142,22 @@ function IconPicker.build(parent, onPick, place)
     grid:SetSize(1, 1)
     scroll:SetScrollChild(grid)
 
-    local function perRow()
+    function picker.columns()
         return math.max(1, math.floor((scroll:GetWidth() + GAP) / (SIZE + GAP)))
+    end
+
+    -- The arrow keys select an icon, as a click does.
+    function picker:mark(at)
+        if at then
+            self.selected = self.list.icons[at]
+            ns.UI.ListKeys.reveal(scroll, math.floor((at - 1) / self.columns()) * (SIZE + GAP), SIZE + GAP)
+            self:draw()
+        end
     end
 
     -- Places buttons on the visible rows only and gives them their icons.
     function picker:draw()
-        local cols = perRow()
+        local cols = self.columns()
         local icons = self.list.icons
         local rows = math.ceil(#icons / cols)
         grid:SetSize(scroll:GetWidth(), math.max(1, rows * (SIZE + GAP)))
@@ -151,16 +184,16 @@ function IconPicker.build(parent, onPick, place)
                     b.mark:SetBlendMode("ADD")
                     b.mark:SetAllPoints()
                     b:SetScript("OnClick", function(btn)
-                        picker.selected = btn.icon
+                        picker.selected, keys.at = btn.icon, btn.index
                         picker:draw()
                     end)
                     b:SetScript("OnDoubleClick", function(btn)
                         picker.selected = btn.icon
-                        ok:Click()
+                        picker.use()
                     end)
                     self.buttons[n] = b
                 end
-                b.icon = icon
+                b.icon, b.index = icon, i
                 b.tex:SetTexture(ns.UI.IconList.texture(icon))
                 b.mark:SetShown(icon == self.selected)
                 b:ClearAllPoints()
@@ -186,6 +219,7 @@ function IconPicker.build(parent, onPick, place)
         local IconList = ns.UI.IconList
         self.full[self.kind] = self.full[self.kind] or IconList.build(self.suggested, self.kind)
         self.list = IconList.search(self.full[self.kind], self.query, self.names)
+        keys.at, self.selected = nil, self.current -- what you chose may not be in it
         picker.none:SetShown(#self.list.icons == 0)
         for kind, b in pairs(filters) do
             b:SetEnabled(kind ~= self.kind)
@@ -207,7 +241,7 @@ function IconPicker.build(parent, onPick, place)
 
     -- current: the macro's icon now. suggested: icons of the spells this macro casts. button: what it's opened from.
     function picker:open(current, suggested, button)
-        self.suggested, self.selected, self.kind, self.query = suggested, current, "all", ""
+        self.suggested, self.current, self.selected, self.kind, self.query = suggested, current, current, "all", ""
         self.full = {}
         self.names = ns.Lookups and ns.Lookups.spellbookIcons() or {}
         ns.UI.Sound("IG_CHARACTER_INFO_OPEN")
@@ -216,6 +250,7 @@ function IconPicker.build(parent, onPick, place)
         window:SetFrameLevel(parent:GetFrameLevel() + ABOVE)
         window:Show()
         self:fill()
+        search:SetFocus() -- ready to type
     end
 
     function picker.isShown()

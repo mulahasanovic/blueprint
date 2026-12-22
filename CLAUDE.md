@@ -105,6 +105,7 @@ contains a clean `BlueprintMacro/` folder.
                    as data), EditPanel (widgets, edits, undo steps, the limit)
     Room.lua, GraphWindow.lua  the graph in its own window; windows never leave the game screen
     CodeView/      multi-line EditBox with colouring, line ↔ node mapping
+    ListKeys.lua   arrows and Enter in a search box: they go through the list under it
     Insert.lua     what a dropped or Shift-clicked spell or item becomes in the code (no frames)
     IconPicker.lua the small icon window (GraphWindow.shell); it closes when another macro opens
     ExamplePicker.lua  the window with ready-made macros, next to the main one (Core/Examples.lua: ours, spells as IDs)

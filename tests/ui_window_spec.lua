@@ -852,6 +852,9 @@ insulate("the window", function()
         assert.truthy(state().graph.lit)
         search("x")
         assert.truthy(state().graph.lit)
+        env.edit.box.scripts.OnEscapePressed(env.edit.box) -- the search first (#101)
+        env.settle()
+        assert.truthy(state().graph.lit)
         env.edit.box.scripts.OnEscapePressed(env.edit.box)
         env.settle()
         assert.is_nil(state().editing)
@@ -2737,6 +2740,354 @@ insulate("the window", function()
             env.settle()
             assert.are.equal("", box():GetText())
             assert.are.same({ "Mount", "heal", "Flash", "Smite" }, grid())
+        end)
+    end)
+
+    describe("with the keyboard (#101)", function()
+        local ACCOUNT = { { "Mount", "/cast Swift Mount" }, { "heal", "/cast Flash Heal" },
+            { "Flash", "/cast Flash of Light" }, { "Smite", "/cast Smite" } }
+        for i = 5, 40 do ACCOUNT[i] = { "Spare " .. i, "/cast Fade" } end
+        local function stored(count)
+            start()
+            _G.Constants = { MacroConsts = { MAX_ACCOUNT_MACROS = 120, MAX_CHARACTER_MACROS = 30 } }
+            _G.GetNumMacros = function() return count or 4, 0 end
+            _G.GetMacroInfo = function(i) local m = ACCOUNT[i] if m then return m[1], i, m[2] end end
+            ns.UI.Toggle()
+            ns.UI.Toggle()
+            env.settle()
+        end
+        after_each(function()
+            _G.Constants, _G.GetNumMacros, _G.GetMacroInfo, _G.GetMacroIcons = nil, nil, nil, nil
+        end)
+        local function boxes(test)
+            return find("EditBox", function(f) return f.template == "SearchBoxTemplate" and test(f) end)
+        end
+        local function macroSearch()
+            return assert(boxes(function(f) return f.parent and f.parent:GetParent() == _G.BlueprintMacroFrame end))
+        end
+        local function nameBox()
+            return assert(find("EditBox", function(f) return f.template == "InputBoxTemplate" end))
+        end
+        local function codeBox()
+            return assert(find("EditBox", function(f) return f.scripts.OnEditFocusGained and not f.template end))
+        end
+        local function write(box, text)
+            box:SetFocus()
+            box.text, box.pos = "", 0
+            if text == "" then box:SetText("") else env.edit.type(text) end
+            env.settle()
+        end
+        local function keys(box, ...)
+            for _, key in ipairs({ ... }) do box:fire("OnKeyDown", key) env.settle() end
+        end
+        local function frames() env.settle() env.settle() end -- a step that waits, then one that waits after it
+        local function enter(box) box:fire("OnEnterPressed") frames() end
+        local function escape(box) box:fire("OnEscapePressed") env.settle() end
+        local function spy(f) -- the highlight a pointed-at button has
+            function f:LockHighlight() self.held = true end
+            function f:UnlockHighlight() self.held = false end
+        end
+        local function held()
+            local name
+            for _, f in ipairs(env.frames) do
+                if f.kind == "Button" and f.held and f:IsVisible() then
+                    assert.is_nil(name)
+                    name = f.entry and f.entry.name or f.label and f.label.text
+                end
+            end
+            return name
+        end
+        local function watch() for _, f in ipairs(env.frames) do if f.kind == "Button" then spy(f) end end end
+
+        it("goes round the boxes with Tab, and back with Shift+Tab", function()
+            stored()
+            local s, n, c = macroSearch(), nameBox(), codeBox()
+            s:SetFocus()
+            for _, step in ipairs({ { s, n }, { n, c }, { c, s } }) do
+                step[1]:fire("OnTabPressed")
+                assert.is_true(step[2]:HasFocus())
+            end
+            env.edit.shift = true
+            for _, step in ipairs({ { s, c }, { c, n }, { n, s } }) do
+                step[1]:fire("OnTabPressed")
+                assert.is_true(step[2]:HasFocus())
+            end
+            env.edit.shift = false
+        end)
+
+        it("goes to the macro search with Ctrl+F from the name and the code", function()
+            stored()
+            for _, box in ipairs({ nameBox(), codeBox() }) do
+                box:SetFocus()
+                keys(box, "F")
+                assert.is_true(box:HasFocus())
+                env.edit.ctrl = true
+                keys(box, "F")
+                env.edit.ctrl = false
+                assert.is_true(macroSearch():HasFocus())
+            end
+        end)
+
+        it("opens the first match with Enter and goes on to the code", function()
+            stored()
+            write(macroSearch(), "flash")
+            enter(macroSearch())
+            assert.are.equal("account:Flash", state().open)
+            assert.is_true(codeBox():HasFocus())
+            assert.are.equal("/cast Flash of Light", state().text) -- Enter added no line
+        end)
+
+        it("does nothing with Enter when nothing matches or nothing is typed, but leaves the box", function()
+            stored()
+            for _, text in ipairs({ "zzz", "" }) do
+                write(macroSearch(), text)
+                enter(macroSearch())
+                assert.is_nil(state().open)
+                assert.is_false(macroSearch():HasFocus())
+            end
+        end)
+
+        it("moves through the matches with the arrows, and opens the marked one", function()
+            stored()
+            watch()
+            local s = macroSearch()
+            write(s, "flash")
+            assert.is_nil(held())
+            keys(s, "DOWN")
+            assert.are.equal("Flash", held())
+            keys(s, "RIGHT", "RIGHT") -- two match: it stops before the greyed-out ones
+            assert.are.equal("heal", held())
+            enter(s)
+            assert.are.equal("account:heal", state().open)
+            write(s, "smite") -- typing takes the mark away
+            assert.is_nil(held())
+            keys(s, "DOWN")
+            assert.are.equal("Smite", held())
+            nameBox():SetFocus()
+            assert.is_nil(held())
+        end)
+
+        it("goes down a row of the grid, and scrolls to it", function()
+            stored(40)
+            watch()
+            local s = macroSearch()
+            s:SetFocus()
+            keys(s, "DOWN", "DOWN")
+            assert.are.equal("Spare 16", held())
+            local scroll = find("Button", function(f) return f.entry end).parent.parent
+            assert.are.equal(0, scroll:GetVerticalScroll())
+            keys(s, "DOWN")
+            assert.are.equal("Spare 31", held())
+            assert.is_true(scroll:GetVerticalScroll() > 0)
+        end)
+
+        it("leaves Ctrl and Shift with the arrows to the box, and keeps the caret at the end", function()
+            stored()
+            watch()
+            local s = macroSearch()
+            write(s, "flash")
+            for _, held_ in ipairs({ "ctrl", "shift" }) do
+                env.edit[held_] = true
+                keys(s, "DOWN")
+                env.edit[held_] = false
+                assert.is_nil(held())
+            end
+            keys(s, "DOWN")
+            s.pos = 2 -- the game moves the caret with Left
+            keys(s, "LEFT")
+            assert.are.equal(5, s.pos)
+        end)
+
+        it("shows hidden icons for the arrows, and forgets the mark when the macros are read again", function()
+            stored()
+            press("Hide macros")
+            watch()
+            macroSearch():SetFocus()
+            keys(macroSearch(), "DOWN")
+            assert.are.equal("Mount", held())
+            core.fire("UPDATE_MACROS")
+            env.settle()
+            assert.is_nil(held())
+            enter(macroSearch())
+            assert.is_nil(state().open)
+        end)
+
+        it("moves on to the code only after the key press, or Enter would add a line there", function()
+            stored()
+            write(macroSearch(), "flash")
+            macroSearch():fire("OnEnterPressed")
+            assert.is_false(codeBox():HasFocus())
+            frames()
+            assert.is_true(codeBox():HasFocus())
+            nameBox():SetText("Changed")
+            write(macroSearch(), "smite")
+            enter(macroSearch())
+            local yes = find("Button", function(f) return f.text == ns.L.UI_YES end)
+            function yes:Click() self:fire("OnClick") end
+            yes.parent.parent:fire("OnKeyDown", "ENTER")
+            assert.are.equal("account:Smite", state().open)
+            assert.is_false(codeBox():HasFocus())
+            frames()
+            assert.is_true(codeBox():HasFocus())
+        end)
+
+        it("asks before Enter leaves unsaved changes", function()
+            stored()
+            write(codeBox(), "/cast Renew")
+            write(macroSearch(), "flash")
+            macroSearch():fire("OnEnterPressed")
+            local function yes() return find("Button", function(f) return f.text == ns.L.UI_YES end) end
+            assert.is_nil(yes()) -- not yet: the same Enter could answer it
+            env.settle()
+            assert.truthy(yes())
+            assert.is_nil(state().open)
+            press(ns.L.UI_NO)
+            assert.are.equal("/cast Renew", state().text)
+            enter(macroSearch())
+            press(ns.L.UI_YES)
+            assert.are.equal("account:Flash", state().open)
+            assert.is_true(codeBox():HasFocus())
+        end)
+
+        local function iconSearch()
+            return assert(boxes(function(f) return f ~= macroSearch() end))
+        end
+        local function openIcons(icons)
+            stored()
+            _G.GetMacroIcons = function(t) for i, icon in ipairs(icons) do t[i] = icon end end
+            env.click(assert(find("Button", function(f) return f.scripts.OnEnter and f.tex and not f.mark end)))
+        end
+
+        it("opens the icon window ready to type, picks with arrows and Enter", function()
+            openIcons({ "Fire_A", "Fire_B", "Frost_A", "Fire_C" })
+            local s = iconSearch()
+            assert.is_true(s:HasFocus())
+            write(s, "fire")
+            keys(s, "DOWN", "RIGHT")
+            enter(s)
+            assert.is_nil(boxes(function(f) return f == s end)) -- closed
+            assert.are.equal("Fire_B", ns.UI.pendingIcon)
+        end)
+
+        it("takes the first icon with Enter, or the clicked one", function()
+            openIcons({ "Fire_A", "Fire_B", "Fire_C" })
+            write(iconSearch(), "fire")
+            enter(iconSearch())
+            assert.are.equal("Fire_A", ns.UI.pendingIcon)
+            openIcons({ "Fire_A", "Fire_B", "Fire_C" })
+            write(iconSearch(), "fire")
+            env.click(assert(find("Button", function(f) return f.icon == "Fire_C" end)))
+            enter(iconSearch())
+            assert.are.equal("Fire_C", ns.UI.pendingIcon)
+        end)
+
+        it("forgets the marked icon when the list changes, and lets go of the keyboard when closed", function()
+            openIcons({ "Fire_A", "Fire_B", "Fire_C" })
+            local s = iconSearch()
+            write(s, "fire")
+            keys(s, "DOWN", "RIGHT", "RIGHT")
+            local function marked(name)
+                return find("Button", function(f) return f.icon == name and f.mark end).mark:IsShown()
+            end
+            assert.is_true(marked("Fire_C"))
+            press(ns.L.UI_ICON_SPELLS)
+            assert.is_false(marked("Fire_C")) -- what's marked is what Enter takes
+            enter(s)
+            assert.are.equal("Fire_A", ns.UI.pendingIcon)
+            assert.is_false(s:HasFocus())
+        end)
+
+        it("goes on with the arrows from an icon you clicked", function()
+            openIcons({ "Fire_A", "Fire_B", "Fire_C" })
+            write(iconSearch(), "fire")
+            env.click(assert(find("Button", function(f) return f.icon == "Fire_B" end)))
+            keys(iconSearch(), "RIGHT")
+            enter(iconSearch())
+            assert.are.equal("Fire_C", ns.UI.pendingIcon)
+        end)
+
+        it("still takes the marked icon after you were in another box", function()
+            openIcons({ "Fire_A", "Fire_B" })
+            local s = iconSearch()
+            write(s, "fire")
+            keys(s, "DOWN", "RIGHT")
+            nameBox():SetFocus()
+            s:SetFocus()
+            enter(s)
+            assert.are.equal("Fire_B", ns.UI.pendingIcon)
+        end)
+
+        it("clears the icon search with Escape first, then closes the window", function()
+            openIcons({ "Fire_A" })
+            local s = iconSearch()
+            write(s, "fire")
+            escape(s)
+            assert.are.equal("", s:GetText())
+            assert.is_true(s:HasFocus())
+            escape(s)
+            assert.is_nil(boxes(function(f) return f == s end))
+            assert.is_true(state().shown)
+        end)
+
+        local function openSpells()
+            stored()
+            write(codeBox(), "/cast Heal")
+            env.click(part("Casts Heal"))
+            return assert(boxes(function(f) return f ~= macroSearch() end), "no spell search")
+        end
+
+        it("goes through the spell list of the edit panel, and Escape clears it first", function()
+            local s = openSpells()
+            write(s, "Frostbolt")
+            watch()
+            keys(s, "DOWN")
+            assert.truthy(held():find("Frostbolt", 1, true))
+            escape(s)
+            assert.is_nil(held())
+            assert.are.equal("", s:GetText())
+            assert.truthy(state().editing)
+            write(s, "Frostbolt")
+            keys(s, "DOWN")
+            enter(s)
+            assert.are.equal("/cast Frostbolt", state().text)
+            s = openSpells()
+            escape(s)
+            assert.is_nil(state().editing)
+            assert.is_true(state().shown)
+        end)
+
+        it("lights up one line at a time in a long spell list, and scrolls to it", function()
+            stored()
+            local many = {}
+            for i = 1, 60 do many[i] = { name = ("Spell %02d"):format(i), icon = i } end
+            ns.Lookups.spells = function() return many end
+            write(codeBox(), "/cast Heal")
+            env.click(part("Casts Heal"))
+            local s = assert(boxes(function(f) return f ~= macroSearch() end))
+            write(s, "spell")
+            watch()
+            keys(s, "DOWN", "DOWN")
+            assert.are.equal("Spell 02", held())
+            write(s, "spell 0") -- the same lines, used again
+            assert.is_nil(held())
+            write(s, "spell")
+            for _ = 1, 50 do s:fire("OnKeyDown", "DOWN") end
+            env.settle()
+            assert.are.equal("Spell 50", held())
+            local line = find("Button", function(f) return f.held end)
+            assert.is_true(line.parent.parent:GetVerticalScroll() > 0)
+        end)
+
+        it("works in combat", function()
+            stored()
+            core.combat = true
+            write(macroSearch(), "smite")
+            keys(macroSearch(), "DOWN")
+            enter(macroSearch())
+            assert.are.equal("account:Smite", state().open)
+            openIcons({ "Fire_A" })
+            core.combat = false
+            assert.are.same({}, core.errors)
         end)
     end)
 end)

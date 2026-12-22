@@ -205,14 +205,24 @@ local function buildCodePane(pane)
         onSave = function() widgets.saveMacro() end,
         onHistory = function() widgets.updateHistory() end,
         onEscape = function() return widgets.editPanel:close() end,
-        onShiftTab = function()
-            widgets.nameBox:SetFocus()
-            widgets.nameBox:HighlightText()
-        end,
+        onFind = function() widgets.goTo("search") end,
+        onTab = function(back) widgets.goTo(back and "name" or "search") end,
         onFocusLost = function() widgets.pinned = false end,
         onCaret = function(at) widgets.followCaret(at) end,
         onDrop = insertEntry,
     })
+end
+
+-- Puts the keyboard into one of the window's boxes (#101). Tab goes round them: search, name, code. WoW can't give
+-- it to a button. As in other programs, what's in a one-line box is selected, so typing replaces it.
+function widgets.goTo(box)
+    if box == "code" then
+        widgets.code:focus()
+        return
+    end
+    local edit = box == "name" and widgets.nameBox or widgets.macroBar.search
+    edit:SetFocus()
+    edit:HighlightText()
 end
 
 ---------------------------------------------------------------- macro actions (#33)
@@ -1212,6 +1222,20 @@ local function build()
         if widgets.expanded then
             setExpanded(false) -- a tab shows its macros
         end
+    end, function(entry)
+        -- Enter is quicker to press than a macro is to click: it asks first. Both steps wait until the key press is
+        -- over, or the same Enter could answer the question, or add a line to the code.
+        widgets.macroBar.search:ClearFocus()
+        C_Timer.After(0, function()
+            leave(L.EXAMPLES_CHANGED, function()
+                widgets.load(entry)
+                widgets.macroBar:refresh()
+                C_Timer.After(0, function() widgets.goTo("code") end)
+            end)
+        end)
+    end)
+    widgets.macroBar.search:SetScript("OnTabPressed", function()
+        widgets.goTo(IsShiftKeyDown() and "code" or "name")
     end)
 
     -- The macro's name and its actions (#33), with what came of them on the right.
@@ -1227,12 +1251,14 @@ local function build()
     nameBox:SetScript("OnEnterPressed", nameBox.ClearFocus)
     nameBox:SetScript("OnEscapePressed", nameBox.ClearFocus)
     nameBox:SetScript("OnTextChanged", function() widgets.updateActions() end)
-    nameBox:SetScript("OnTabPressed", function() -- Tab: on to the code
-        widgets.code:focus()
+    nameBox:SetScript("OnTabPressed", function()
+        widgets.goTo(IsShiftKeyDown() and "search" or "code")
     end)
     nameBox:SetScript("OnKeyDown", function(_, key)
         if key == "S" and IsControlKeyDown() then
             widgets.saveMacro()
+        elseif key == "F" and IsControlKeyDown() then
+            widgets.goTo("search")
         end
     end)
     widgets.nameBox = nameBox

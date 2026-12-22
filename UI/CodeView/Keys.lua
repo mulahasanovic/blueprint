@@ -1,6 +1,6 @@
 -- Typing shortcuts WoW's EditBox lacks (found in game): Ctrl+Left/Right jump by word,
 -- Ctrl+Shift+Left/Right select by word, Ctrl+Backspace/Delete delete a word, Ctrl+Z undo,
--- Ctrl+Y or Ctrl+Shift+Z redo, Ctrl+S save. All positions are plain ones (see CodeView.lua).
+-- Ctrl+Y or Ctrl+Shift+Z redo, Ctrl+S save, Ctrl+F search your macros. All positions are plain ones (see CodeView.lua).
 local _, ns = ...
 ns.UI = ns.UI or {}
 local UI = ns.UI
@@ -80,6 +80,8 @@ local function onKeyDown(view, key)
     end
     if key == "S" then -- as in editors (WoW buttons can't hold keyboard focus for Tab)
         view.onSave()
+    elseif key == "F" then
+        view.onFind()
     elseif arrow then
         jump(view, key, shift)
     elseif key == "BACKSPACE" or key == "DELETE" then

@@ -8,6 +8,7 @@ Type `/bpm` to open Blueprint Macro. Words in **bold** are what you see on the s
 - [Build your own](#build-your-own)
 - [Build a sequence](#build-a-sequence)
 - [When something's wrong](#when-somethings-wrong)
+- [With the keyboard](#with-the-keyboard)
 - [Good to know](#good-to-know)
 
 ## The window
@@ -97,6 +98,15 @@ offers a **Fix** button.
 
 Is the macro too long? The game keeps at most 255 characters. **Shorten…** shows the same macro with fewer characters,
 and nothing changes until you click **Use shortened text**.
+
+## With the keyboard
+
+- Tab goes from your macro's name to the code and on to the macro search. Shift+Tab goes back.
+- Ctrl+F in the name or the code goes to the macro search, and Ctrl+S saves.
+- In a search box, the arrow keys move through the list and Enter takes the marked entry. Without a mark, Enter takes
+  the first match.
+- Escape in the macro search clears it and leaves the box. In the lists of icons and spells it clears the search first,
+  and the next one closes the list.
 
 ## Good to know
 

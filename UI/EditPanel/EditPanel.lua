@@ -183,8 +183,10 @@ function DRAW.spell(self, item, y)
     b.icon:SetShown(item.icon ~= nil)
     b.icon:SetTexture(item.icon)
     b.lit:SetShown(item.on)
+    b:UnlockHighlight()
     b:SetScript("OnClick", function() self:act(item.action) end)
     self:at(b, 0, y)
+    self.lines[#self.lines + 1] = { button = b, action = item.action, y = y }
     return y + CHOICE_HEIGHT
 end
 
@@ -214,7 +216,7 @@ function Panel:draw()
     end
     self.title:SetText(content.title)
     self:showSearch(content.search)
-    self.enter, self.content = content.enter, content
+    self.enter, self.content, self.lines, self.keys.at = content.enter, content, {}, nil
     local y = 0
     for _, item in ipairs(content.items) do
         y = DRAW[item.kind](self, item, y)
@@ -229,6 +231,18 @@ function Panel:draw()
     self:place()
     local scroll = self.scroll -- shorter than before: don't stay below its end
     scroll:SetVerticalScroll(math.min(scroll:GetVerticalScroll(), math.max(0, y - scroll:GetHeight())))
+end
+
+-- The line of the list the arrow keys are at looks as if you point at it.
+function Panel:mark(at)
+    for i, line in ipairs(self.lines) do
+        if i == at then
+            line.button:LockHighlight()
+            UI.ListKeys.reveal(self.scroll, line.y, CHOICE_HEIGHT)
+        else
+            line.button:UnlockHighlight()
+        end
+    end
 end
 
 -- Next to its block, inside the window the graph is in now. Also called when the graph moves.
@@ -448,7 +462,7 @@ function EditPanel.build(parent, opts)
     child:SetSize(INNER, 1)
     scroll:SetScrollChild(child)
 
-    local panel = { frame = frame, scroll = scroll, child = child, title = title, opts = opts, state = {},
+    local panel = { frame = frame, scroll = scroll, child = child, title = title, opts = opts, state = {}, lines = {},
         pools = { texts = { used = 0 }, choices = { used = 0 }, buttons = { used = 0 }, crosses = { used = 0 },
             spells = { used = 0 } } }
     for k, v in pairs(Panel) do
@@ -461,13 +475,24 @@ function EditPanel.build(parent, opts)
     search:SetSize(INNER, 20)
     search:SetPoint("TOPLEFT", PAD + 6, -TOP)
     search:SetAutoFocus(false)
+    panel.keys = UI.ListKeys.attach(search, {
+        count = function() return #panel.lines end,
+        show = function(at) panel:mark(at) end,
+        pick = function(at) panel:act(panel.lines[at].action) end,
+        enter = function()
+            if panel.enter then
+                panel:act(panel.enter)
+            end
+        end,
+    })
     search:HookScript("OnTextChanged", function(self) panel:find(self:GetText()) end)
-    search:SetScript("OnEnterPressed", function()
-        if panel.enter then
-            panel:act(panel.enter)
+    search:SetScript("OnEscapePressed", function(self) -- first the search, then the panel
+        if self:GetText() ~= "" then
+            self:SetText("")
+        else
+            panel:close()
         end
     end)
-    search:SetScript("OnEscapePressed", function() panel:close() end)
     UI.Drops.watchLinks(function() return search:IsVisible() and search:HasFocus() end,
         function(entry) panel:link(entry) end)
     search:Hide()

@@ -62,9 +62,9 @@ function MacroBar.arrange(entries, query)
 end
 
 -- parent: the frame to fill. onOpen(entry) is called when an icon is clicked, onTab() when a tab is clicked or a
--- search typed: both want the icons in view.
-function MacroBar.build(parent, onOpen, onTab)
-    local bar = { tab = "account", buttons = {}, selected = nil, query = "" }
+-- search typed: both want the icons in view. onEnter(entry): a macro was chosen with the keyboard.
+function MacroBar.build(parent, onOpen, onTab, onEnter)
+    local bar = { tab = "account", buttons = {}, selected = nil, query = "", found = 0 }
 
     local tabs = {}
     for i, tab in ipairs(ns.UI.MacroList.TABS) do
@@ -90,6 +90,24 @@ function MacroBar.build(parent, onOpen, onTab)
     end
     search:SetSize(180, 22)
     search:SetAutoFocus(false)
+    local keys = ns.UI.ListKeys.attach(search, {
+        count = function() return bar.found end,
+        columns = function() return COLUMNS end,
+        show = function(at)
+            if at then
+                onTab()
+            end
+            bar:mark(at)
+        end,
+        pick = function(at) onEnter(bar.buttons[at].entry) end,
+        enter = function()
+            if ns.UI.Search.matcher(bar.query) and bar.found > 0 then
+                onEnter(bar.buttons[1].entry)
+            else
+                search:ClearFocus()
+            end
+        end,
+    })
     search:HookScript("OnTextChanged", function(self)
         bar.query = self:GetText() or ""
         if ns.UI.Search.matcher(bar.query) then
@@ -98,7 +116,6 @@ function MacroBar.build(parent, onOpen, onTab)
         bar:refresh()
         bar.scrollTop() -- the matches are at the top
     end)
-    search:SetScript("OnEnterPressed", search.ClearFocus)
     search:SetScript("OnEscapePressed", function(self)
         self:SetText("")
         self:ClearFocus()
@@ -200,6 +217,20 @@ function MacroBar.build(parent, onOpen, onTab)
         return b
     end
 
+    -- The macro the arrow keys are at looks as if you point at it.
+    function bar:mark(at)
+        for i, b in ipairs(self.buttons) do
+            if i == at then
+                b:LockHighlight()
+            else
+                b:UnlockHighlight()
+            end
+        end
+        if at then
+            ns.UI.ListKeys.reveal(scroll, PAD + math.floor((at - 1) / COLUMNS) * ROW, ROW)
+        end
+    end
+
     -- 15 columns spread evenly across the width, each icon centred in its cell.
     function bar:layout()
         local cell = (grid:GetWidth() - 2 * PAD) / COLUMNS
@@ -237,7 +268,8 @@ function MacroBar.build(parent, onOpen, onTab)
             end
             setTabSelected(tabs[tab], tab == self.tab)
         end
-        local entries = MacroBar.arrange(ML.entries(self.tab), self.query)
+        local entries, found = MacroBar.arrange(ML.entries(self.tab), self.query)
+        self.found = found or #entries -- the arrow keys stop before the greyed-out ones
         -- Every slot up to the tab's maximum, like the native grid: unused ones stay empty.
         local slots = math.max(ML.slots(self.tab).max, #entries)
         for i = 1, slots do
@@ -256,6 +288,8 @@ function MacroBar.build(parent, onOpen, onTab)
         for i = slots + 1, #self.buttons do
             self.buttons[i]:Hide()
         end
+        keys.at = nil -- another macro may be in its place
+        self:mark(nil)
         empty:SetShown(slots == 0) -- empty boxes already show an empty tab
         self:layout()
     end

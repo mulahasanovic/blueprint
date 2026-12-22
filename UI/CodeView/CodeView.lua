@@ -209,11 +209,12 @@ end
 --   onCaret(at)   the caret moved to a plain position; nil when the box isn't in use
 --   onHistory()   there may be something else to undo or redo
 --   onEscape() → true when it took the key; otherwise Escape leaves the box
---   onSave(), onShiftTab(), onFocusLost()
+--   onSave(), onFind(), onTab(back), onFocusLost()
 --   onDrop(entry)   a spell or item was dropped on the box, or Shift-clicked while typing in it
 function CodeView.build(pane, scroll, opts)
     local edit = CreateFrame("EditBox", nil, scroll)
     local view = { edit = edit, history = UI.History.new(""), onChange = opts.onChange, onSave = opts.onSave,
+        onFind = opts.onFind,
         onCaret = opts.onCaret, onHistory = opts.onHistory or function() end }
     for k, v in pairs(View) do
         view[k] = v
@@ -260,11 +261,8 @@ function CodeView.build(pane, scroll, opts)
         end
         view:caretMoved()
     end)
-    -- Shift+Tab goes back to the name (Tab from the name comes here).
-    edit:SetScript("OnTabPressed", function()
-        if IsShiftKeyDown() then
-            opts.onShiftTab()
-        end
+    edit:SetScript("OnTabPressed", function() -- macros have no indentation: Tab goes on to the next box
+        opts.onTab(IsShiftKeyDown())
     end)
     UI.CodeKeys.attach(view)
 

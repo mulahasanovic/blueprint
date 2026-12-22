@@ -49,6 +49,7 @@ UI\MacroList.lua
 UI\MacroBar.lua
 UI\MacroStore.lua
 UI\Search.lua
+UI\ListKeys.lua
 UI\IconList.lua
 UI\IconPicker.lua
 UI\ExamplePicker.lua
