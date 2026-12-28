@@ -1,6 +1,15 @@
 # Changelog
 
 
+## v0.1.0-beta.3 (2026-12-28)
+
+### New
+
+- Search your macros by name or by what they cast, from the box next to Colours.
+- Use the keyboard: Tab between the boxes, Ctrl+F to search your macros, arrows and Enter to pick from a list.
+- Macros with [flying] now tell you that there's no flying on Forever, so that part never happens.
+
+
 ## v0.1.0-beta.2 (2026-12-20)
 
 The first release on CurseForge, Wago and WoWInterface. Paste any macro and see it as a graph, explained in plain English, or build your own by dragging spells in, with no syntax to learn.
