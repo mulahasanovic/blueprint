@@ -1,6 +1,23 @@
 # Changelog
 
 
+## v0.1.0-beta.3 (2026-12-29)
+
+### Features
+
+- **ui:** Find a macro by its name or text (#99) (9d71dd7)
+- **ui:** Move around the window with the keyboard (#101) (c83b928)
+- **validator:** Say that [flying] is never true on Forever (#24) (0f688ec)
+
+### Docs
+
+- **readme:** Use full links, so they work on the store pages too (1690123)
+
+### CI
+
+- **release:** Send WoWInterface every version, in BBCode (735f1a1)
+
+
 ## v0.1.0-beta.2 (2026-12-20)
 
 ### Features
