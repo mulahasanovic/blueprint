@@ -578,8 +578,8 @@ add({
 })
 
 ---------------------------------------------------------------- after M1 (2026-11-28)
--- Forever has no flying apart from flight paths (player report). The Validator treats [flyable] and
--- [advflyable] as never true; [flying] waits for this check.
+-- Forever has no flying apart from flight paths (player report). The Validator treats [flyable],
+-- [advflyable] and [flying] as never true: this check said no to all three (2026-12-25).
 
 add({
     id = "fly.on_taxi", ticket = "#24", kind = "guided",

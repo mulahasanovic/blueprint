@@ -612,12 +612,20 @@ describe("EditPanel content: Simple and Advanced", function()
         assert.is_true(buttons(content)["Boss 1"].on)
     end)
 
+    it("still shows a condition it doesn't offer, and can take it out", function()
+        local row = items(of("/cast [flying] A; B", "1.1.g1"), "row")[1]
+        assert.truthy(plain(row.text):find("flying", 1, true))
+        assert.are.equal(L.UI_YES, row.buttons[1].text)
+        assert.is_true(row.buttons[1].on)
+        assert.are.equal("/cast A; B", apply("/cast [flying] A; B", row.remove))
+    end)
+
     it("covers every condition and every command with options in Advanced", function()
         local names, words = {}, {}
         for _, c in ipairs(Choices.CONDITIONS) do names[c.name] = true end
         for _, entry in ipairs(M.Conditionals.ALL) do
-            -- Nobody flies on Forever, so these two are never true there.
-            local never = entry.name == "flyable" or entry.name == "advflyable"
+            -- Nobody flies on Forever, so these three are never true there.
+            local never = entry.name == "flyable" or entry.name == "advflyable" or entry.name == "flying"
             assert.are.equal(not never, names[entry.name] == true, entry.name)
         end
         for _, c in ipairs(Choices.COMMANDS) do words[c.word:sub(2)] = true end

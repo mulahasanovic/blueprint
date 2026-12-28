@@ -10,7 +10,7 @@ Choices.GROUPS = { "keys", "target", "you", "bars" }
 
 -- { key, group, name, arg?, ask?, negated?, simple? }. ask: what the player types for its value ("name",
 -- "number" or "spell"); negated: adding it adds the "no" form, the useful one; simple: offered in Simple too.
--- Conditionals.lua has two more, flyable and advflyable: never true on Forever, so not offered.
+-- Conditionals.lua has three more, flyable, advflyable and flying: never true on Forever, so not offered.
 Choices.CONDITIONS = {}
 local byKey = {}
 
@@ -40,7 +40,6 @@ add("target", "unithasvehicleui")
 add("you", "combat", { simple = true })
 add("you", "stealth")
 add("you", "mounted")
-add("you", "flying")
 add("you", "swimming")
 add("you", "indoors")
 add("you", "outdoors")

@@ -18,7 +18,7 @@ Profiles.forever = {
         dashLineSkipped = true,         -- run 3
         ranksCount = true,              -- #80: Name(Rank 1) is Rank 1, Name the highest
         resetWorks = true,              -- run 3: reset=3, reset=8, reset=target/combat
-        noFlying = true,                -- no flying except flight paths (player report, run 1 advflyable)
+        noFlying = true,                -- only flight paths (player report); [flying] is false there too (#24)
     },
 }
 Profiles.default = Profiles.forever

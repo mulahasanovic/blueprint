@@ -45,9 +45,9 @@ local MODIFIER_KEYS = { shift = true, ctrl = true, alt = true, lshift = true, rs
 
 local RESET_WORDS = { target = true, combat = true, shift = true, ctrl = true, alt = true }
 
--- Conditionals that are never true on a client without flying (profile fact noFlying). [flying] is
--- left out until a flight path is checked in game (#24).
-local NEEDS_FLYING = { flyable = true, advflyable = true }
+-- Conditionals that are never true on a client without flying (profile fact noFlying). [flying] is false even on
+-- a flight path (in game, #24).
+local NEEDS_FLYING = { flyable = true, advflyable = true, flying = true }
 
 local function isUnitWord(name)
     if UNIT_WORDS[name] then

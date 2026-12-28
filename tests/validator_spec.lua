@@ -499,8 +499,10 @@ describe("Validator: no flying on Forever", function()
         assert.is_truthy(find("/cast [noflyable] X; Y", "unreachableClause"))
     end)
 
-    it("leaves [flying] alone until a flight path is checked in game (#24)", function()
-        assert.is_nil(find("/cast [flying] X", "noFlying"))
+    it("says the same of [flying]: it's false even on a flight path (in game, #24)", function()
+        assert.are.same({ name = "flying", negated = false }, find("/cast [flying] X; Y", "noFlying").args)
+        assert.are.same({ name = "flying", negated = true }, find("/cast [noflying] X", "noFlying").args)
+        assert.is_truthy(find("/cast [noflying] X; Y", "unreachableClause"))
     end)
 
     it("applies only to a client without flying", function()
