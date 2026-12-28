@@ -1,14 +1,16 @@
 # Changelog
 
+## v0.1.0-beta.3 (2026-12-29)
 
-## v0.1.0-beta.3 (2026-12-28)
+Find a macro in seconds and get around without the mouse.
 
 ### New
 
-- Search your macros by name or by what they cast, from the box next to Colours.
-- Use the keyboard: Tab between the boxes, Ctrl+F to search your macros, arrows and Enter to pick from a list.
+- Search your macros by name or by what they cast, from the box next to Colours. The ones that don't match turn grey.
+- Use the keyboard: Tab moves between the search, the name and the code, and Ctrl+F jumps to the search. In the lists of macros, icons and spells, pick with the arrows and Enter.
 - Macros with [flying] now tell you that there's no flying on Forever, so that part never happens.
 
+Earlier versions: [the full changelog](https://github.com/mulahasanovic/blueprint/blob/main/CHANGELOG.md).
 
 ## v0.1.0-beta.2 (2026-12-20)
 
