@@ -291,3 +291,24 @@ describe("Parser.walk", function()
             "1.1.a<1.1", "1.2<1.cmd", "1.2.a<1.2", "2<-", "2.chat<2" }, seen)
     end)
 end)
+
+describe("Parser: ranks in every language", function()
+    local function action(text)
+        local a = Macro.Parser.parse("/cast " .. text).lines[1].command.clauses[1].action
+        return a.name, a.rank
+    end
+
+    it("splits off the rank, whatever the client calls it", function()
+        for _, rank in ipairs({ "Rank 2", "rank 2", "Rang 2", "Rango 10", "Grade 3", "Grau 1", "Уровень 2",
+            "等级2", "2 등급", "2-й уровень" }) do
+            assert.are.same({ "Heilige Pein", rank }, { action("Heilige Pein(" .. rank .. ")") })
+        end
+    end)
+
+    it("leaves other brackets in the name", function()
+        for _, name in ipairs({ "Berserking(Racial)", "Potion (10)", "Faerie Fire (Feral)", "Name()",
+            "A (one two 3)" }) do
+            assert.are.same({ name }, { action(name) })
+        end
+    end)
+end)

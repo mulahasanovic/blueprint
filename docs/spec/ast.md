@@ -159,7 +159,7 @@ Whitespace around names, `:` and `,` is trivia (run 2), so it is never part of `
 - `text`: the whole literal action text, `!` and rank included, without the whitespace around it.
 - `bang`: the number of leading `!` (0 when none). The client accepts any number.
 - `name`: the text after the `!`s and before a trailing `(Rank N)`, exactly as typed.
-- `rank`: the text inside the parentheses (`"Rank 2"`), or `nil`. Split syntactically only;
+- `rank`: the text inside the parentheses (`"Rank 2"`, `"Rang 2"`: any word with a number), or `nil`. Split syntactically only;
   the Validator says what it means.
 - `kind`:
 

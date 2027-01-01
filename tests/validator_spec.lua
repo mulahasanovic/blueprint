@@ -514,3 +514,22 @@ describe("Validator: no flying on Forever", function()
         assert.is_nil(find("/cast [flyable] X", "noFlying", { profile = profile }))
     end)
 end)
+
+describe("Validator: a rank in another language", function()
+    it("finds the spell behind it, and a misspelled name", function()
+        local known = { ["Heilige Pein"] = { id = 10934, known = true },
+            ["Heilige Pein(Rang 1)"] = { id = 585, known = true } }
+        local ctx = { lookup = { spell = function(name) return known[name] end } }
+        assert.is_truthy(find("/cast Heilige Pein(Rang 1)", "rank", ctx))
+        assert.is_truthy(find("/cast Heilige Pein(Rang 9)", "rankUnknown", ctx))
+    end)
+
+    it("still suggests the right name for a misspelled one", function()
+        local key = Macro.Typos.key
+        local names = { list = { { name = "Heilige Pein", key = key("Heilige Pein") } }, index = {},
+            classNames = {}, meant = {} }
+        local ctx = { lookup = { spell = function() end, names = function() return names end } }
+        local d = find("/cast Heilge Pein(Rang 2)", "spellTypo", ctx)
+        assert.are.equal("Heilige Pein", d and d.fix.replacement)
+    end)
+end)

@@ -63,6 +63,15 @@ local function actionKind(name)
     return "spell"
 end
 
+-- A name and the rank in the brackets at its end, or nil. Every language has its own word, before or after the number:
+-- "Rank 2", "Rang 2", "2 등급" (found in a German client).
+local function splitRank(name)
+    local before, inside = name:match("^(.-)%(([^%(%)]+)%)$")
+    if before and (inside:find("^[^%s%d]+[ \t]*%d+$") or inside:find("^%d+[^%s%d]*[ \t]+[^%s%d]+$")) then
+        return before, inside
+    end
+end
+
 -- An Action over tokens[a..b] (already trimmed). Empty when b < a.
 local function parseAction(ctx, id, a, b, at)
     local tokens, text = ctx.tokens, ctx.text
@@ -77,7 +86,7 @@ local function parseAction(ctx, id, a, b, at)
     end
     local name = sub(text, nameS, n.e)
     local nameE = n.e
-    local before, rank = name:match("^(.-)%(([Rr][Aa][Nn][Kk][ \t]*%d+)%)$")
+    local before, rank = splitRank(name)
     if before then
         n.rank = rank
         local rankS = nameS + #before + 1
