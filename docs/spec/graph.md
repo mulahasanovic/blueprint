@@ -133,8 +133,9 @@ edits (`Macro/Edits.lua`, `docs/spec/round-trip.md`).
   completes it and no name is asked for. Friend and enemy replace each other in a draft.
 - An empty graph shows "Cast a spell", which also writes `#showtooltip`.
 - **Simple and Advanced (#72)** change what is offered, never the text or the blocks shown. `Choices.lua` marks
-  what Simple has; Advanced has every conditional (but `flyable`, `advflyable` and `flying`, never true on Forever) and
-  every command the graph can edit. Conditions with a value ask for it first. The switch starts on Simple and is
+  what Simple has; Advanced has every conditional and command the game has that the graph can edit (on Forever
+  without `flyable`, `advflyable` and `flying`, never true there). Conditions with a value ask for it first. The
+  switch starts on Simple and is
   remembered in `window.advanced`; "More (Advanced)" in the panel flips it too.
 - "+ or" (Advanced) is in the block of an option's last bracket, unless that option already always matches. It
   makes a draft like a new option; a unit without a condition is only accepted for the last option.

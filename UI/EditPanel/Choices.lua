@@ -10,7 +10,7 @@ Choices.GROUPS = { "keys", "target", "you", "bars" }
 
 -- { key, group, name, arg?, ask?, negated?, simple? }. ask: what the player types for its value ("name",
 -- "number" or "spell"); negated: adding it adds the "no" form, the useful one; simple: offered in Simple too.
--- Conditionals.lua has three more, flyable, advflyable and flying: never true on Forever, so not offered.
+-- Every one that exists; Choices.conditions() has those of the game we're in.
 Choices.CONDITIONS = {}
 local byKey = {}
 
@@ -44,6 +44,9 @@ add("you", "swimming")
 add("you", "indoors")
 add("you", "outdoors")
 add("you", "resting")
+add("you", "flying")
+add("you", "flyable")
+add("you", "advflyable")
 add("you", "group")
 add("you", "group", { arg = "party" })
 add("you", "group", { arg = "raid" })
@@ -69,6 +72,27 @@ add("bars", "overridebar")
 add("bars", "possessbar")
 add("bars", "extrabar")
 add("bars", "shapeshift")
+
+-- What's offered here: what's of use in the game we're in (docs/spec/profiles.md).
+function Choices.conditions()
+    local out, Profiles = {}, ns.Macro.Profiles
+    for _, choice in ipairs(Choices.CONDITIONS) do
+        if Profiles.offers(Profiles.default, choice.name) then
+            out[#out + 1] = choice
+        end
+    end
+    return out
+end
+
+function Choices.commands()
+    local out = {}
+    for _, choice in ipairs(Choices.COMMANDS) do
+        if ns.Macro.Profiles.default.commands.lookup(choice.word) then
+            out[#out + 1] = choice
+        end
+    end
+    return out
+end
 
 function Choices.byKey(key)
     return byKey[key]

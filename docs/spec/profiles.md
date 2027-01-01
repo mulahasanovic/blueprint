@@ -8,7 +8,7 @@ Most of the engine is the same on every WoW client. What differs is data: which 
 conditionals exist, the character limit, and facts checked in game (does an unknown condition count
 as true, does `reset=` work). A **Client profile** bundles all of that into one table, and every
 engine module receives it. Supporting another client (Retail, Classic) then means adding one
-profile file, not editing the engine. Forever is the only profile in M1.
+profile file, not editing the engine. M1 had only Forever; retail and Classic Era came with #106.
 
 This is the abstract-factory idea in Lua form: the profile supplies a family of related tables.
 There are no classes or metatables, only plain data that modules read.
@@ -19,6 +19,7 @@ There are no classes or metatables, only plain data that modules read.
 -- Macro/Profiles/Forever.lua
 Profiles.forever = {
     id = "forever",
+    project = 18,                 -- WOW_PROJECT_ID of its game
     commands = Commands,          -- Macro/Commands.lua: name, aliases, mode, meta
     conditionals = Conditionals,  -- Macro/Conditionals.lua: name, aliases, args, about, removed
     limit = 255,                  -- characters, counted with Macro/Utf8.lua
@@ -36,8 +37,14 @@ Profiles.forever = {
 Profiles.default = Profiles.forever
 ```
 
-- `Commands.lua` and `Conditionals.lua` stay the base tables. A later profile may reuse them and
-  list only its differences.
+- `Core/Client.lua` sets `Profiles.default` from `WOW_PROJECT_ID` when the add-on loads
+  (`Profiles.forProject`). A game we don't know gets retail's profile: it offers everything and says nothing special.
+- `Commands.lua` and `Conditionals.lua` stay the base tables. A profile lists only its differences:
+  `Commands.without({ ... })` leaves out what a client doesn't have.
+- The edit panel offers what the profile has (`Choices.conditions()`, `Choices.commands()`), without conditions that
+  are never true there (`Profiles.neverTrue`) or about something the game doesn't have (`absent`).
+  There's no public list of conditions per game: in-game checks say what a client knows, and the game's history what it
+  can't have. A macro that already has one still shows it.
 - A Validator rule that depends on client behaviour reads a named fact instead of assuming
   Forever. Add a fact when a rule needs one; don't add facts nothing reads.
 - `facts` hold only what was observed. A profile without a fact gets the rule's default, which is

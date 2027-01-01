@@ -78,25 +78,44 @@ add("raw", {
 -- Meta commands (lines starting with #). Handled by the client in C; they take conditionals.
 add("options", { "showtooltip", "show" }, { meta = true })
 
--- word → entry. Slash commands are keyed by their bare name, meta commands by "#name".
-local index = {}
-for _, entry in ipairs(ALL) do
-    local prefix = entry.meta and "#" or ""
-    index[prefix .. entry.name] = entry
-    for _, alias in ipairs(entry.aliases) do
-        index[prefix .. alias] = entry
+-- Gives a table with a list ALL its lookup.
+local function indexed(commands)
+    -- word → entry. Slash commands are keyed by their bare name, meta commands by "#name".
+    local index = {}
+    for _, entry in ipairs(commands.ALL) do
+        local prefix = entry.meta and "#" or ""
+        index[prefix .. entry.name] = entry
+        for _, alias in ipairs(entry.aliases) do
+            index[prefix .. alias] = entry
+        end
     end
-end
 
--- Finds a command by its typed word, case-insensitively: "/cast", "cast", "/TAR", "#showtooltip".
--- Meta commands need their "#". Returns the entry or nil.
-function Commands.lookup(word)
-    word = word:lower()
-    if word:sub(1, 1) == "/" then
-        word = word:sub(2)
+    -- Finds a command by its typed word, case-insensitively: "/cast", "cast", "/TAR", "#showtooltip".
+    -- Meta commands need their "#". Returns the entry or nil.
+    function commands.lookup(word)
+        word = word:lower()
+        if word:sub(1, 1) == "/" then
+            word = word:sub(2)
+        end
+        if word == "" or word == "#" then
+            return nil
+        end
+        return index[word]
     end
-    if word == "" or word == "#" then
-        return nil
+    return commands
+end
+indexed(Commands)
+
+-- The same commands without the ones named, for a client that doesn't have them (Profiles/).
+function Commands.without(names)
+    local left, gone = {}, {}
+    for _, name in ipairs(names) do
+        gone[name] = true
     end
-    return index[word]
+    for _, entry in ipairs(ALL) do
+        if entry.meta or not gone[entry.name] then
+            left[#left + 1] = entry
+        end
+    end
+    return indexed({ ALL = left })
 end

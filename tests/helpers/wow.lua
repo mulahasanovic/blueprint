@@ -55,6 +55,8 @@ function M.install()
         return unpack(results, 2)
     end
 
+    _G.WOW_PROJECT_ID = 18 -- Forever
+
     _G.print = function(...)
         env.printed[#env.printed + 1] = table.concat({ ... }, " ")
     end

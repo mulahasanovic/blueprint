@@ -84,6 +84,26 @@ describe("Core/Lookups", function()
         end)
     end)
 
+    insulate("the spellbook on Classic Era", function()
+        it("is read with the older functions, once per name", function()
+            _G.Enum = { SpellBookSpellBank = { Player = 0 }, SpellBookItemType = { FutureSpell = 2 } }
+            _G.C_SpellBook = { IsSpellKnown = function() return true end }
+            local book = { { "Attack", 6603, 1, true }, { "Heroic Strike", 78, 2 }, { "Heroic Strike", 284, 2 },
+                { "Charge", 100, 3, false, "FUTURESPELL" } }
+            _G.GetNumSpellTabs = function() return 2 end
+            _G.GetSpellTabInfo = function(tab) return "Tab", 0, tab == 1 and 0 or 1, tab == 1 and 1 or 3 end
+            _G.GetSpellBookItemName = function(slot) return book[slot][1], "", book[slot][2] end
+            _G.GetSpellBookItemTexture = function(slot) return book[slot][3] end
+            _G.IsPassiveSpell = function(slot) return book[slot][4] end
+            _G.GetSpellBookItemInfo = function(slot) return book[slot][5] or "SPELL", book[slot][2] end
+            assert.are.same({
+                { name = "Attack", icon = 1, id = 6603, passive = true },
+                { name = "Heroic Strike", icon = 2, id = 78, passive = false },
+                { name = "Charge", icon = 3, id = 100, passive = false, missing = true },
+            }, load().Lookups.spells())
+        end)
+    end)
+
     insulate("the spell list", function()
         it("lists your spells in spellbook order, once each, with icon, ID and passive or not", function()
             _G.Enum = { SpellBookSpellBank = { Player = 0 } }

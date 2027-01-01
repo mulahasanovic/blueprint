@@ -612,23 +612,40 @@ describe("EditPanel content: Simple and Advanced", function()
         assert.is_true(buttons(content)["Boss 1"].on)
     end)
 
+    it("offers what the game has: flying and /outfit not everywhere", function()
+        local P = M.Profiles
+        local function has(profile)
+            P.default = profile
+            local flying = buttons(of(TEXT, "1.1.g1", { picking = true, advanced = true }))[L.EDIT_COND_flying]
+            local outfit = false
+            for _, item in ipairs(items(of(TEXT, "+command", { advanced = true }), "spell")) do
+                outfit = outfit or item.text == L.EDIT_CMD_outfit
+            end
+            P.default = P.forever
+            return flying ~= nil, outfit
+        end
+        assert.are.same({ false, true }, { has(P.forever) })
+        assert.are.same({ true, true }, { has(P.retail) })
+        assert.are.same({ false, false }, { has(P.classicEra) })
+    end)
+
     it("still shows a condition it doesn't offer, and can take it out", function()
         local row = items(of("/cast [flying] A; B", "1.1.g1"), "row")[1]
-        assert.truthy(plain(row.text):find("flying", 1, true))
-        assert.are.equal(L.UI_YES, row.buttons[1].text)
+        assert.are.equal(L.EDIT_COND_flying, row.buttons[1].text)
         assert.is_true(row.buttons[1].on)
         assert.are.equal("/cast A; B", apply("/cast [flying] A; B", row.remove))
     end)
 
     it("covers every condition and every command with options in Advanced", function()
         local names, words = {}, {}
-        for _, c in ipairs(Choices.CONDITIONS) do names[c.name] = true end
+        for _, c in ipairs(Choices.conditions()) do names[c.name] = true end
         for _, entry in ipairs(M.Conditionals.ALL) do
-            -- Nobody flies on Forever, so these three are never true there.
-            local never = entry.name == "flyable" or entry.name == "advflyable" or entry.name == "flying"
+            -- Not offered: never true on Forever, or about something it doesn't have.
+            local forever = M.Profiles.forever
+            local never = forever.absent[entry.name] or M.Profiles.neverTrue(forever, entry.name)
             assert.are.equal(not never, names[entry.name] == true, entry.name)
         end
-        for _, c in ipairs(Choices.COMMANDS) do words[c.word:sub(2)] = true end
+        for _, c in ipairs(Choices.commands()) do words[c.word:sub(2)] = true end
         for _, entry in ipairs(M.Commands.ALL) do
             local listed = (entry.mode == "options" or entry.mode == "list") and not entry.meta
             assert.are.equal(listed, words[entry.name] == true, entry.name)
@@ -636,7 +653,7 @@ describe("EditPanel content: Simple and Advanced", function()
     end)
 
     it("makes a macro without warnings from every condition, both ways", function()
-        for _, choice in ipairs(Choices.CONDITIONS) do
+        for _, choice in ipairs(Choices.conditions()) do
             for _, negated in ipairs({ false, true }) do
                 local value = { name = choice.name, arg = choice.arg or SAMPLE[choice.ask], negated = negated }
                 local text = apply("/cast Heal", { edit = "addOption", id = "1.cmd",
@@ -655,11 +672,11 @@ describe("EditPanel content: Simple and Advanced", function()
         assert.are.equal("/cast [help,equipped:Shield] Heal; Smite", apply(TEXT, of(TEXT, id, state).enter))
         state.query = "A, B"
         assert.is_nil(of(TEXT, id, state).enter) -- a comma would start another condition
-        action = offered(of(TEXT, id, { picking = true, advanced = true }))[L.EDIT_ASK_spec]
+        action = offered(of(TEXT, id, { picking = true, advanced = true }))[L.EDIT_ASK_form]
         state = { asking = action.ask, query = "x" }
         assert.is_nil(of(TEXT, id, state).enter) -- not a number
         state.query = "1/2"
-        assert.are.equal("/cast [help,spec:1/2] Heal; Smite", apply(TEXT, of(TEXT, id, state).enter))
+        assert.are.equal("/cast [help,form:1/2] Heal; Smite", apply(TEXT, of(TEXT, id, state).enter))
     end)
 
     it("takes only values that mean something", function()
@@ -667,8 +684,8 @@ describe("EditPanel content: Simple and Advanced", function()
             local action = offered(of(TEXT, "1.1.g1", { picking = true, advanced = true }))[L["EDIT_ASK_" .. name]]
             return of(TEXT, "1.1.g1", { asking = action.ask, query = query }).enter ~= nil
         end
-        for _, bad in ipairs({ "/", "//", "1/", "/1", "1//2", "a" }) do assert.is_false(asks("spec", bad), bad) end
-        for _, good in ipairs({ "1", "1/2/3" }) do assert.is_true(asks("spec", good), good) end
+        for _, bad in ipairs({ "/", "//", "1/", "/1", "1//2", "a" }) do assert.is_false(asks("form", bad), bad) end
+        for _, good in ipairs({ "1", "1/2/3" }) do assert.is_true(asks("form", good), good) end
         for _, name in ipairs({ "known", "equipped", "pet", "channeling" }) do
             assert.is_false(asks(name, "/"), name)
             assert.is_true(asks(name, "A/B"), name)
@@ -700,12 +717,12 @@ describe("EditPanel content: Simple and Advanced", function()
 
     it("replaces a condition with the same value instead of adding it twice", function()
         local state = { draft = { conditions = {} }, advanced = true }
-        local ask = offered(of(TEXT, "+option.1", state))[L.EDIT_ASK_spec]
+        local ask = offered(of(TEXT, "+option.1", state))[L.EDIT_ASK_form]
         local function add(draft, value)
             return of(TEXT, "+option.1", { asking = ask.ask, draft = draft, query = value }).enter.draft
         end
         local draft = add(state.draft, "1")
-        draft = buttons(of(TEXT, "+option.1", { draft = draft }))[L.EDIT_COND_NO_ask_spec:format("1")].action.draft
+        draft = buttons(of(TEXT, "+option.1", { draft = draft }))[L.EDIT_COND_NO_ask_form:format("1")].action.draft
         draft = add(draft, "1")
         assert.are.equal(1, #draft.conditions)
         assert.is_falsy(draft.conditions[1].negated)

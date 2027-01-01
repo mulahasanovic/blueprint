@@ -78,6 +78,9 @@ Conditionals.REMOVED = {
     talent = { removed = "10.0.0", suggest = "known" },
 }
 
+-- The ones that need a client with flying (profile fact noFlying).
+Conditionals.NEEDS_FLYING = { flyable = true, advflyable = true, flying = true }
+
 local index = {}
 for _, entry in ipairs(ALL) do
     index[entry.name] = entry

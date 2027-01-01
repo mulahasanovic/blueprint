@@ -11,7 +11,7 @@ local ROOM = "[;,:=@!/%[%](]$"
 
 -- Can a name follow this word, "/cast" or "#showtooltip"?
 local function takesName(word)
-    local command = ns.Macro.Commands.lookup(word)
+    local command = ns.Macro.Profiles.default.commands.lookup(word)
     local takes = command and ns.UI.EditChoices.TAKES[command.name]
     return command ~= nil and (command.meta or command.mode == "list" or takes == "spell" or takes == "item")
 end

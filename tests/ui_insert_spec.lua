@@ -1,7 +1,8 @@
 -- What a dropped or Shift-clicked spell or item becomes in the code (#50). | marks the cursor.
 describe("UI.Insert", function()
     local ns = { L = {} }
-    for _, path in ipairs({ "Macro/Commands.lua", "UI/EditPanel/Choices.lua", "UI/Insert.lua" }) do
+    for _, path in ipairs({ "Macro/Commands.lua", "Macro/Conditionals.lua", "Macro/Profiles/Forever.lua",
+        "UI/EditPanel/Choices.lua", "UI/Insert.lua" }) do
         assert(loadfile(path))("BlueprintMacro", ns)
     end
     local SPELL = { name = "Renew(Rank 8)", command = "/cast" }
@@ -78,5 +79,14 @@ describe("UI.Insert", function()
             swap("/cast [help] Smite; B", "[help] Smite", { "Smite", "B" }))
         assert.is_nil(swap("/cast Smite; B", "/cast", { "Smite", "B" }))
         assert.is_nil(swap("/cast Smite; B", "/cast Smite; B", { "Smite", "B" }))
+    end)
+
+    it("doesn't take a command for one when the game doesn't have it", function()
+        assert.are.equal("/cast Renew(Rank 8)|", insert("/cast|"))
+        local P = ns.Macro.Profiles
+        P.default = { commands = ns.Macro.Commands.without({ "cast" }) }
+        local text = insert("/cast|")
+        P.default = P.forever
+        assert.are.equal("/cast\n/cast Renew(Rank 8)\n|", text)
     end)
 end)

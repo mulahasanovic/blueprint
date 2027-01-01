@@ -28,6 +28,9 @@ Macro\Typos.lua
 Macro\Commands.lua
 Macro\Conditionals.lua
 Macro\Profiles\Forever.lua
+Macro\Profiles\Retail.lua
+Macro\Profiles\ClassicEra.lua
+Core\Client.lua
 Macro\Lexer.lua
 Macro\Parser.lua
 Macro\Validator.lua
@@ -80,5 +83,6 @@ UI\MainFrame.lua
 Debug\Report.lua
 Debug\Spells.lua
 Debug\Cases.lua
+Debug\Client.lua
 Debug\Harness.lua
 #@end-debug@

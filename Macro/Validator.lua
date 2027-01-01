@@ -45,10 +45,6 @@ local MODIFIER_KEYS = { shift = true, ctrl = true, alt = true, lshift = true, rs
 
 local RESET_WORDS = { target = true, combat = true, shift = true, ctrl = true, alt = true }
 
--- Conditionals that are never true on a client without flying (profile fact noFlying). [flying] is false even on
--- a flight path (in game, #24).
-local NEEDS_FLYING = { flyable = true, advflyable = true, flying = true }
-
 local function isUnitWord(name)
     if UNIT_WORDS[name] then
         return true
@@ -255,7 +251,7 @@ local function checkGroup(ctx, g)
             end
         elseif c.known then
             checkArgs(ctx, c, ctx.conditionals.lookup(c.name))
-            if facts.noFlying and NEEDS_FLYING[c.canonical] then
+            if Macro.Profiles.neverTrue(ctx.profile, c.canonical) then
                 add(ctx, c.s, c.e, "info", "noFlying", { name = c.canonical, negated = c.negated })
             end
         end
@@ -269,7 +265,7 @@ local function checkGroup(ctx, g)
             if c.negated then
                 never = true
             end
-        elseif c.known and facts.noFlying and NEEDS_FLYING[c.canonical] then
+        elseif c.known and Macro.Profiles.neverTrue(ctx.profile, c.canonical) then
             fact(ctx, c, c.negated and "alwaysTrue" or "alwaysFalse")
             if not c.negated then
                 never = true

@@ -108,10 +108,10 @@ end
 -- The conditions that can be added, by group, without those in have. act(choice) → a button's action.
 -- One that needs a value asks for it first; draft: the new option it's for, if any.
 local function addChoices(items, have, state, act, draft)
-    local L = ns.L
+    local L, offered = ns.L, UI.EditChoices.conditions()
     for _, name in ipairs(UI.EditChoices.GROUPS) do
         local buttons = {}
-        for _, choice in ipairs(UI.EditChoices.CONDITIONS) do
+        for _, choice in ipairs(offered) do
             local here = choice.group == name and (choice.simple or state.advanced)
             if here and choice.ask then
                 buttons[#buttons + 1] = { text = L["EDIT_ASK_" .. choice.name],
@@ -708,7 +708,7 @@ local function newCommand(doc, id, state)
         return content
     end
     local items, matches = {}, UI.Search.matcher(state.advanced and state.query or nil)
-    for _, c in ipairs(UI.EditChoices.COMMANDS) do
+    for _, c in ipairs(UI.EditChoices.commands()) do
         local needs = UI.EditChoices.TAKES[c.word:sub(2)]
         if (c.simple or state.advanced) and (not matches or matches(L[c.key]) or matches(c.word)) then
             items[#items + 1] = { kind = "spell", text = L[c.key], on = false,

@@ -94,7 +94,8 @@ contains a clean `BlueprintMacro/` folder.
                    analysis facts for the Explainer. Spec: docs/spec/validator.md
     Conditionals.lua  table of every conditional: name, aliases, args, description, category
     Profiles/      Client profiles: one table per WoW client (commands, conditionals, limit,
-                   in-game facts). Forever only for now. Spec: docs/spec/profiles.md
+                   in-game facts). Forever, Retail and ClassicEra; Core/Client.lua picks one at start.
+                   Spec: docs/spec/profiles.md
   UI/
     Theme.lua      every colour, named by purpose, and the presets (Theme.use). UI code never writes a colour
                    itself: ask while drawing, or Theme.fill for a texture that's painted once
@@ -116,7 +117,7 @@ contains a clean `BlueprintMacro/` folder.
   Debug/       in-game test harness (/bpm debug): cases, runner, report. Listed in the TOC
                inside #@debug@ … #@end-debug@, so packaged releases leave it out
   scripts/spell-ids.py  writes Core/ClassSpells.lua from Forever's client tables; run it after a patch
-  scripts/install.sh  copies the dev build into _forever_/Interface/AddOns (allow-list)
+  scripts/install.sh  copies the dev build into _forever_/Interface/AddOns (allow-list); "retail", "classic", "tbc" or "mop" for tests
   docs/        research/ (findings), spec/ (locked M1 decisions), agents/ (skill config)
   tests/       busted specs for Lexer / Parser / Compiler / Explainer (run outside WoW)
   .github/workflows/  lint (luacheck) + tests + packaging (BigWigsMods/packager), at repo root

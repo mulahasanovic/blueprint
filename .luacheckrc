@@ -55,6 +55,8 @@ read_globals = {
     "GetMacroIndexByName",
     "GetMacroInfo",
     "GetNumMacros",
+    "GetNumSpellTabs", "GetSpellTabInfo", "GetSpellBookItemInfo", "GetSpellBookItemName", -- Classic Era
+    "GetSpellBookItemTexture", "IsPassiveSpell",
     "GetRealmName",
     "ButtonFrameTemplate_HidePortrait",
     "InCombatLockdown",

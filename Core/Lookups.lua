@@ -90,8 +90,35 @@ end
 -- Is a spellbook item a spell you can cast now? The book also lists ones you'll learn later, and those of a
 -- specialization you don't have on.
 local function learned(item)
-    local types = Enum.SpellBookItemType
+    local types = Enum and Enum.SpellBookItemType
     return not (types and item.itemType == types.FutureSpell or item.isOffSpec)
+end
+
+-- The items of your spellbook in its order, as C_SpellBook.GetSpellBookItemInfo gives them.
+local function bookItems()
+    local out, book = {}, C_SpellBook
+    local bank = Enum and Enum.SpellBookSpellBank and Enum.SpellBookSpellBank.Player
+    if book and book.GetNumSpellBookSkillLines and book.GetSpellBookSkillLineInfo and book.GetSpellBookItemInfo
+        and bank then
+        for line = 1, book.GetNumSpellBookSkillLines() do
+            local info = book.GetSpellBookSkillLineInfo(line)
+            for i = 1, (info and info.numSpellBookItems or 0) do
+                out[#out + 1] = book.GetSpellBookItemInfo(info.itemIndexOffset + i, bank) or {}
+            end
+        end
+    elseif GetNumSpellTabs and GetSpellTabInfo and GetSpellBookItemName then -- Classic Era
+        local types = Enum and Enum.SpellBookItemType or {}
+        for tab = 1, GetNumSpellTabs() do
+            local _, _, offset, count = GetSpellTabInfo(tab)
+            for slot = (offset or 0) + 1, (offset or 0) + (count or 0) do
+                local name, _, id = GetSpellBookItemName(slot, "spell")
+                out[#out + 1] = { name = name, spellID = id, iconID = GetSpellBookItemTexture(slot, "spell"),
+                    isPassive = IsPassiveSpell(slot, "spell"),
+                    itemType = GetSpellBookItemInfo(slot, "spell") == "FUTURESPELL" and types.FutureSpell or nil }
+            end
+        end
+    end
+    return out
 end
 
 -- Every spell in your spellbook, in its order and once per name: { name, icon, id, passive, missing, side }.
@@ -114,26 +141,16 @@ function Lookups.spells()
         return kept
     end
     local out, seen, complete = {}, {}, true
-    local book = C_SpellBook
-    local bank = Enum and Enum.SpellBookSpellBank and Enum.SpellBookSpellBank.Player
-    if not (book and book.GetNumSpellBookSkillLines and book.GetSpellBookSkillLineInfo
-        and book.GetSpellBookItemInfo and bank) then
-        return out
-    end
-    for line = 1, book.GetNumSpellBookSkillLines() do
-        local info = book.GetSpellBookSkillLineInfo(line)
-        for i = 1, (info and info.numSpellBookItems or 0) do
-            local item = book.GetSpellBookItemInfo(info.itemIndexOffset + i, bank) or {}
-            local name, icon, id, passive = item.name, item.iconID, item.spellID, item.isPassive
-            local secret = isSecret(name) or isSecret(icon) or isSecret(id) or isSecret(passive)
-            complete = complete and not secret
-            if not secret and name and icon and not seen[name] then
-                seen[name] = true
-                local side, unreadable = sideOf(id)
-                complete = complete and not unreadable
-                out[#out + 1] = { name = name, icon = icon, id = id, passive = passive == true,
-                    missing = not learned(item) or nil, side = side }
-            end
+    for _, item in ipairs(bookItems()) do
+        local name, icon, id, passive = item.name, item.iconID, item.spellID, item.isPassive
+        local secret = isSecret(name) or isSecret(icon) or isSecret(id) or isSecret(passive)
+        complete = complete and not secret
+        if not secret and name and icon and not seen[name] then
+            seen[name] = true
+            local side, unreadable = sideOf(id)
+            complete = complete and not unreadable
+            out[#out + 1] = { name = name, icon = icon, id = id, passive = passive == true,
+                missing = not learned(item) or nil, side = side }
         end
     end
     kept = complete and out[1] and out or nil -- a secret value may be readable later

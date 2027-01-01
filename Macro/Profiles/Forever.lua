@@ -5,10 +5,39 @@ local Macro = ns.Macro
 local Profiles = Macro.Profiles or {}
 Macro.Profiles = Profiles
 
+-- The profile of the game with this WOW_PROJECT_ID. Retail's for one we don't know: it has everything and says
+-- nothing special.
+function Profiles.forProject(project)
+    for _, profile in pairs(Profiles) do
+        if type(profile) == "table" and project ~= nil and profile.project == project then
+            return profile
+        end
+    end
+    return Profiles.retail
+end
+
+-- Can this conditional never be true in the profile's game?
+function Profiles.neverTrue(profile, name)
+    return profile.facts ~= nil and profile.facts.noFlying == true
+        and Macro.Conditionals.NEEDS_FLYING[name] == true
+end
+
+-- Is this conditional worth offering in the profile's game? absent lists those about something the game doesn't have:
+-- the client may still know the condition (Classic Era knows [house]), or take it for an unknown one, always true.
+function Profiles.offers(profile, name)
+    return profile.conditionals.lookup(name) ~= nil and not Profiles.neverTrue(profile, name)
+        and not (profile.absent and profile.absent[name])
+end
+
 Profiles.forever = {
     id = "forever",
+    project = 18, -- WOW_PROJECT_CAMELOT
     commands = Macro.Commands,
     conditionals = Macro.Conditionals,
+    -- Not in the game (player). Specializations exist, but [spec] probably has nothing to tell apart: take it out of
+    -- this list if it turns out to work.
+    absent = { house = true, petbattle = true, vehicleui = true, unithasvehicleui = true, canexitvehicle = true,
+        spec = true },
     limit = 255,
     facts = {
         unknownConditionTrue = true,    -- run 1
@@ -21,4 +50,4 @@ Profiles.forever = {
         noFlying = true,                -- only flight paths (player report); [flying] is false there too (#24)
     },
 }
-Profiles.default = Profiles.forever
+Profiles.default = Profiles.forever -- until Core/Client.lua picks the one of the game

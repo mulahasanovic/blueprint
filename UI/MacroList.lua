@@ -10,11 +10,8 @@ ns.UI.MacroList = MacroList
 MacroList.TABS = { "account", "character" }
 
 local function limits()
-    local c = Constants and Constants.MacroConsts
-    if not c then
-        return 0, 0
-    end
-    return c.MAX_ACCOUNT_MACROS or 0, c.MAX_CHARACTER_MACROS or 0
+    local c = Constants and Constants.MacroConsts or {} -- Classic Era has the older globals instead
+    return c.MAX_ACCOUNT_MACROS or MAX_ACCOUNT_MACROS or 0, c.MAX_CHARACTER_MACROS or MAX_CHARACTER_MACROS or 0
 end
 
 local function counts()

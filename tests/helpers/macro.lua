@@ -11,6 +11,8 @@ M.FILES = {
     "Macro/Commands.lua",
     "Macro/Conditionals.lua",
     "Macro/Profiles/Forever.lua",
+    "Macro/Profiles/Retail.lua",
+    "Macro/Profiles/ClassicEra.lua",
     "Macro/Lexer.lua",
     "Macro/Parser.lua",
     "Macro/Validator.lua",

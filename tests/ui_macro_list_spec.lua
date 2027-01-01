@@ -21,6 +21,17 @@ local function load()
 end
 
 describe("UI.MacroList", function()
+    insulate("on Classic Era", function()
+        it("takes the limits from the older globals", function()
+            fakeMacros({ { "HEAL", 135907, "/cast Heal" } }, { { "HIT", 132282, "/cast Heroic Strike" } })
+            _G.Constants = {}
+            _G.MAX_ACCOUNT_MACROS, _G.MAX_CHARACTER_MACROS = 120, 18
+            local list = load().UI.MacroList.entries("character")
+            assert.are.equal("HIT", list[1].name)
+            assert.are.equal(121, list[1].index)
+        end)
+    end)
+
     insulate("entries", function()
         it("lists each tab's macros with index, name, icon and body", function()
             fakeMacros({ { "HEAL", 135907, "/cast Flash Heal" }, { "SMITE", 135924, "/cast Smite" } },
