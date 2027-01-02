@@ -308,13 +308,44 @@ local function putBack(r)
     UI.pendingIcon = r.icon
 end
 
--- Runs go, after a question if that loses unsaved work.
+-- Runs go, after a question if that loses unsaved work; go(true) then.
 local function leave(question, go)
     if isAtRisk() then
-        widgets.confirm.ask(question, go)
+        widgets.confirm.ask(question, function() go(true) end)
     else
         go()
     end
+end
+
+-- Opens a stored macro the player picked, then runs after. The one that's open already stays as it is, changes
+-- included: Revert is there to drop those.
+function widgets.openMacro(entry, after)
+    local open = UI.open
+    local function go()
+        widgets.load(entry)
+        widgets.macroBar:refresh()
+        if after then
+            after()
+        end
+    end
+    if open and open.tab == entry.tab and open.name == entry.name and open.body == (entry.body or "") and isDirty() then
+        if after then
+            after()
+        end
+    else
+        leave(L.UI_UNSAVED, go)
+    end
+end
+
+-- The New button.
+function widgets.startNew()
+    leave(L.UI_UNSAVED, function(asked)
+        widgets.newMacro()
+        if asked then -- the Enter that said yes would leave the name again
+            widgets.nameBox:ClearFocus()
+            C_Timer.After(0, function() widgets.goTo("name") end)
+        end
+    end)
 end
 
 -- Is a ready-made macro in the window that hasn't been saved?
@@ -335,7 +366,7 @@ end
 -- Shows a ready-made macro as a new one (#76): it's only added with Save. Yours is kept while you look through them.
 function widgets.openExample(row)
     local function keeps() return isBrowsing() or isKeeping() end
-    leave(keeps() and L.EXAMPLES_CHANGED or L.EXAMPLES_UNSAVED, function()
+    leave(keeps() and L.UI_UNSAVED or L.EXAMPLES_UNSAVED, function()
         local mine = widgets.mine
         if not keeps() then
             mine = yours()
@@ -353,7 +384,7 @@ end
 
 -- Brings back what was open before the first ready-made macro.
 function widgets.backToMine()
-    leave(L.EXAMPLES_CHANGED, function()
+    leave(L.UI_UNSAVED, function()
         local mine = widgets.mine
         if not mine then
             return
@@ -1217,19 +1248,17 @@ local function build()
     macroRow:SetHeight(MACRO_ROW_HEIGHT)
     widgets.macroRow = macroRow
     widgets.macroBar = UI.MacroBar.build(macroRow, function(entry)
-        widgets.load(entry)
+        widgets.openMacro(entry)
     end, function()
         if widgets.expanded then
             setExpanded(false) -- a tab shows its macros
         end
     end, function(entry)
-        -- Enter is quicker to press than a macro is to click: it asks first. Both steps wait until the key press is
-        -- over, or the same Enter could answer the question, or add a line to the code.
+        -- Both steps wait until the key press is over, or the same Enter could answer the question, or add a line to
+        -- the code.
         widgets.macroBar.search:ClearFocus()
         C_Timer.After(0, function()
-            leave(L.EXAMPLES_CHANGED, function()
-                widgets.load(entry)
-                widgets.macroBar:refresh()
+            widgets.openMacro(entry, function()
                 C_Timer.After(0, function() widgets.goTo("code") end)
             end)
         end)
@@ -1277,7 +1306,7 @@ local function build()
     end)
     iconButton:SetScript("OnLeave", function() GameTooltip:Hide() end)
     widgets.iconButton = iconButton
-    local new = button(frame, L.UI_NEW, function() widgets.newMacro() end)
+    local new = button(frame, L.UI_NEW, function() widgets.startNew() end)
     new:SetPoint("LEFT", iconButton, "RIGHT", 10, 0)
     local examples = button(frame, L.UI_EXAMPLES, function()
         widgets.iconPicker.hide()

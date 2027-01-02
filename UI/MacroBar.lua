@@ -185,9 +185,7 @@ function MacroBar.build(parent, onOpen, onTab, onEnter)
             if not self.entry then
                 return -- an empty slot
             end
-            bar.selected = self.entry.name
-            bar:refresh()
-            onOpen(self.entry)
+            onOpen(self.entry) -- which may ask first, so it also marks the open one
         end)
         b:SetScript("OnDragStart", function(self)
             if not self.entry then
