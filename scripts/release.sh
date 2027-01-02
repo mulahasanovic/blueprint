@@ -10,8 +10,8 @@
 #       see git history", and the player notes are a draft to rewrite by hand.
 #
 #   scripts/release.sh tag X.Y.Z
-#       After the PR is merged (or directly, for an alpha or beta): create the signed tag vX.Y.Z on
-#       main and push it. The release workflow then builds the zip and publishes the GitHub Release
+#       After the PR is merged (or directly, for an alpha or beta): check that the stores know every
+#       version of the game in the TOC, create the signed tag vX.Y.Z on main and push it. The release workflow then builds the zip and publishes the GitHub Release
 #       (alphas and betas as pre-releases).
 set -euo pipefail
 
@@ -100,6 +100,7 @@ tag() {
     if [[ "$version" != *-* ]] && ! git log --format=%s -n 50 | has_release_commit "$tag"; then
         die "a full release needs its merged release PR first: scripts/release.sh prepare $version"
     fi
+    scripts/check-stores.sh || die "a store can't take this release yet"
     git tag -s "$tag" -m "$tag"
     git push -q origin "$tag"
     echo "Pushed $tag. The release workflow builds and publishes it: gh run list --workflow release.yml"

@@ -16,7 +16,7 @@ describe("the user guide", function()
         local shown = {}
         for _, text in pairs(ns.L) do shown[text], shown[(text:gsub("^%l", string.upper))] = true, true end
         local emphasis = { ["bold"] = true, ["first one that fits"] = true, ["Drag a spell"] = true,
-            ["Change the order"] = true, ["In combat"] = true, ["Unsaved work"] = true }
+            ["Change the order"] = true, ["In combat"] = true, ["Unsaved work"] = true, ["Your game"] = true }
         local count = 0
         for text in read("docs/guide.md"):gmatch("%*%*(.-)%*%*") do
             assert.is_true(shown[text] or emphasis[text] or false, text)
@@ -46,6 +46,14 @@ describe("the user guide", function()
 
     it("counts the ready-made macros right", function()
         assert(loadfile("Core/Examples.lua"))("BlueprintMacro", ns)
-        assert.are.equal(#ns.Examples.LIST, tonumber(read("README.md"):match("(%d+) ready%-made macros")))
+        assert.are.equal(#ns.Examples.LIST, tonumber(read("README.md"):match("(%d+) ready%-made macros on Forever")))
+        -- The other games' lists load only there.
+        for path, game in pairs({ ExamplesRetail = "retail", ExamplesClassic = "Classic Era" }) do
+            local other = { L = ns.L, spellSet = path == "ExamplesRetail" and "retail" or "classicEra" }
+            for _, file in ipairs({ "Core/Examples.lua", "Core/" .. path .. ".lua" }) do
+                assert(loadfile(file))("BlueprintMacro", other)
+            end
+            assert.are.equal(#other.Examples.LIST, tonumber(read("README.md"):match("(%d+) on " .. game)))
+        end
     end)
 end)

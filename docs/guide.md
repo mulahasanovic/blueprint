@@ -110,6 +110,8 @@ and nothing changes until you click **Use shortened text**.
 
 ## Good to know
 
+- **Your game**: Forever, retail and Classic Era each have their own spells, ready-made macros and rules, so the lists
+  you see depend on the game you're in. Classic Era has no focus target, for example.
 - **In combat** the game doesn't let add-ons change macros. If you save during a fight, it happens when the fight ends.
 - **Unsaved work** is kept when you `/reload` or log out.
 - **Colours** has a set that's easy to tell apart with red-green colour blindness, one with high contrast and a soft one.

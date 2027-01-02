@@ -5,7 +5,8 @@
 [![Build status](https://github.com/mulahasanovic/blueprint/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/mulahasanovic/blueprint/actions/workflows/ci.yml)
 [![Newest version](https://img.shields.io/github/v/release/mulahasanovic/blueprint?include_prereleases&label=version)](https://github.com/mulahasanovic/blueprint/releases)
 
-**Understand any macro, and build your own without learning the code.** An add-on for *World of Warcraft: Forever*.
+**Understand any macro, and build your own without learning the code.** An add-on for *World of Warcraft*:
+Forever, retail and Classic Era, with Hardcore and Season of Discovery.
 
 Paste a macro from a guide, and Blueprint Macro draws it as a graph and explains it in plain English:
 
@@ -24,9 +25,10 @@ Paste a macro from a guide, and Blueprint Macro draws it as a graph and explains
 
 - **Explains macros.** Click a part of the graph, the explanation or the code, and the same part lights up in the others.
 - **Builds them by clicking.** Pick a spell, then when to cast it and on whom. Or drag spells in from your spellbook.
-- **Gets you started.** 58 ready-made macros, with some for every class.
+- **Gets you started.** 58 ready-made macros on Forever, 83 on retail and 59 on Classic Era, with some for every class.
 - **Finds mistakes.** Misspelled spells, conditions that don't exist, options that can never happen. Many are fixed
   with one click.
+- **Knows your game.** Forever, retail and Classic Era each have their own spells, ready-made macros and rules.
 - **Saves to your normal macros.** They keep working without the add-on.
 
 It only writes macros. It never picks or casts a spell for you.
@@ -36,8 +38,11 @@ The add-on is in English for now. Spells keep the names they have in your game.
 ## Install
 
 1. Download the newest `BlueprintMacro-….zip` from [Releases](https://github.com/mulahasanovic/blueprint/releases).
-2. Unpack it into `World of Warcraft\_forever_\Interface\AddOns`. You should end up with a folder called
-   `BlueprintMacro` in there.
+2. Unpack it into the `Interface\AddOns` folder of your game. You should end up with a folder called `BlueprintMacro`
+   in there. The download is the same for every game:
+   - Forever: `World of Warcraft\_forever_\Interface\AddOns`
+   - Retail: `World of Warcraft\_retail_\Interface\AddOns`
+   - Classic Era: `World of Warcraft\_classic_era_\Interface\AddOns`
 3. Start the game, or restart it if it was running, and type `/bpm`.
 
 You can also open it from the add-on menu by the minimap.
@@ -51,6 +56,7 @@ with:
 
 - what you did, what you expected and what happened instead
 - the macro's text, if it's about a macro
+- which game you play: Forever, retail or Classic Era
 - the version: type `/bpm version`
 - the error message, if you saw one
 

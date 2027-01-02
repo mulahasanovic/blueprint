@@ -16,9 +16,7 @@ fi
 [ -n "${WOWI_API_TOKEN:-}" ] || { echo "The WoWInterface key is missing." >&2; exit 1; }
 [ -f "$zip" ] || { echo "No such zip: $zip" >&2; exit 1; }
 
-# 16001 -> 1.60.1
-interface="$(tr -d '\r' < "$toc" | sed -n 's/^## Interface: *\([0-9][0-9]*\) *$/\1/p')"
-game="$((interface / 10000)).$((interface / 100 % 100)).$((interface % 100))"
+game="$(sh "$(dirname "$0")/game-versions.sh" "$toc")" # 1.60.1,12.1.7
 
 answer="$(mktemp)"
 trap 'rm -f "$answer"' EXIT

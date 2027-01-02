@@ -14,9 +14,9 @@ Close the game, then copy the dev build (debug tools included) into the Forever 
 The target defaults to `C:\Program Files (x86)\World of Warcraft\_forever_\Interface\AddOns`.
 Override it with `WOW_ADDONS_DIR=...` in a `.env.local` file.
 
-For testing on another game, add its name: `retail`, `classic` (Classic Era), `tbc` or `mop`, as in
-`./scripts/install.sh retail`. If TBC and Mists are in another WoW folder, set `WOW_CLASSIC_DIR=...` in `.env.local`.
-Releases are still for Forever only.
+For another game, add its name: `retail`, `classic` (Classic Era), `tbc` or `mop`, as in `./scripts/install.sh retail`. If TBC and Mists are in another WoW folder, set `WOW_CLASSIC_DIR=...` in `.env.local`.
+TBC and Mists are
+for testing: releases are for the games in the TOC (see [releasing.md](releasing.md#the-games-a-release-is-for)).
 
 `/bpm debug` opens the in-game test window (dev builds only):
 

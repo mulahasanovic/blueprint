@@ -23,8 +23,8 @@ people **understand** macros. We don't automate rotations.
 
 - Forever runs on the **Mainline (retail) client and UI code**, sharing most of the 12.1.5
   (Midnight-era) API. Classic-era APIs and assumptions don't apply.
-- TOC: `## Interface: 16001` (seen in other Forever add-ons. The debug harness records the
-  real value). Project ID constant: `WOW_PROJECT_CAMELOT`.
+- TOC: `## Interface:` lists every game a release is for, and nothing else does (`docs/releasing.md`). Forever is
+  `16001`; the debug harness records the real value. Project ID constant: `WOW_PROJECT_CAMELOT`.
 - **Midnight add-on restrictions apply**: secret values, no `COMBAT_LOG_EVENT_UNFILTERED`, and
   add-ons may not decide what to cast in combat. This add-on only **writes macro text**, so
   that's fine. Never add logic that picks spells at runtime.
@@ -119,6 +119,7 @@ contains a clean `BlueprintMacro/` folder.
                inside #@debug@ … #@end-debug@, so packaged releases leave it out
   scripts/spell-ids.py  writes Core/ClassSpells.lua (Forever), ClassSpellsRetail.lua or ClassSpellsClassic.lua from the client's tables; run it after a patch
   scripts/install.sh  copies the dev build into _forever_/Interface/AddOns (allow-list); "retail", "classic", "tbc" or "mop" for tests
+  scripts/game-versions.sh, check-stores.sh  the TOC's numbers as versions, and whether the stores know them
   docs/        research/ (findings), spec/ (locked M1 decisions), agents/ (skill config)
   tests/       busted specs for Lexer / Parser / Compiler / Explainer (run outside WoW)
   .github/workflows/  lint (luacheck) + tests + packaging (BigWigsMods/packager), at repo root
