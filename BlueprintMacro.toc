@@ -31,8 +31,10 @@ Macro\Profiles\ClassicEra.lua
 Core\Client.lua
 Core\ClassSpells.lua
 Core\ClassSpellsRetail.lua
+Core\ClassSpellsClassic.lua
 Core\Examples.lua
 Core\ExamplesRetail.lua
+Core\ExamplesClassic.lua
 Macro\Lexer.lua
 Macro\Parser.lua
 Macro\Validator.lua

@@ -123,7 +123,7 @@ provided each row gives severity, fix and evidence.
 | `unclosedGroup` (Parser) | `[combat X` | error: "this line does nothing" | insert `]` | run 1 |
 | `textBeforeGroup` (Parser) | `a [nocombat] b` | warning: "`a` is ignored" | remove the text | run 1 |
 | `groupAfterAction` (Parser) | `X [combat]` | error: "`X` is ignored, so this never casts it" | move the group before `X` | run 3 |
-| `unknownCondition` | `[fake]` | warning: "always true" (with `no`: "always false") | nearest name (see *Suggestions*) | run 1 |
+| `unknownCondition` | `[fake]` | warning: "always true" (with `no`: "always false"). For one that another game has (`ELSEWHERE`, such as `[flyable]` in Classic Era): "this game doesn't know it" | nearest name (see *Suggestions*); none for one of another game | run 1, #108 |
 | `conditionCase` | `[Help]` | warning | lowercase | run 1 |
 | `spacedNo` | `[no combat]` | warning | remove the space | run 2 |
 | `unitWithoutAt` | `[mouseover]`, `[focus]` | warning | insert `@` | run 2, corpus |
@@ -134,7 +134,8 @@ provided each row gives severity, fix and evidence.
 | `duplicateCondition` | `[combat,combat]` | info | remove the copy | |
 | `contradiction` | `[combat,nocombat]` | warning: "this group never matches" | | |
 | `partyUnitRange` | `@party5` | info: "parties only go up to party4" | | corpus #13 |
-| `noFlying` | `[flyable]`, `[flying]`, `[noadvflyable]` | info: "there's no flying on Forever, so this is never true" (with `no`: always true). Analysis follows: `alwaysFalse` / `alwaysTrue`. Only with the profile fact `noFlying`. | | player report, run 1 (`advflyable` false), #24 (`flying` false on a flight path) |
+| `noFlying` | `[flyable]`, `[flying]`, `[noadvflyable]` | info: "there's no flying in this game, so this is never true" (with `no`: always true). Analysis follows: `alwaysFalse` / `alwaysTrue`. Only with the profile fact `noFlying`. | | player report, run 1 (`advflyable` false), #24 (`flying` false on a flight path) |
+| `noFocus` | `@focus`, `@focustarget`, `/focus`, `/clearfocus` | "this game has no focus". Warning, but info for a group that asks something of the unit when another group or clause can get its turn (`[@focus,harm][] X`). Also for the unit as plain text: `/assist focus`. Analysis follows: `help`, `harm`, `exists`, `dead`, `party` and `raid` are `alwaysFalse` there. Only with the profile fact `noFocus`. | | #108: `/focus` does nothing in game; forum guide, Blizzard's key bindings |
 
 ### Clauses and actions
 

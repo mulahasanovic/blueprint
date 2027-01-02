@@ -141,6 +141,17 @@ add({
     end,
 })
 
+-- /focus is a command in every client, so only trying it says whether it does anything.
+add({
+    id = "client.focus", kind = "guided",
+    question = "Does /focus work in this game?",
+    steps = "Target yourself, type /focus in chat and press Enter. Click Run. Answer Yes if it shows exists y.",
+    run = function(ctx)
+        return "exists " .. ctx.parse("[@focus,exists] y; n") .. " // unit " .. ctx.show(UnitExists("focus"))
+            .. " // command " .. ctx.show(FocusUnit ~= nil)
+    end,
+})
+
 add({
     id = "client.flying", kind = "guided",
     question = "In the air on a flying mount: is [flying] true?",

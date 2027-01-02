@@ -470,7 +470,7 @@ describe("Validator.CODES", function()
             assert.is_nil(listed[code], "listed twice: " .. code)
             listed[code] = true
         end
-        assert.are.equal(47, #Validator.CODES)
+        assert.are.equal(48, #Validator.CODES)
         for _, entry in ipairs(dofile("tests/fixtures/index.lua")) do
             local f = assert(io.open("tests/fixtures/macros/" .. entry.id .. ".macro", "rb"))
             local text = f:read("*a")
@@ -512,6 +512,94 @@ describe("Validator: no flying on Forever", function()
         end
         profile.facts = { unknownConditionTrue = true }
         assert.is_nil(find("/cast [flyable] X", "noFlying", { profile = profile }))
+    end)
+end)
+
+describe("Validator: no flying in Classic Era", function()
+    local era = { profile = Macro.Profiles.classicEra }
+    local function inEra(text)
+        local result = Parser.parse(text, era)
+        return Validator.validate(result, era), result
+    end
+
+    it("says the game doesn't know [flyable], which makes it always true", function()
+        local report, result = inEra("/cast [flyable] X; Y")
+        local d = report.diagnostics[1]
+        assert.are.equal("unknownCondition", d.code)
+        assert.are.same({ name = "flyable", negated = false, elsewhere = true }, d.args)
+        assert.is_nil(d.fix) -- not "did you mean flying?"
+        assert.are.equal("unreachableClause", report.diagnostics[2].code)
+        assert.is_true(report.analysis[result.lines[1].command.clauses[1].groups[1]].alwaysMatches)
+        assert.is_true(inEra("/cast [noadvflyable] X").diagnostics[1].args.negated)
+    end)
+
+    it("says [flying] is never true", function()
+        local report, result = inEra("/cast [flying] X; Y")
+        assert.are.equal("noFlying", report.diagnostics[1].code)
+        assert.is_nil(report.diagnostics[2])
+        assert.is_true(report.analysis[result.lines[1].command.clauses[1].groups[1]].neverMatches)
+    end)
+
+    it("knows the rest as everywhere else", function()
+        assert.are.same({}, inEra("/cast [combat,mod:shift][@mouseover,harm,nodead] X").diagnostics)
+        assert.are.equal(#Macro.Conditionals.ALL - 2, #Macro.Profiles.classicEra.conditionals.ALL)
+        assert.is_truthy(Macro.Conditionals.lookup("flyable"))
+    end)
+end)
+
+describe("Validator: no focus in Classic Era", function()
+    local era = { profile = Macro.Profiles.classicEra }
+
+    it("says a bracket for the focus never fits, and that the next one gets its turn", function()
+        local d = find("/cast [@focus,harm,nodead][] Kick", "noFocus", era)
+        assert.are.equal("info", d.severity)
+        assert.are.same({ unit = "focus" }, d.args)
+        assert.are.same({ "noFocus" }, codeSet("/cast [@focus,harm,nodead][] Kick", era))
+        local report, result = validate("/cast [@focus,harm,nodead][] Kick", era)
+        local groups = result.lines[1].command.clauses[1].groups
+        assert.is_true(report.analysis[groups[1]].neverMatches)
+        assert.is_true(report.analysis[groups[1].conditions[1]].alwaysFalse)
+        assert.is_true(report.analysis[groups[1].conditions[2]].alwaysTrue)
+        assert.is_nil((report.analysis[groups[2]] or {}).neverMatches)
+    end)
+
+    it("warns when the spell would go to the focus", function()
+        assert.are.equal("warning", find("/cast [@focus] Kick", "noFocus", era).severity)
+        assert.are.equal("warning", find("/cast [target=focustarget,combat] Kick", "noFocus", era).severity)
+        assert.are.equal("warning", find("/cast [@focus,noexists] Kick", "noFocus", era).severity)
+    end)
+
+    it("warns when nothing else in the command gets its turn", function()
+        for _, text in ipairs({ "/cast [@focus,harm] Kick", "/tm [@focus,harm] 8", "/target [@focus,harm]",
+            "/cast [@focus,party] A; [@focustarget,raid] B" }) do
+            assert.are.equal("warning", find(text, "noFocus", era).severity, text)
+        end
+        assert.are.equal("info", find("/cast [@focus,party] A; B", "noFocus", era).severity)
+        assert.are.equal("info", find("/cast [@focus,raid][@mouseover,harm] A", "noFocus", era).severity)
+    end)
+
+    it("knows it without the brackets, but not as the start of a name", function()
+        for _, text in ipairs({ "/assist focus", "/target focustarget", "/petattack focus", "/startattack Focus" }) do
+            assert.are.equal("warning", find(text, "noFocus", era).severity, text)
+        end
+        assert.is_nil(find("/target Focusmaster", "noFocus", era))
+        assert.is_nil(find("/target [@Focusmaster]", "noFocus", era))
+        assert.is_nil(find("/assist focus", "noFocus"))
+    end)
+
+    it("warns about the commands that set and clear it", function()
+        local d = find("/focus [@mouseover]", "noFocus", era)
+        assert.are.equal("warning", d.severity)
+        assert.are.same({ command = "/focus" }, d.args)
+        assert.is_truthy(find("/clearfocus", "noFocus", era))
+        assert.is_nil(find("/clearfocus", "unknownCommand", era))
+    end)
+
+    it("says nothing in the other games, or about another unit", function()
+        for _, id in ipairs({ "forever", "retail" }) do
+            assert.are.same({}, codeSet("/focus\n/cast [@focus,harm][] Kick", { profile = Macro.Profiles[id] }))
+        end
+        assert.are.same({}, codeSet("/cast [@mouseover,harm][] Kick", era))
     end)
 end)
 

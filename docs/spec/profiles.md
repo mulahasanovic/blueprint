@@ -40,13 +40,16 @@ Profiles.default = Profiles.forever
 - `Core/Client.lua` sets `Profiles.default` from `WOW_PROJECT_ID` when the add-on loads
   (`Profiles.forProject`). A game we don't know gets retail's profile: it offers everything and says nothing special.
 - `Commands.lua` and `Conditionals.lua` stay the base tables. A profile lists only its differences:
-  `Commands.without({ ... })` leaves out what a client doesn't have.
+  `Commands.without({ ... })` and `Conditionals.without({ ... })` leave out what a client doesn't know.
 - The edit panel offers what the profile has (`Choices.conditions()`, `Choices.commands()`), without conditions that
   are never true there (`Profiles.neverTrue`) or about something the game doesn't have (`absent`).
   There's no public list of conditions per game: in-game checks say what a client knows, and the game's history what it
   can't have. A macro that already has one still shows it.
-- `ns.spellSet` (`"retail"` or `"forever"`, also from `Core/Client.lua`) decides which spell list and ready-made macros
-  load. The other game's file returns at once, so it takes no memory.
+- The fact `noFocus` (Classic Era, #108) is about a unit and two commands the client knows but that do nothing there.
+  `Profiles.noUnit` and `Profiles.noEffect` say so, and the panel doesn't offer them.
+- `ns.spellSet` (a profile's `id`, also from `Core/Client.lua`) decides which spell list and ready-made macros load:
+  `"forever"`, `"retail"` or `"classicEra"`, and Forever's in a game we don't know. The other games' files return at once,
+  so they take no memory.
 - A Validator rule that depends on client behaviour reads a named fact instead of assuming
   Forever. Add a fact when a rule needs one; don't add facts nothing reads.
 - `facts` hold only what was observed. A profile without a fact gets the rule's default, which is

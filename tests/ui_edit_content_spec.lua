@@ -636,6 +636,17 @@ describe("EditPanel content: Simple and Advanced", function()
         assert.are.equal("/cast A; B", apply("/cast [flying] A; B", row.remove))
     end)
 
+    it("offers no focus where the game has none", function()
+        M.Profiles.default = M.Profiles.classicEra
+        local simple, all = Choices.units(false), Choices.units(true)
+        local b = buttons(of("/cast Heal", "1.cmd", { conditions = true }))
+        M.Profiles.default = M.Profiles.forever
+        assert.are.same({ "target", "mouseover", "player" }, simple)
+        assert.are.equal(#Choices.UNITS - 1, #all)
+        assert.is_nil(b["Your focus"])
+        assert.are.same(Choices.SIMPLE_UNITS, Choices.units(false))
+    end)
+
     it("covers every condition and every command with options in Advanced", function()
         local names, words = {}, {}
         for _, c in ipairs(Choices.conditions()) do names[c.name] = true end

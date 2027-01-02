@@ -63,6 +63,23 @@ game yet.
 - **Dispels differ by specialization** (Cleanse and Cleanse Toxins, Purify and Purify Disease). Each macro has the one
   that most specializations have, and its description names the other.
 
+## Classic Era (#108)
+
+`Core/ExamplesClassic.lua`: 59 macros, four for everyone and five to seven per class. 40 are the same as Forever's; the
+others replace what Classic Era doesn't have, or say what's different: a reagent, or only for your own group. None has been tried in game yet.
+
+- **No focus.** Adreaver's guide says Classic doesn't know it [adr], players of Season of Discovery say the same
+  (https://us.forums.blizzard.com/en/wow/t/sod-no-way-to-set-focus-despite-a-setting-in-options-to-use-a-cast-modifier-with-focus/1728498),
+  and Blizzard's Classic Era key bindings have no focus while TBC's do. Those macros use the unit under the mouse.
+- **No `[@cursor]`: the sources disagree.** [adr] says ground spells always need a second click in Classic; that part may
+  be from before its release. [zoc] has `[@cursor] Rain of Fire`. Test it, then add Blizzard, Distract and the others.
+- **Left out:** Holy Strike (Forever only), pickpocketing before Cheap Shot (players say only Cheap Shot happens) and the healthstones, which have a spell of their own for every size.
+
+| Ref | Page | Read |
+|---|---|---|
+| [adr] | Adreaver, "Macros: Essential Information", part 6, https://us.forums.blizzard.com/en/wow/t/macros-essential-information/21139 | 2027-01-02 |
+| [zoc] | Zockify, a macro page for every class (Classic Anniversary, Era, SoD, Hardcore), such as https://www.zockify.com/classic/warlock/macros/ | 2027-01-02 |
+
 ## Sources
 
 ### Used for the list

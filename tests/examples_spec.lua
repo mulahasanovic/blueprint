@@ -4,10 +4,11 @@ local M = require("tests.helpers.macro").load()
 for _, game in ipairs({
     { set = "forever", names = "tests/fixtures/example_names.lua", none = 6, ideas = 18 },
     { set = "retail", names = "tests/fixtures/example_names_retail.lua", none = 14, ideas = 8 },
+    { set = "classicEra", names = "tests/fixtures/example_names_classicEra.lua", none = 6, ideas = 16 },
 }) do
 local ns = { Macro = M, spellSet = game.set }
-for _, path in ipairs({ "Locales/enUS.lua", "Core/ClassSpells.lua", "Core/ClassSpellsRetail.lua", "Core/Examples.lua",
-    "Core/ExamplesRetail.lua" }) do
+for _, path in ipairs({ "Locales/enUS.lua", "Core/ClassSpells.lua", "Core/ClassSpellsRetail.lua",
+    "Core/ClassSpellsClassic.lua", "Core/Examples.lua", "Core/ExamplesRetail.lua", "Core/ExamplesClassic.lua" }) do
     assert(loadfile(path))("BlueprintMacro", ns)
 end
 local L, Examples = ns.L, ns.Examples
@@ -87,12 +88,15 @@ end)
 end
 
 -- Who gets which spell, by the game's rules: the first group that's true gives the unit, and [] is always true.
-describe("Retail's ready-made macros", function()
-    local ns = { spellSet = "retail" }
-    for _, path in ipairs({ "Core/Examples.lua", "Core/ExamplesRetail.lua" }) do
-        assert(loadfile(path))("BlueprintMacro", ns)
+describe("The ready-made macros", function()
+    local lists = {}
+    for _, set in ipairs({ "retail", "classicEra" }) do
+        local ns = { spellSet = set }
+        for _, path in ipairs({ "Core/Examples.lua", "Core/ExamplesRetail.lua", "Core/ExamplesClassic.lua" }) do
+            assert(loadfile(path))("BlueprintMacro", ns)
+        end
+        lists[set] = { Examples = ns.Examples, names = dofile("tests/fixtures/example_names_" .. set .. ".lua") }
     end
-    local NAMES = dofile("tests/fixtures/example_names_retail.lua")
 
     -- now: what each unit is ("friend", "enemy", "dead friend"), and what's true besides (mod:shift = true).
     local function holds(condition, unit, now)
@@ -108,19 +112,20 @@ describe("Retail's ready-made macros", function()
         return yes == (no == nil)
     end
 
-    local function outcome(key, now)
-        for _, example in ipairs(ns.Examples.LIST) do
+    local function outcome(set, key, now)
+        local Examples, names = lists[set].Examples, lists[set].names
+        for _, example in ipairs(Examples.LIST) do
             if example.key == key then
-                local line = ns.Examples.text(example, function(id) return NAMES[id] end):match("/cast ([^\n]+)$")
+                local line = Examples.text(example, function(id) return names[id] end):match("/%l+ ([^\n]+)$")
                 for clause in (line .. ";"):gmatch("%s*(.-);") do
-                    local groups, spell = clause:match("^(%[.*%])%s*(.+)$")
+                    local groups, spell = clause:match("^(%[.*%])%s*(.*)$")
                     for group in (groups or "[]"):gmatch("%[(.-)%]") do
                         local unit, ok = "target", true
                         for part in group:gmatch("[^,]+") do unit = part:match("^@(.+)") or unit end
                         for part in group:gmatch("[^,]+") do
                             ok = ok and (part:find("^@") ~= nil or holds(part, unit, now))
                         end
-                        if ok then return (spell or clause) .. " > " .. unit end
+                        if ok then return (spell == "" and "it" or spell or clause) .. " > " .. unit end
                     end
                 end
                 return "nothing"
@@ -129,7 +134,7 @@ describe("Retail's ready-made macros", function()
         error("no macro " .. key)
     end
 
-    it("give the spell to the one their description says", function()
+    it("give the spell to the one their description says, on retail", function()
         for _, case in ipairs({
             { "warrior_charge", { mouseover = "enemy", target = "friend" }, "Charge > mouseover" },
             { "warrior_charge", { mouseover = "friend", target = "enemy" }, "Intervene > mouseover" },
@@ -157,7 +162,30 @@ describe("Retail's ready-made macros", function()
             { "evoker_flame", { mouseover = "friend", target = "enemy" }, "Living Flame > mouseover" },
             { "evoker_flame", { target = "enemy" }, "Living Flame > target" },
         }) do
-            assert.are.equal(case[3], outcome(case[1], case[2]), case[1])
+            assert.are.equal(case[3], outcome("retail", case[1], case[2]), case[1])
+        end
+    end)
+
+    it("give the spell to the one their description says, in Classic Era", function()
+        for _, case in ipairs({
+            { "general_assistMouse", { mouseover = "friend", target = "enemy" }, "it > mouseover" },
+            { "general_assistMouse", { mouseover = "enemy", target = "enemy" }, "nothing" },
+            { "general_skull", { mouseover = "enemy" }, "8 > mouseover" },
+            { "general_skull", { mouseover = "friend", target = "friend" }, "nothing" },
+            { "warrior_rush", { ["stance:3"] = true, target = "enemy" }, "Intercept > target" },
+            { "warrior_rush", { target = "enemy" }, "Charge > target" },
+            { "warrior_overpower", { target = "enemy" }, "Battle Stance > target" },
+            { "paladin_freedom", { mouseover = "friend", target = "friend" }, "Blessing of Freedom > mouseover" },
+            { "paladin_freedom", { target = "enemy" }, "Blessing of Freedom > player" },
+            { "rogue_mouseKick", { mouseover = "enemy", target = "enemy" }, "Kick > mouseover" },
+            { "rogue_mouseKick", { mouseover = "friend", target = "enemy" }, "Kick > target" },
+            { "shaman_mouseShock", { mouseover = "enemy" }, "Earth Shock > mouseover" },
+            { "shaman_purge", { mouseover = "friend", target = "enemy" }, "Cure Poison > mouseover" },
+            { "mage_mouseSheep", { mouseover = "dead enemy", target = "enemy" }, "Polymorph > target" },
+            { "mage_conjure", { ["mod:shift"] = true }, "Conjure Food > target" },
+            { "warlock_mouseBanish", { mouseover = "enemy", target = "enemy" }, "Banish > mouseover" },
+        }) do
+            assert.are.equal(case[3], outcome("classicEra", case[1], case[2]), case[1])
         end
     end)
 end)

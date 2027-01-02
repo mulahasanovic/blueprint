@@ -85,10 +85,21 @@ function Choices.conditions()
 end
 
 function Choices.commands()
-    local out = {}
+    local out, Profiles = {}, ns.Macro.Profiles
     for _, choice in ipairs(Choices.COMMANDS) do
-        if ns.Macro.Profiles.default.commands.lookup(choice.word) then
+        local command = Profiles.default.commands.lookup(choice.word)
+        if command and not Profiles.noEffect(Profiles.default, command.name) then
             out[#out + 1] = choice
+        end
+    end
+    return out
+end
+
+function Choices.units(advanced)
+    local out, Profiles = {}, ns.Macro.Profiles
+    for _, unit in ipairs(advanced and Choices.UNITS or Choices.SIMPLE_UNITS) do
+        if not Profiles.noUnit(Profiles.default, unit) then
+            out[#out + 1] = unit
         end
     end
     return out

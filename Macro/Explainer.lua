@@ -401,10 +401,16 @@ local NUMBER_ARGS = { count = true, limit = true, slot = true, index = true }
 
 local function diagnosticSentence(run, d, id)
     local key = "DIAG_" .. d.code
+    if d.args.elsewhere then
+        key = key .. "_elsewhere"
+    end
     if (d.code == "unknownCondition" or d.code == "noFlying") and d.args.negated then
         key = key .. "_NO"
     elseif d.code == "badArg" and d.args.reason then
         key = key .. "_" .. d.args.reason
+    end
+    if d.code == "noFocus" and d.args.command then
+        key = key .. "_command"
     end
     if d.code == "wrongSide" and d.args.side == "enemy" then
         key = key .. "_enemy"

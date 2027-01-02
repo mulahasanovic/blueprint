@@ -145,8 +145,8 @@ trainer spells are complete; **good** for talents and Warlock pets, which have n
 ## Retail (2027-01-01, #107)
 
 Same source, product `wow`, build 12.1.7.71586: `scripts/spell-ids.py retail <build> <folder>` writes
-`Core/ClassSpellsRetail.lua`, 1,040 IDs for 13 classes and 73 for anyone. Not checked in game yet
-(`client.class_list`). What differs from Forever:
+`Core/ClassSpellsRetail.lua`, 1,040 IDs for 13 classes and 73 for anyone. Checked in game on a paladin
+(2027-01-02): every ID has a name, and no class spell of theirs was missing. What differs from Forever:
 
 - **`SpecializationSpells`** has spells that are in no class line: Penance, Silence, Cleanse, Fan of Knives. On Forever
   it adds nothing that wasn't there.
@@ -159,9 +159,24 @@ Same source, product `wow`, build 12.1.7.71586: `scripts/spell-ids.py retail <bu
   both games: its two spells belong to a turret, and Forever's list had them as a hunter's.
 - `ChrClasses` also has Adventurer (14) and Traveler (15), which no player can be.
 
+## Classic Era (2027-01-02, #108)
+
+Same source, product `wow_classic_era`, build 1.15.9.71313: `scripts/spell-ids.py classicEra <build> <folder>` writes
+`Core/ClassSpellsClassic.lua`, 739 IDs for nine classes and 31 for anyone. Hardcore and Season of Discovery use the same
+client and so the same tables. Checked in
+game on a warrior (2027-01-02): every ID has a name, and no spell of theirs was missing. What differs from Forever:
+
+- **Talents are in `Talent` and `TalentTab`**, three tabs per class. There are no `Trait*` tables for classes, and no
+  `ChrSpecialization`, `SpecializationSpells` or `SpellLearnSpell`.
+- **`AcquireMethod` 3 is kept: it marks Season of Discovery's rune spells** (Living Flame, Mutilate, Penance). Without the
+  season nobody can learn them. A macro with one is still told whose spell it is.
+- **26 more rune spells are in no class line** (Steady Shot, Shadowstep, Immolation Aura): only their "Engrave ... - Name" in
+  line 2851 says the class. They're a list by hand in the script (`RUNES`), because most names there are passive effects
+  and the tables don't tell them apart. Check it when the season gets new runes.
+
 ## Regenerate after a patch
 
-1. Read the newest `wowf` version (retail: `wow`) from [builds]. Check that it matches [ver].
+1. Read the newest `wowf` version (retail: `wow`, Classic Era: `wow_classic_era`) from [builds]. Check that it matches [ver].
 2. Download once, with the full version in the URL: `SpellName`, `SpellMisc`, `SkillLine`,
    `SkillLineAbility`, `SkillRaceClassInfo`, `ChrClasses`, `SkillLineXTraitTree`, `TraitNode`,
    `TraitNodeXTraitNodeEntry`, `TraitNodeEntry`, `TraitDefinition`, `ChrSpecialization`,

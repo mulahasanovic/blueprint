@@ -47,6 +47,12 @@ describe("Debug/Client", function()
             assert.are.equal("3 spells // without a name 1: 9 // yours, not listed 1: Smite=3",
                 run["client.class_list"]({ show = tostring }))
             _G.C_Spell = nil
+
+            -- Classic Era has FocusUnit, but no focus after it.
+            _G.UnitExists, _G.FocusUnit = function() return false end, function() end
+            assert.are.equal("exists n // unit false // command true", run["client.focus"]({ show = tostring,
+                parse = function(options) return options == "[@focus,exists] y; n" and "n" or "?" end }))
+            _G.UnitExists, _G.FocusUnit = nil, nil
         end)
     end)
 end)

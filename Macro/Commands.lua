@@ -78,6 +78,9 @@ add("raw", {
 -- Meta commands (lines starting with #). Handled by the client in C; they take conditionals.
 add("options", { "showtooltip", "show" }, { meta = true })
 
+-- The ones that need a client with a focus (profile fact noFocus).
+Commands.NEEDS_FOCUS = { focus = true, clearfocus = true }
+
 -- Gives a table with a list ALL its lookup.
 local function indexed(commands)
     -- word → entry. Slash commands are keyed by their bare name, meta commands by "#name".

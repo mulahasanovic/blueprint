@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
-"""Writes the spell IDs of every class, from the game's own client tables, to Core/ClassSpells.lua (Forever) or
-Core/ClassSpellsRetail.lua.
+"""Writes the spell IDs of every class, from the game's own client tables, to Core/ClassSpells.lua (Forever),
+Core/ClassSpellsRetail.lua or Core/ClassSpellsClassic.lua (Classic Era).
 
-    python3 scripts/spell-ids.py <forever | retail> <build, e.g. 1.60.1.71542> <folder for the downloads>
+    python3 scripts/spell-ids.py <forever | retail | classicEra> <build, e.g. 1.60.1.71542> <folder for the downloads>
 
 Downloads what isn't in the folder yet from wago.tools. Why these rules, and what to check after a patch:
 docs/research/spell-ids.md. Read the difference before committing: a class that loses many names means the
@@ -15,14 +15,10 @@ import sys
 import urllib.parse
 import urllib.request
 
-TABLES = ("SpellName SpellMisc SkillLine SkillLineAbility SkillRaceClassInfo ChrClasses SkillLineXTraitTree "
-          "TraitNode TraitNodeXTraitNodeEntry TraitNodeEntry TraitDefinition ChrSpecialization "
-          "SpecializationSpells SpellLearnSpell").split()
 LOCALES = "deDE esES esMX frFR koKR ptBR ruRU zhCN zhTW".split()
 CORE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "Core")
-# game → its file, and the line that leaves it out in the other games (Core/Client.lua sets ns.spellSet)
-GAMES = {"forever": ("ClassSpells.lua", 'if ns.spellSet == "retail" then return end'),
-         "retail": ("ClassSpellsRetail.lua", 'if ns.spellSet ~= "retail" then return end')}
+# game (ns.spellSet, from Core/Client.lua) → its file
+GAMES = {"forever": "ClassSpells.lua", "retail": "ClassSpellsRetail.lua", "classicEra": "ClassSpellsClassic.lua"}
 
 CLASS_CATEGORY = "7"
 EXTRA_CLASS_LINES = (40, 633, 3012)  # Poisons, Lockpicking, Comprehension
@@ -33,8 +29,21 @@ PETS = {line: c for c, found in {  # the lines named "Pet - ..." that aren't a h
     9: (188, 189, 204, 205, 206, 207, 761, 1981, 1982, 2887)}.items() for line in found}
 NOT_PETS = {758}  # Event - Remote Control
 NOT_CLASSES = {14, 15}  # Adventurer and Traveler, on retail
-LEFTOVER = "3"  # AcquireMethod of spells Forever's build has but nobody learns; on retail, real ones have it too
+LEFTOVER = "3"  # AcquireMethod of spells Forever's build has but nobody learns. Retail has real ones with it, and in
+#                 Classic Era they're Season of Discovery's rune spells
 MOUNTS = {2: (13819, 23214), 9: (5784, 23161)}  # in the shared Mounts line
+# Season of Discovery's rune spells that are in no class line, only as "Engrave ... - Name" (line 2851). By hand, because
+# most names there are passive effects, and nothing in the tables tells them apart.
+RUNES = {1: (412513, 426940, 426972),  # Gladiator Stance, Rampage, Vigilance
+         2: (407624, 407632, 462853),  # Aura Mastery, Hammer of the Righteous, Hand of Sacrifice
+         3: (409593, 428726, 437123, 458436),  # Kill Shot, Focus Fire, Steady Shot, Wyvern Strike
+         4: (400029, 409240, 412096, 436564),  # Shadowstep, Fan of Knives, Crimson Tempest, Blunderbuss
+         5: (425284, 431681),  # Spirit of the Redeemer, Void Zone
+         7: (440580,),  # Feral Spirit
+         8: (428739, 428741, 428861, 428885, 436516),  # Deep Freeze, Molten Armor, Displacement, Temporal Anomaly,
+         #                                               Chronostatic Preservation
+         9: (427717, 427725, 427733),  # Unstable Affliction, Immolation Aura, Summon Felguard
+         11: (439733,)}  # Tree of Life
 # Not a class's: every racial, and these by name.
 ANYONE = {"Attack", "Shoot", "Throw", "Shoot Bow", "Shoot Gun", "Shoot Crossbow", "Cooking", "First Aid", "Fishing",
           "Alchemy", "Blacksmithing", "Enchanting", "Engineering", "Leatherworking", "Tailoring", "Skinning",
@@ -58,6 +67,42 @@ def table(folder, build, name, locale=None):
             f.write(data)
     with open(path, encoding="utf8", newline="") as f:
         return list(csv.DictReader(f))
+
+
+def old_talents(get, _class_of, bits, castable, _names, groups, _anyone):
+    """Classic Era's three tabs per class."""
+    tab = {int(r["ID"]): bits.get(int(r["ClassMask"])) for r in get("TalentTab")}
+    for r in get("Talent"):
+        c = tab.get(int(r["TabID"]))
+        for rank in range(9):
+            spell = int(r["SpellRank_%d" % rank])
+            if c and castable(spell):
+                groups[c]["talent"].add(spell)
+
+
+def talent_trees(get, class_of, _bits, castable, names, groups, anyone):
+    """Forever's and retail's trees, and retail's spells of a specialization."""
+    tree = {int(r["TraitTreeID"]): class_of[int(r["SkillLineID"])] for r in get("SkillLineXTraitTree")
+            if int(r["SkillLineID"]) in class_of}  # the others are professions
+    node = {int(r["ID"]): int(r["TraitTreeID"]) for r in get("TraitNode")}
+    definition = {int(r["ID"]): int(r["TraitDefinitionID"]) for r in get("TraitNodeEntry")}
+    talent = {int(r["ID"]): [int(r["SpellID"]), int(r["VisibleSpellID"])] for r in get("TraitDefinition")}
+    teaches = collections.defaultdict(list)  # a hidden spell can give a real one: Demonic Circle, Shadowstep
+    for r in get("SpellLearnSpell"):
+        teaches[int(r["SpellID"])].append(int(r["LearnSpellID"]))
+    for r in get("TraitNodeXTraitNodeEntry"):
+        c = tree.get(node.get(int(r["TraitNodeID"])))
+        shown = talent.get(definition.get(int(r["TraitNodeEntryID"])), [])
+        for spell in shown + [taught for s in shown for taught in teaches[s]]:
+            if c and castable(spell):
+                groups[c]["talent"].add(spell)
+
+    spec_class = {int(r["ID"]): int(r["ClassID"]) for r in get("ChrSpecialization")}
+    for r in get("SpecializationSpells"):
+        c, listed = spec_class.get(int(r["SpecID"])), int(r["SpellID"])
+        for spell in [listed] + teaches[listed]:
+            if c in groups and castable(spell):
+                (anyone if names[spell] in ANYONE else groups[c]["spec"]).add(spell)
 
 
 def collect(get, game="forever"):
@@ -95,32 +140,15 @@ def collect(get, game="forever"):
         elif line in class_of and line != ENGRAVING:
             if r["AcquireMethod"] != LEFTOVER:
                 groups[class_of[line]]["class" if int(r["ClassMask"]) else "unmasked"].add(spell)
-            elif game == "retail":
+            elif game != "forever":
                 groups[class_of[line]]["leftover"].add(spell)
         elif "Racial" in title or names[spell] in ANYONE:
             anyone.add(spell)
 
-    tree = {int(r["TraitTreeID"]): class_of[int(r["SkillLineID"])] for r in get("SkillLineXTraitTree")
-            if int(r["SkillLineID"]) in class_of}  # the others are professions
-    node = {int(r["ID"]): int(r["TraitTreeID"]) for r in get("TraitNode")}
-    definition = {int(r["ID"]): int(r["TraitDefinitionID"]) for r in get("TraitNodeEntry")}
-    talent = {int(r["ID"]): [int(r["SpellID"]), int(r["VisibleSpellID"])] for r in get("TraitDefinition")}
-    teaches = collections.defaultdict(list)  # a hidden spell can give a real one: Demonic Circle, Shadowstep
-    for r in get("SpellLearnSpell"):
-        teaches[int(r["SpellID"])].append(int(r["LearnSpellID"]))
-    for r in get("TraitNodeXTraitNodeEntry"):
-        c = tree.get(node.get(int(r["TraitNodeID"])))
-        shown = talent.get(definition.get(int(r["TraitNodeEntryID"])), [])
-        for spell in shown + [taught for s in shown for taught in teaches[s]]:
-            if c and castable(spell):
-                groups[c]["talent"].add(spell)
-
-    spec_class = {int(r["ID"]): int(r["ClassID"]) for r in get("ChrSpecialization")}
-    for r in get("SpecializationSpells"):
-        c, listed = spec_class.get(int(r["SpecID"])), int(r["SpellID"])
-        for spell in [listed] + teaches[listed]:
-            if c in classes and castable(spell):
-                (anyone if names[spell] in ANYONE else groups[c]["spec"]).add(spell)
+    (old_talents if game == "classicEra" else talent_trees)(get, class_of, bits, castable, names, groups, anyone)
+    if game == "classicEra":
+        for c, spells in RUNES.items():
+            groups[c]["leftover"].update(spells)
     return names, classes, groups, anyone
 
 
@@ -149,13 +177,13 @@ def main():
     if len(sys.argv) != 4 or sys.argv[1] not in GAMES:
         sys.exit(__doc__)
     game, build, folder = sys.argv[1:]
-    out_name, only = GAMES[game]
+    out_name = GAMES[game]
     names, classes, groups, anyone = collect(lambda name: table(folder, build, name), game)
     translations = {l: {int(r["ID"]): r["Name_lang"] for r in table(folder, build, "SpellName", l)} for l in LOCALES}
     out = ["-- Made by scripts/spell-ids.py from the client tables of build %s. Don't edit it by hand." % build,
            "-- The spell IDs of each class, by class ID, one or more per name; [0]: racials, weapons and professions.",
            "-- The game gives their names, in the player's language (docs/research/spell-ids.md).",
-           "local _, ns = ...", only, "", "ns.ClassSpells = {"]
+           "local _, ns = ...", 'if ns.spellSet ~= "%s" then return end' % game, "", "ns.ClassSpells = {"]
     out += lua_list(0, one_per_name(sorted(anyone), names, translations), "anyone")
     total = 0
     for c in sorted(classes):

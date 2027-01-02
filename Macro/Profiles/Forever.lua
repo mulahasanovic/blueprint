@@ -19,7 +19,7 @@ end
 -- Can this conditional never be true in the profile's game?
 function Profiles.neverTrue(profile, name)
     return profile.facts ~= nil and profile.facts.noFlying == true
-        and Macro.Conditionals.NEEDS_FLYING[name] == true
+        and Macro.Conditionals.NEEDS_FLYING[name] == true and profile.conditionals.lookup(name) ~= nil
 end
 
 -- Is this conditional worth offering in the profile's game? absent lists those about something the game doesn't have:
@@ -27,6 +27,19 @@ end
 function Profiles.offers(profile, name)
     return profile.conditionals.lookup(name) ~= nil and not Profiles.neverTrue(profile, name)
         and not (profile.absent and profile.absent[name])
+end
+
+-- Can this unit never be there in the profile's game? "focus", and what comes from it, such as "focustarget". A
+-- player's name can start with it too.
+function Profiles.noUnit(profile, unit)
+    local rest = unit:lower():match("^focus(.*)$")
+    return profile.facts ~= nil and profile.facts.noFocus == true and rest ~= nil
+        and rest:gsub("target", ""):gsub("pet", "") == ""
+end
+
+-- Does this command do nothing in the profile's game? The client knows it all the same.
+function Profiles.noEffect(profile, name)
+    return profile.facts ~= nil and profile.facts.noFocus == true and Macro.Commands.NEEDS_FOCUS[name] == true
 end
 
 Profiles.forever = {

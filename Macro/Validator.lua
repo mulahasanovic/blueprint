@@ -19,7 +19,7 @@ Validator.CODES = {
     "spellNotLearned", "spellOtherClass", "spellTwoClasses", "spellElsewhere", "itemNotFound",
     "rank", "rankUnknown", "spacedRank", "noRanks", "badSlot", "wrongSide",
     "resetCase", "resetUnknownWord", "resetNumber", "emptyStep",
-    "noFlying",
+    "noFlying", "noFocus",
 }
 
 local sub, find, lower = string.sub, string.find, string.lower
@@ -42,6 +42,13 @@ local UNIT_PATTERNS = { "^party%d+$", "^raid%d+$", "^arena%d+$", "^boss%d+$", "^
 
 local MODIFIER_KEYS = { shift = true, ctrl = true, alt = true, lshift = true, rshift = true, lctrl = true,
     rctrl = true, lalt = true, ralt = true }
+
+-- Commands whose text can be a unit: /assist focus.
+local UNIT_COMMANDS = { target = true, assist = true, petattack = true, startattack = true }
+
+-- Conditions about the unit that are false when it isn't there.
+local ABOUT_UNIT = { help = true, harm = true, exists = true, dead = true, party = true, raid = true,
+    unithasvehicleui = true }
 
 local RESET_WORDS = { target = true, combat = true, shift = true, ctrl = true, alt = true }
 
@@ -243,6 +250,9 @@ local function checkGroup(ctx, g)
                     { name = c.name, removed = removed.removed, suggest = removed.suggest })
             elseif isUnitWord(c.name) and not c.negated then
                 add(ctx, c.s, c.e, "warning", "unitWithoutAt", { unit = c.name }, edit(c.s, c.s - 1, "@"))
+            elseif ctx.conditionals.ELSEWHERE and ctx.conditionals.ELSEWHERE[c.name] then
+                add(ctx, nameSpan.s, nameSpan.e, "warning", "unknownCondition",
+                    { name = c.name, negated = c.negated, elsewhere = true })
             else
                 local suggestion = suggestName(ctx, c.name)
                 add(ctx, nameSpan.s, nameSpan.e, "warning", "unknownCondition",
@@ -259,8 +269,12 @@ local function checkGroup(ctx, g)
 
     -- Analysis: unknown conditions count as true, negated unknown ones as false (run 1).
     local always, never = true, false
+    local gone = g.target ~= nil and Macro.Profiles.noUnit(ctx.profile, g.target.unit)
     for _, c in ipairs(conds) do
-        if not c.known and facts.unknownConditionTrue ~= false then
+        if gone and c.known and ABOUT_UNIT[c.canonical] then
+            fact(ctx, c, c.negated and "alwaysTrue" or "alwaysFalse")
+            never = never or not c.negated
+        elseif not c.known and facts.unknownConditionTrue ~= false then
             fact(ctx, c, c.negated and "alwaysFalse" or "alwaysTrue")
             if c.negated then
                 never = true
@@ -307,6 +321,10 @@ local function checkGroup(ctx, g)
         if n and (n < 1 or n > 4) then
             add(ctx, t.spans.unit.s, t.spans.unit.e, "info", "partyUnitRange", { unit = t.unit })
         end
+    end
+
+    if gone then
+        add(ctx, g.target.s, g.target.e, "warning", "noFocus", { unit = g.target.unit })
     end
 
     if never then
@@ -604,10 +622,40 @@ local function actionIsEmpty(action)
     return action.kind == "empty"
 end
 
+-- Can this Clause never be chosen?
+local function isDead(ctx, c)
+    for _, g in ipairs(c.groups) do
+        if not has(ctx, g, "neverMatches") then
+            return false
+        end
+    end
+    return #c.groups > 0
+end
+
+-- A group for a focus that's never there is no trouble when something else in the command gets its turn.
+local function softenNoFocus(ctx, cmd)
+    local dead = true
+    for _, c in ipairs(cmd.clauses) do
+        dead = dead and isDead(ctx, c)
+    end
+    for _, c in ipairs(dead and {} or cmd.clauses) do
+        for _, g in ipairs(c.groups) do
+            for _, d in ipairs(has(ctx, g, "neverMatches") and ctx.report.diagnostics or {}) do
+                if d.code == "noFocus" and g.target and d.s == g.target.s then
+                    d.severity = "info"
+                end
+            end
+        end
+    end
+end
+
 local function checkCommand(ctx, cmd)
     if cmd.inert then
         fact(ctx, cmd, "inert")
         return
+    end
+    if Macro.Profiles.noEffect(ctx.profile, cmd.cmd) then
+        add(ctx, cmd.spans.word.s, cmd.spans.word.e, "warning", "noFocus", { command = cmd.word })
     end
     if not cmd.clauses then
         return
@@ -650,10 +698,14 @@ local function checkCommand(ctx, cmd)
         else
             checkAction(ctx, cmd.cmd, c.action)
         end
+        if UNIT_COMMANDS[cmd.cmd] and c.action.name and Macro.Profiles.noUnit(ctx.profile, c.action.name) then
+            add(ctx, c.action.s, c.action.e, "warning", "noFocus", { unit = c.action.name })
+        end
     end
     if SPELL_COMMANDS[cmd.cmd] and VALUE_COMMANDS[cmd.cmd] or ITEM_COMMANDS[cmd.cmd] then
         checkSides(ctx, cmd)
     end
+    softenNoFocus(ctx, cmd)
 end
 
 local function checkLine(ctx, line, state)

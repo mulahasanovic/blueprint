@@ -252,7 +252,8 @@ end)
 
 describe("Explainer: no flying on Forever", function()
     it("notes that flying conditions never or always hold", function()
-        assert.are.same({ "There's no flying on Forever, so flyable is never true." }, notes("/cast [flyable] X"))
-        assert.are.same({ "There's no flying on Forever, so noflyable is always true." }, notes("/cast [noflyable] X"))
+        assert.are.same({ "There's no flying in this game, so flyable is never true." }, notes("/cast [flyable] X"))
+        assert.are.same({ "There's no flying in this game, so noflyable is always true." },
+            notes("/cast [noflyable] X"))
     end)
 end)

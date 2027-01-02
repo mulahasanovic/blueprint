@@ -138,7 +138,7 @@ local function unitChoices(P, target, state, act)
             on = unit == now, action = act(unit ~= "target" and unit or nil) }
         found = found or unit == now
     end
-    for _, unit in ipairs(state.advanced and UI.EditChoices.UNITS or UI.EditChoices.SIMPLE_UNITS) do
+    for _, unit in ipairs(UI.EditChoices.units(state.advanced)) do
         add(unit, unit)
     end
     if not found then

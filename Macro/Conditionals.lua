@@ -81,16 +81,36 @@ Conditionals.REMOVED = {
 -- The ones that need a client with flying (profile fact noFlying).
 Conditionals.NEEDS_FLYING = { flyable = true, advflyable = true, flying = true }
 
-local index = {}
-for _, entry in ipairs(ALL) do
-    index[entry.name] = entry
-    for _, alias in ipairs(entry.aliases) do
-        index[alias] = entry
+-- Gives a table with a list ALL its lookup.
+local function indexed(conditionals)
+    local index = {}
+    for _, entry in ipairs(conditionals.ALL) do
+        index[entry.name] = entry
+        for _, alias in ipairs(entry.aliases) do
+            index[alias] = entry
+        end
     end
-end
 
--- Finds a current conditional by name or alias. Case-sensitive, like the client (in-game run 1).
--- The name must not carry its "no" prefix. Returns the entry or nil.
-function Conditionals.lookup(name)
-    return index[name]
+    -- Finds a current conditional by name or alias. Case-sensitive, like the client (in-game run 1).
+    -- The name must not carry its "no" prefix. Returns the entry or nil.
+    function conditionals.lookup(name)
+        return index[name]
+    end
+    return conditionals
+end
+indexed(Conditionals)
+
+-- The same conditionals without the ones named, for a client that doesn't know them (Profiles/). ELSEWHERE has those:
+-- real in another game, and always true in this one.
+function Conditionals.without(names)
+    local left, gone = {}, {}
+    for _, name in ipairs(names) do
+        gone[name] = true
+    end
+    for _, entry in ipairs(ALL) do
+        if not gone[entry.name] then
+            left[#left + 1] = entry
+        end
+    end
+    return indexed({ ALL = left, REMOVED = Conditionals.REMOVED, ELSEWHERE = gone })
 end

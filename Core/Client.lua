@@ -5,6 +5,6 @@ local _, ns = ...
 local Profiles = ns.Macro.Profiles
 Profiles.default = Profiles.forProject(WOW_PROJECT_ID)
 
--- Which spell lists and ready-made macros load (Core/ClassSpells*.lua, Core/Examples*.lua). Retail's only on retail
--- itself: a game we don't know yet is an older one, whose spells are closer to Forever's.
-ns.spellSet = WOW_PROJECT_ID == Profiles.retail.project and "retail" or "forever"
+-- Which spell list and ready-made macros load (Core/ClassSpells*.lua, Core/Examples*.lua): those of the game we're in.
+-- One we don't know gets Forever's, not retail's as for the rules: it's an older game, so its spells are closer.
+ns.spellSet = WOW_PROJECT_ID == Profiles.default.project and Profiles.default.id or "forever"

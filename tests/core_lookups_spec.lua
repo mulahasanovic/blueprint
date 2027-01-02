@@ -25,11 +25,12 @@ end
 
 local function load()
     local env = wow.install()
+    _G.WOW_PROJECT_ID = 18
     local files = { unpack(wow.CORE) }
     for _, path in ipairs(require("tests.helpers.macro").FILES) do
         files[#files + 1] = path
     end
-    for _, path in ipairs({ "Core/Lookups.lua", "Core/ClassSpells.lua", "Core/SpellNames.lua" }) do
+    for _, path in ipairs({ "Core/Client.lua", "Core/Lookups.lua", "Core/ClassSpells.lua", "Core/SpellNames.lua" }) do
         files[#files + 1] = path
     end
     return env.load(files), env

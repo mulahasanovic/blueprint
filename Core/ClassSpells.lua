@@ -2,7 +2,7 @@
 -- The spell IDs of each class, by class ID, one or more per name; [0]: racials, weapons and professions.
 -- The game gives their names, in the player's language (docs/research/spell-ids.md).
 local _, ns = ...
-if ns.spellSet == "retail" then return end
+if ns.spellSet ~= "forever" then return end
 
 ns.ClassSpells = {
     [0] = { -- anyone

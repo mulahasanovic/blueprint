@@ -43,6 +43,19 @@ describe("Profiles", function()
         assert.is_false(P.neverTrue(P.forever, "combat"))
     end)
 
+    it("has no focus in Classic Era, and nothing said about it elsewhere", function()
+        local P = Macro.Profiles
+        for _, unit in ipairs({ "focus", "focustarget", "Focus" }) do
+            assert.is_true(P.noUnit(P.classicEra, unit), unit)
+            assert.is_false(P.noUnit(P.forever, unit), unit)
+            assert.is_false(P.noUnit(P.retail, unit), unit)
+        end
+        assert.is_false(P.noUnit(P.classicEra, "mouseover"))
+        assert.is_true(P.noEffect(P.classicEra, "clearfocus"))
+        assert.is_false(P.noEffect(P.classicEra, "assist"))
+        assert.is_false(P.noEffect(P.retail, "focus"))
+    end)
+
     it("leaves out the commands Classic Era doesn't have, and changes nothing for the others", function()
         local P = Macro.Profiles
         for _, word in ipairs({ "/outfit", "/specname", "/spn", "/loadoutindex", "/pingspell", "/abandon" }) do
