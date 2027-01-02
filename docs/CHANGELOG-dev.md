@@ -1,5 +1,18 @@
 # Changelog
 
+## v0.1.0-beta.4 (2027-01-02)
+
+### Features
+
+- **profiles:** Pick the rules of the game it runs in (#106) (514a08d)
+- **profiles:** Give retail its own spells and ready-made macros (#107) (9e6e202)
+- **profiles:** Give Classic Era its own spells, macros and rules (#108) (8f3a1c7)
+- **release:** One download for Forever, retail and Classic Era (#111) (5ab5a94)
+
+### Fixes
+
+- **parser:** Recognise spell ranks in every client language (3032553)
+
 
 ## v0.1.0-beta.3 (2026-12-29)
 

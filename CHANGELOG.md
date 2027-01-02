@@ -1,5 +1,21 @@
 # Changelog
 
+## v0.1.0-beta.4 (2027-01-02)
+
+Blueprint Macro now works in retail and Classic Era too. It's the same download for every game.
+
+### New
+
+- Retail: your classes and spells, and 83 ready-made macros.
+- Classic Era, with Hardcore and Season of Discovery: its own spells and 59 ready-made macros. You're told when a macro uses something that game doesn't have, such as a focus target.
+- On Forever, the list of conditions no longer offers things the game doesn't have, such as houses, pet battles and vehicles.
+
+### Fixed
+
+- Spell ranks are now understood in every game language, for example "(Rang 3)" in German, so a misspelled spell with a rank gets a suggestion too.
+
+Earlier versions: [the full changelog](https://github.com/mulahasanovic/blueprint/blob/main/CHANGELOG.md).
+
 ## v0.1.0-beta.3 (2026-12-29)
 
 Find a macro in seconds and get around without the mouse.
