@@ -32,6 +32,21 @@ describe("Debug/Client", function()
             local real = #ns.Macro.Conditionals.ALL - 2
             assert.are.equal("real " .. real .. " // undecided 2: flying outdoors // errors 0",
                 run["client.conditions"](ctx))
+
+            -- Templar's Verdict (1) is Final Verdict (2) now; Smite (3) isn't on the list, and 9 is gone.
+            local names = { "Templar's Verdict", "Final Verdict", "Smite" }
+            _G.C_Spell = { GetSpellName = function(id) return names[id] end,
+                GetBaseSpell = function(id) return id == 2 and 1 or id end,
+                GetOverrideSpell = function(id) return id == 1 and 2 or id end }
+            ns.Lookups = { spells = function() return { { name = names[2], id = 2 }, { name = names[3], id = 3 } } end,
+                spell = function(name) return name == names[2] and { id = 2, known = true } or nil end }
+            ns.ClassSpells = { [2] = { 1, 2, 9 } }
+            local show = function(...) return (tostring((...)) .. " " .. tostring((select(2, ...)))) end
+            assert.are.equal("1 // Final Verdict=2 true / Templar's Verdict=nil nil",
+                run["client.overrides"]({ show = show }))
+            assert.are.equal("3 spells // without a name 1: 9 // yours, not listed 1: Smite=3",
+                run["client.class_list"]({ show = tostring }))
+            _G.C_Spell = nil
         end)
     end)
 end)

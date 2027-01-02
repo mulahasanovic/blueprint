@@ -45,6 +45,8 @@ Profiles.default = Profiles.forever
   are never true there (`Profiles.neverTrue`) or about something the game doesn't have (`absent`).
   There's no public list of conditions per game: in-game checks say what a client knows, and the game's history what it
   can't have. A macro that already has one still shows it.
+- `ns.spellSet` (`"retail"` or `"forever"`, also from `Core/Client.lua`) decides which spell list and ready-made macros
+  load. The other game's file returns at once, so it takes no memory.
 - A Validator rule that depends on client behaviour reads a named fact instead of assuming
   Forever. Add a fact when a rule needs one; don't add facts nothing reads.
 - `facts` hold only what was observed. A profile without a fact gets the rule's default, which is

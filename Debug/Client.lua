@@ -76,6 +76,60 @@ add({
     end,
 })
 
+-- A talent can put another spell in place of one: does a macro's name still find it?
+add({
+    id = "client.overrides", kind = "auto",
+    question = "Which of your spells are replaced right now, and what do both names find?",
+    run = function(ctx)
+        if not (C_Spell and C_Spell.GetOverrideSpell) then
+            return "no GetOverrideSpell"
+        end
+        local out = {}
+        for _, spell in ipairs(ns.Lookups.spells()) do
+            local base = spell.id and C_Spell.GetBaseSpell(spell.id) or 0
+            local now = spell.id and C_Spell.GetOverrideSpell(spell.id) or 0
+            for _, other in ipairs({ base, now }) do
+                local name = other ~= 0 and C_Spell.GetSpellName(other)
+                if name and name ~= spell.name then
+                    local a, b = ns.Lookups.spell(spell.name), ns.Lookups.spell(name)
+                    out[#out + 1] = ("%s=%s / %s=%s"):format(spell.name, ctx.show(a and a.id, a and a.known), name,
+                        ctx.show(b and b.id, b and b.known))
+                end
+            end
+        end
+        return #out .. " // " .. table.concat(out, " // ", 1, math.min(#out, 12))
+    end,
+})
+
+-- The spells every class has, from the client's tables (scripts/spell-ids.py): do they exist, and is yours complete?
+add({
+    id = "client.class_list", kind = "auto",
+    question = "Does the game know every spell on our list, and which of yours aren't on it?",
+    run = function(ctx)
+        local total, gone, listed = 0, {}, {}
+        for _, ids in pairs(ns.ClassSpells) do
+            for _, id in ipairs(ids) do
+                total = total + 1
+                local name = C_Spell.GetSpellName(id)
+                if name then
+                    listed[name] = true
+                else
+                    gone[#gone + 1] = id
+                end
+            end
+        end
+        local missing = {}
+        for _, spell in ipairs(ns.Lookups.spells()) do
+            if spell.id and not spell.passive and not listed[spell.name] then
+                missing[#missing + 1] = spell.name .. "=" .. ctx.show(spell.id)
+            end
+        end
+        return ("%d spells // without a name %d: %s // yours, not listed %d: %s"):format(total, #gone,
+            table.concat(gone, " ", 1, math.min(#gone, 20)), #missing,
+            table.concat(missing, ", ", 1, math.min(#missing, 30)))
+    end,
+})
+
 add({
     id = "client.macros", kind = "auto",
     question = "How many macros does the add-on list, and with which limits?",

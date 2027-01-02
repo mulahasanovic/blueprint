@@ -50,6 +50,19 @@ pattern from Elvenbane's forum thread, Method's class guides or Timesaver's macr
 | Wowhead | "Macro Guide for World of Warcraft" and the Forever beginner's guide 34950 | The text didn't load | Unknown |
 | Icy Veins | https://www.icy-veins.com/wow-forever | Refused (403) | Unknown |
 
+## Retail (#107)
+
+`Core/ExamplesRetail.lua`: 83 macros, five for everyone and five to seven per class. They're the same common patterns
+(the unit under the mouse, focus, `@cursor`, `@player`) in our own words. Eight have the same text as one in Forever's
+list that follows a guide, and credit it too. Every spell is in retail's own list for its class. None has been tried in
+game yet.
+
+- **A talent can replace the spell a macro names**: Holy Fire for Shadow Word: Pain, Eternal Flame for Word of Glory,
+  Sigil of Silence for Sigil of Misery, and a few more (`TraitDefinition.OverridesSpellID`). What the macro does then
+  hasn't been checked (`client.overrides`).
+- **Dispels differ by specialization** (Cleanse and Cleanse Toxins, Purify and Purify Disease). Each macro has the one
+  that most specializations have, and its description names the other.
+
 ## Sources
 
 ### Used for the list

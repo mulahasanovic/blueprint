@@ -242,6 +242,27 @@ describe("Core/Lookups", function()
             assert.is_nil(side(6219))
             assert.are.equal("enemy", side(116))
         end)
+
+        it("doesn't wait for spells this game doesn't have (#107)", function()
+            local asked = 0
+            _G.issecretvalue = nil
+            _G.C_Spell = {
+                GetSpellInfo = function(id) return { spellID = tonumber(id), iconID = 9 } end,
+                GetSpellName = function(id)
+                    asked = asked + 1
+                    return id == 190356 and "Blizzard" or id == 116 and "Frostbolt" or nil
+                end,
+                DoesSpellExist = function(id) return id == 190356 or id == 116 end,
+                SpellHasRange = function() return true end,
+                IsSpellHelpful = function() return false end,
+                IsSpellHarmful = function() return true end,
+            }
+            local ns = load()
+            assert.is_nil(ns.Lookups.spell("190356").side)
+            asked = 0
+            assert.are.equal("enemy", ns.Lookups.spell("116").side)
+            assert.is_true(asked <= 2, asked) -- the list is kept
+        end)
     end)
 
     insulate("a spell by its ID (#76)", function()

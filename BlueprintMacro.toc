@@ -19,9 +19,7 @@ Core\Slash.lua
 Core\Compartment.lua
 Core\Payed.lua
 Core\Lookups.lua
-Core\ClassSpells.lua
 Core\SpellNames.lua
-Core\Examples.lua
 
 Macro\Utf8.lua
 Macro\Typos.lua
@@ -31,6 +29,10 @@ Macro\Profiles\Forever.lua
 Macro\Profiles\Retail.lua
 Macro\Profiles\ClassicEra.lua
 Core\Client.lua
+Core\ClassSpells.lua
+Core\ClassSpellsRetail.lua
+Core\Examples.lua
+Core\ExamplesRetail.lua
 Macro\Lexer.lua
 Macro\Parser.lua
 Macro\Validator.lua

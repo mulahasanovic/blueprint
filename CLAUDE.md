@@ -109,14 +109,15 @@ contains a clean `BlueprintMacro/` folder.
     ListKeys.lua   arrows and Enter in a search box: they go through the list under it
     Insert.lua     what a dropped or Shift-clicked spell or item becomes in the code (no frames)
     IconPicker.lua the small icon window (GraphWindow.shell); it closes when another macro opens
-    ExamplePicker.lua  the window with ready-made macros, next to the main one (Core/Examples.lua: ours, spells as IDs)
+    ExamplePicker.lua  the window with ready-made macros, next to the main one (Core/Examples.lua and, for retail,
+                   ExamplesRetail.lua: ours, spells as IDs)
     Drops.lua      takes spells and items from Blizzard's spellbook and bags; no spell panel of our own
     MacroList/     the player's existing macros, import/export, save to slot
   Media/icon.tga  our icon in the game (64x64, 32-bit); docs/images/icon.svg and .png for everything else
   Locales/     enUS first; all user-facing strings go through L[]
   Debug/       in-game test harness (/bpm debug): cases, runner, report. Listed in the TOC
                inside #@debug@ … #@end-debug@, so packaged releases leave it out
-  scripts/spell-ids.py  writes Core/ClassSpells.lua from Forever's client tables; run it after a patch
+  scripts/spell-ids.py  writes Core/ClassSpells.lua (Forever) or ClassSpellsRetail.lua from the client's tables; run it after a patch
   scripts/install.sh  copies the dev build into _forever_/Interface/AddOns (allow-list); "retail", "classic", "tbc" or "mop" for tests
   docs/        research/ (findings), spec/ (locked M1 decisions), agents/ (skill config)
   tests/       busted specs for Lexer / Parser / Compiler / Explainer (run outside WoW)

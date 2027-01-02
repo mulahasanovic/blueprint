@@ -36,6 +36,32 @@ describe("Core/Client", function()
             end
         end
         assert.is_true(at < order["Macro/Lexer.lua"])
+        -- These look at which game it is while they load.
+        for _, name in ipairs({ "ClassSpells", "ClassSpellsRetail", "ExamplesRetail" }) do
+            assert.is_true(at < assert(order["Core/" .. name .. ".lua"]), name)
+        end
+        assert.is_true(order["Core/Examples.lua"] < order["Core/ExamplesRetail.lua"])
+    end)
+
+    insulate("the spells and ready-made macros", function()
+        local function lists(project)
+            local ns = load(project)
+            for _, name in ipairs({ "ClassSpells", "ClassSpellsRetail", "Examples", "ExamplesRetail" }) do
+                assert(loadfile("Core/" .. name .. ".lua"))("BlueprintMacro", ns)
+            end
+            return ns.ClassSpells, #ns.Examples.CLASSES
+        end
+
+        it("are retail's on retail, and Forever's everywhere else", function()
+            local spells, classes = lists(1)
+            for class = 1, 13 do assert.is_true(#spells[class] > 40, class) end
+            assert.are.equal(13, classes)
+            for _, project in ipairs({ 18, 2, 5, 99 }) do
+                spells, classes = lists(project)
+                assert.is_nil(spells[6], project)
+                assert.are.equal(9, classes, project)
+            end
+        end)
     end)
 
     insulate("on Forever", function()

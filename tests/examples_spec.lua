@@ -1,19 +1,25 @@
 -- The ready-made macros (#76): every one works as it is, and has its words.
 local M = require("tests.helpers.macro").load()
-local ns = { Macro = M }
-for _, path in ipairs({ "Locales/enUS.lua", "Core/ClassSpells.lua", "Core/Examples.lua" }) do
+
+for _, game in ipairs({
+    { set = "forever", names = "tests/fixtures/example_names.lua", none = 6, ideas = 18 },
+    { set = "retail", names = "tests/fixtures/example_names_retail.lua", none = 14, ideas = 8 },
+}) do
+local ns = { Macro = M, spellSet = game.set }
+for _, path in ipairs({ "Locales/enUS.lua", "Core/ClassSpells.lua", "Core/ClassSpellsRetail.lua", "Core/Examples.lua",
+    "Core/ExamplesRetail.lua" }) do
     assert(loadfile(path))("BlueprintMacro", ns)
 end
 local L, Examples = ns.L, ns.Examples
-local NAMES = dofile("tests/fixtures/example_names.lua")
+local NAMES = dofile(game.names)
 
 local function nameOf(id) return NAMES[id] end
 
-describe("Examples", function()
+describe("Examples for " .. game.set, function()
     it("has some for everyone and for each class", function()
         assert.is_true(#Examples.of(0) >= 4)
         for _, class in ipairs(Examples.CLASSES) do assert.is_true(#Examples.of(class) >= 4, "class " .. class) end
-        assert.are.same({}, Examples.of(6))
+        assert.are.same({}, Examples.of(game.none))
     end)
 
     it("uses only spells of that class, or anyone's", function()
@@ -33,9 +39,8 @@ describe("Examples", function()
             local text = assert(Examples.text(example, nameOf), example.key)
             local known = {}
             for _, name in pairs(NAMES) do known[name] = { id = 1, known = true, icon = 1 } end
-            local report = M.Validator.validate(M.Parser.parse(text), { lookup = { spell = function(name)
-                return known[name]
-            end } })
+            local report = M.Validator.validate(M.Parser.parse(text), { profile = M.Profiles[game.set],
+                lookup = { spell = function(name) return known[name] end } })
             assert.are.same({}, report.diagnostics, example.key)
             assert.is_true(M.Compiler.charCount(text) <= 255, example.key)
             assert.is_nil(text:find("[{}]"), example.key)
@@ -60,7 +65,7 @@ describe("Examples", function()
             assert.are.equal(example.idea ~= nil, by ~= nil, example.key)
             count = count + (by and 1 or 0)
         end
-        assert.are.equal(18, count)
+        assert.are.equal(game.ideas, count)
     end)
 
     it("links guides to read more, with the day they were checked", function()
@@ -77,5 +82,82 @@ describe("Examples", function()
         local example = Examples.of(1)[1]
         assert.is_nil(Examples.text(example, function() return nil end))
         assert.truthy(Examples.text(Examples.of(0)[1], function() return nil end))
+    end)
+end)
+end
+
+-- Who gets which spell, by the game's rules: the first group that's true gives the unit, and [] is always true.
+describe("Retail's ready-made macros", function()
+    local ns = { spellSet = "retail" }
+    for _, path in ipairs({ "Core/Examples.lua", "Core/ExamplesRetail.lua" }) do
+        assert(loadfile(path))("BlueprintMacro", ns)
+    end
+    local NAMES = dofile("tests/fixtures/example_names_retail.lua")
+
+    -- now: what each unit is ("friend", "enemy", "dead friend"), and what's true besides (mod:shift = true).
+    local function holds(condition, unit, now)
+        local no, word = condition:match("^(no)(.+)$")
+        word = word or condition
+        local who, yes = now[unit]
+        if word == "help" then yes = who ~= nil and who:find("friend") ~= nil
+        elseif word == "harm" then yes = who == "enemy"
+        elseif word == "dead" then yes = who ~= nil and who:find("dead") ~= nil
+        elseif word == "exists" then yes = who ~= nil
+        elseif word == "pet" then yes = now.pet ~= nil
+        else yes = now[word] == true end
+        return yes == (no == nil)
+    end
+
+    local function outcome(key, now)
+        for _, example in ipairs(ns.Examples.LIST) do
+            if example.key == key then
+                local line = ns.Examples.text(example, function(id) return NAMES[id] end):match("/cast ([^\n]+)$")
+                for clause in (line .. ";"):gmatch("%s*(.-);") do
+                    local groups, spell = clause:match("^(%[.*%])%s*(.+)$")
+                    for group in (groups or "[]"):gmatch("%[(.-)%]") do
+                        local unit, ok = "target", true
+                        for part in group:gmatch("[^,]+") do unit = part:match("^@(.+)") or unit end
+                        for part in group:gmatch("[^,]+") do
+                            ok = ok and (part:find("^@") ~= nil or holds(part, unit, now))
+                        end
+                        if ok then return (spell or clause) .. " > " .. unit end
+                    end
+                end
+                return "nothing"
+            end
+        end
+        error("no macro " .. key)
+    end
+
+    it("give the spell to the one their description says", function()
+        for _, case in ipairs({
+            { "warrior_charge", { mouseover = "enemy", target = "friend" }, "Charge > mouseover" },
+            { "warrior_charge", { mouseover = "friend", target = "enemy" }, "Intervene > mouseover" },
+            { "warrior_charge", { target = "friend" }, "Intervene > target" },
+            { "warrior_charge", { target = "enemy" }, "Charge > target" },
+            { "warrior_pummel", { focus = "enemy", target = "enemy" }, "Pummel > focus" },
+            { "warrior_pummel", { focus = "friend", target = "enemy" }, "Pummel > target" },
+            { "paladin_flash", { mouseover = "enemy", target = "friend" }, "Flash of Light > target" },
+            { "paladin_flash", { target = "enemy" }, "Flash of Light > player" },
+            { "hunter_misdirect", { focus = "friend", pet = "friend" }, "Misdirection > focus" },
+            { "hunter_misdirect", { pet = "friend", target = "enemy" }, "Misdirection > pet" },
+            { "hunter_petheal", { pet = "dead friend" }, "Revive Pet > pet" },
+            { "hunter_petheal", {}, "Call Pet 1 > target" },
+            { "hunter_petheal", { pet = "friend" }, "Mend Pet > target" },
+            { "rogue_stun", { stealth = true, target = "enemy" }, "Cheap Shot > target" },
+            { "rogue_sap", { mouseover = "enemy" }, "Stealth > target" },
+            { "rogue_sap", { stealth = true, mouseover = "enemy" }, "Sap > mouseover" },
+            { "priest_shield", { ["mod:alt"] = true, mouseover = "friend" }, "Power Word: Shield > player" },
+            { "deathknight_decay", {}, "Death and Decay > player" },
+            { "deathknight_decay", { ["mod:shift"] = true }, "Death and Decay > cursor" },
+            { "deathknight_ally", { mouseover = "dead friend" }, "Raise Ally > mouseover" },
+            { "shaman_capacitor", { ["mod:shift"] = true }, "Capacitor Totem > player" },
+            { "warlock_circle", {}, "Demonic Circle: Teleport > target" },
+            { "warlock_circle", { ["mod:shift"] = true }, "Demonic Circle > target" },
+            { "evoker_flame", { mouseover = "friend", target = "enemy" }, "Living Flame > mouseover" },
+            { "evoker_flame", { target = "enemy" }, "Living Flame > target" },
+        }) do
+            assert.are.equal(case[3], outcome(case[1], case[2]), case[1])
+        end
     end)
 end)

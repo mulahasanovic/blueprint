@@ -470,7 +470,7 @@ describe("Validator.CODES", function()
             assert.is_nil(listed[code], "listed twice: " .. code)
             listed[code] = true
         end
-        assert.are.equal(46, #Validator.CODES)
+        assert.are.equal(47, #Validator.CODES)
         for _, entry in ipairs(dofile("tests/fixtures/index.lua")) do
             local f = assert(io.open("tests/fixtures/macros/" .. entry.id .. ".macro", "rb"))
             local text = f:read("*a")
@@ -531,5 +531,23 @@ describe("Validator: a rank in another language", function()
         local ctx = { lookup = { spell = function() end, names = function() return names end } }
         local d = find("/cast Heilge Pein(Rang 2)", "spellTypo", ctx)
         assert.are.equal("Heilige Pein", d and d.fix.replacement)
+    end)
+end)
+
+describe("Validator: a rank in a game without ranks", function()
+    local lookup = { spell = function(name) return name == "Judgment" and { id = 20271, known = true } or nil end }
+    local ctx = { profile = Macro.Profiles.retail, lookup = lookup }
+
+    it("says so once, and takes the rank out with the space before it", function()
+        for _, text in ipairs({ "/cast Judgment(Rank 1)", "/cast Judgment (Rank 1)" }) do
+            assert.are.same({ "noRanks" }, codeSet(text, ctx))
+            local d = find(text, "noRanks", ctx)
+            assert.are.same({ name = "Judgment", rank = "Rank 1" }, d.args)
+            assert.are.same({ s = 15, e = #text, replacement = "" }, d.fix)
+        end
+    end)
+
+    it("says nothing about other brackets", function()
+        assert.is_nil(find("/cast Judgment(Racial)", "noRanks", ctx))
     end)
 end)

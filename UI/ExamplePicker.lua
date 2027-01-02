@@ -10,6 +10,7 @@ ns.UI.ExamplePicker = ExamplePicker
 local WIDTH, HEIGHT = 340, 480
 local ICON, ROW = 26, 32
 local TAB, TAB_GAP = 26, 5
+local TABS = 10 -- in a row; with more (retail has 14), they go in two rows of the same length
 local ABOUT_HEIGHT = 64
 local ABOVE = 1000 -- over the main window and what's in it (UI/GraphWindow.lua); the icon window is above this one
 
@@ -93,7 +94,11 @@ function ExamplePicker.build(parent, opts)
     Theme.pane(panel)
 
     local className = panel:CreateFontString(nil, "OVERLAY", "GameFontNormal")
-    className:SetPoint("TOPLEFT", 10, -44)
+
+    -- The extra height of the tabs, when there's more than one row of them.
+    local function belowTabs(lines)
+        return (lines - 1) * (TAB + TAB_GAP)
+    end
 
     local function button(text, onClick)
         local b = CreateFrame("Button", nil, panel, "UIPanelButtonTemplate")
@@ -120,7 +125,6 @@ function ExamplePicker.build(parent, opts)
 
     local scroll = ns.UI.ScrollFrame(panel)
     ns.UI.AutoHideScrollBar(scroll)
-    scroll:SetPoint("TOPLEFT", 8, -62)
     local list = CreateFrame("Frame", nil, scroll)
     list:SetSize(1, 1)
     scroll:SetScrollChild(list)
@@ -211,12 +215,19 @@ function ExamplePicker.build(parent, opts)
 
     -- The tabs: an icon per class, with its name when you point at it.
     local function buildTabs()
-        for i, choice in ipairs(ExamplePicker.classes()) do
+        local choices = ExamplePicker.classes()
+        local lines = math.ceil(#choices / TABS)
+        local perLine, extra = math.ceil(#choices / lines), belowTabs(lines)
+        className:SetPoint("TOPLEFT", 10, -44 - extra)
+        scroll:SetPoint("TOPLEFT", 8, -62 - extra)
+        picker.more:SetPoint("TOPLEFT", 12, -66 - extra)
+        for i, choice in ipairs(choices) do
             local b = tabs[i] or CreateFrame("Button", nil, panel)
             tabs[i], b.class, b.name = b, choice.class, choice.name
             if not b.icon then
                 b:SetSize(TAB, TAB)
-                b:SetPoint("TOPLEFT", 9 + (i - 1) * (TAB + TAB_GAP), -10)
+                b:SetPoint("TOPLEFT", 9 + (i - 1) % perLine * (TAB + TAB_GAP),
+                    -10 - belowTabs(math.ceil(i / perLine)))
                 b.on = b:CreateTexture(nil, "BACKGROUND")
                 b.on:SetPoint("TOPLEFT", -2, 2)
                 b.on:SetPoint("BOTTOMRIGHT", 2, -2)
@@ -239,7 +250,7 @@ function ExamplePicker.build(parent, opts)
     -- Where to read more, in place of the list. The game can't open a browser, so each address is in a box to copy
     -- from.
     local more = CreateFrame("Frame", nil, panel)
-    more:SetPoint("TOPLEFT", 12, -66)
+    picker.more = more
     more:SetPoint("BOTTOMRIGHT", -12, 40)
     more:Hide()
     local moreHint = more:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
@@ -285,7 +296,7 @@ function ExamplePicker.build(parent, opts)
 
     Theme.onChange(function()
         if window:IsShown() then
-            describe() -- "You don't have ... yet" has a colour of its own
+            describe() -- "You don't have ..." has a colour of its own
         end
     end)
 

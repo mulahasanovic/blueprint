@@ -69,7 +69,7 @@ already publish data generated from the client. This is a reading of the situati
 | 1. Class of a skill line | `SkillRaceClassInfo.ClassMask` has one class bit (`2^(classID-1)`) and `SkillLine.CategoryID` is 7. Add by hand: Poisons 40, Lockpicking 633, Comprehension 3012 (Mage) |
 | 2. Class spells | `SkillLineAbility` rows of those lines. Keep rows with `ClassMask` 0 too: Aimed Shot, Evocation and Innervate are among them |
 | 3. Talents | `SkillLineXTraitTree` → `TraitNode` → `TraitNodeXTraitNodeEntry` → `TraitNodeEntry` → `TraitDefinition.SpellID` |
-| 4. Pets | Lines named `Pet - …`. Warlock: 188, 189, 204, 205, 206, 207, 2887. All others: Hunter |
+| 4. Pets | Lines named `Pet - …`. Warlock: 188, 189, 204, 205, 206, 207, 2887. All others on Forever: Hunter; retail has more, see below |
 | 5. Leave out leftovers | Rows with `AcquireMethod` 3, and line 2851 (Engraving) |
 | 6. Leave out what can't be cast | Not in `SpellName`, or `SpellMisc.Attributes_0` has `0x40` (passive) or `0x80` (hidden) |
 | 7. One ID per name | Take the lowest ID, class spells first. Add another ID when a rank has a different name in some language |
@@ -142,12 +142,30 @@ WhatsTraining only to check the result. Confidence: **high** that the data is Fo
 trainer spells are complete; **good** for talents and Warlock pets, which have no second source;
 **unproven in game** until the check below has run.
 
+## Retail (2027-01-01, #107)
+
+Same source, product `wow`, build 12.1.7.71586: `scripts/spell-ids.py retail <build> <folder>` writes
+`Core/ClassSpellsRetail.lua`, 1,040 IDs for 13 classes and 73 for anyone. Not checked in game yet
+(`client.class_list`). What differs from Forever:
+
+- **`SpecializationSpells`** has spells that are in no class line: Penance, Silence, Cleanse, Fan of Knives. On Forever
+  it adds nothing that wasn't there.
+- **`SpellLearnSpell`**: a hidden spell can teach the real one (Shadowstep, both Demonic Circle spells).
+  `TraitDefinition.VisibleSpellID` is the one a talent shows.
+- **`AcquireMethod` 3 is kept**: Devotion Aura and Hammer of Wrath have it. So do old artifact abilities; for those we
+  say whose spell it was, and that you don't have it.
+- **Talents come first** when a name has several IDs: the class lines can hold a variant before the real one (Hex).
+- **Pets** of death knights, shamans and mages have `Pet - …` lines too. Line 758 (Event - Remote Control) is left out in
+  both games: its two spells belong to a turret, and Forever's list had them as a hunter's.
+- `ChrClasses` also has Adventurer (14) and Traveler (15), which no player can be.
+
 ## Regenerate after a patch
 
-1. Read the newest `wowf` version from [builds]. Check that it matches [ver].
+1. Read the newest `wowf` version (retail: `wow`) from [builds]. Check that it matches [ver].
 2. Download once, with the full version in the URL: `SpellName`, `SpellMisc`, `SkillLine`,
    `SkillLineAbility`, `SkillRaceClassInfo`, `ChrClasses`, `SkillLineXTraitTree`, `TraitNode`,
-   `TraitNodeXTraitNodeEntry`, `TraitNodeEntry`, `TraitDefinition`. Add `SpellName` with
+   `TraitNodeXTraitNodeEntry`, `TraitNodeEntry`, `TraitDefinition`, `ChrSpecialization`,
+   `SpecializationSpells`, `SpellLearnSpell`. The script does this. Add `SpellName` with
    `&locale=deDE` and so on for step 7. Stop if a download isn't a CSV: a missing table answers with
    a JSON error.
 3. Apply the eight rules, sort the IDs, and write the build number into the file header.

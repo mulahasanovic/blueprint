@@ -17,7 +17,7 @@ Validator.CODES = {
     "contradiction", "partyUnitRange",
     "unreachableClause", "emptyClause", "trailingSemicolon", "strayBracket", "spellUnknown", "spellTypo",
     "spellNotLearned", "spellOtherClass", "spellTwoClasses", "spellElsewhere", "itemNotFound",
-    "rank", "rankUnknown", "spacedRank", "badSlot", "wrongSide",
+    "rank", "rankUnknown", "spacedRank", "noRanks", "badSlot", "wrongSide",
     "resetCase", "resetUnknownWord", "resetNumber", "emptyStep",
     "noFlying",
 }
@@ -477,7 +477,10 @@ local function checkAction(ctx, cmd, a)
     if a.rank then
         local nameEnd = a.spans.name and a.spans.name.e or a.s - 1
         local parenS = a.spans.rank.s - 1
-        if parenS > nameEnd + 1 then
+        if ctx.facts.noRanks then
+            add(ctx, nameEnd + 1, a.e, "warning", "noRanks", { name = a.name, rank = a.rank },
+                edit(nameEnd + 1, a.e, ""))
+        elseif parenS > nameEnd + 1 then
             add(ctx, nameEnd + 1, parenS - 1, "warning", "spacedRank", { name = a.name },
                 edit(nameEnd + 1, parenS - 1, ""))
         else -- with the space, the rank does nothing yet, so there's nothing to say about it

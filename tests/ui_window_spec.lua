@@ -1590,6 +1590,24 @@ insulate("the window", function()
             part("Casts Flash Heal")
         end)
 
+        it("puts the tabs of retail's thirteen classes in two rows (#107)", function()
+            game()
+            local nine = ns.Examples.CLASSES
+            ns.Examples.CLASSES = { 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13 }
+            press(ns.L.UI_EXAMPLES)
+            local rows, right = {}, 0
+            for _, f in ipairs(env.frames) do
+                if f.kind == "Button" and f.class and f.on then
+                    local x, y = f.points[1][4], f.points[1][5]
+                    rows[y] = (rows[y] or 0) + 1
+                    right = math.max(right, x + 26)
+                end
+            end
+            ns.Examples.CLASSES = nine
+            assert.are.same({ [-10] = 7, [-41] = 7 }, rows)
+            assert.is_true(right < 326)
+        end)
+
         it("stays open, marks the one you look at and says what it does (#94)", function()
             game()
             press(ns.L.UI_EXAMPLES)

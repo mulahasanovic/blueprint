@@ -23,7 +23,12 @@ end
 -- Fade and Psychic Scream (#80). Spells that go to your pet or a place on the ground, whatever your target is, have
 -- no side either. They're listed by one ID each and compared by name, so every rank counts.
 local ELSEWHERE = { 136, 755, -- Mend Pet, Health Funnel
-    10, 2120, 5740, 1510, 1543, 16914, 1725 } -- Blizzard, Flamestrike, Rain of Fire, Volley, Flare, Hurricane, Distract
+    10, 2120, 5740, 1510, 1543, 16914, 1725, -- Blizzard, Flamestrike, Rain of Fire, Volley, Flare, Hurricane, Distract
+    -- Retail: Blizzard, Healing Rain, Earthquake, Death and Decay, Anti-Magic Zone, Freezing Trap, Tar Trap,
+    -- Mass Dispel
+    190356, 73920, 61882, 43265, 51052, 187650, 187698, 32375,
+    6544, 30283, 192058, 116844, 102793, 357210, 113724 } -- Heroic Leap, Shadowfury, Capacitor Totem, Ring of Peace,
+    -- Ursol's Vortex, Deep Breath, Ring of Frost
 local elsewhere
 
 local function goesElsewhere(id)
@@ -36,10 +41,10 @@ local function goesElsewhere(id)
         names = {}
         for _, e in ipairs(ELSEWHERE) do
             local name = C_Spell.GetSpellName(e)
-            if name == nil or isSecret(name) then
-                all = false -- ask again next time
-            else
+            if name ~= nil and not isSecret(name) then
                 names[name] = true
+            elseif name ~= nil or not C_Spell.DoesSpellExist or C_Spell.DoesSpellExist(e) then
+                all = false -- ask again next time; a spell this game doesn't have never gets a name
             end
         end
         elsewhere = all and names or nil

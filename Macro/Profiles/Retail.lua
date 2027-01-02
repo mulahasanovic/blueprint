@@ -12,5 +12,6 @@ Macro.Profiles.retail = {
     facts = {
         unknownConditionTrue = true,
         conditionsCaseSensitive = true,
+        noRanks = true, -- Name(Rank 1) is never found
     },
 }
